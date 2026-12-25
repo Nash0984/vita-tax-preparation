@@ -47,7 +47,7 @@ Open:
 
 ## 6. Unconfirmed assumptions
 
-Target tax year TY2025, jurisdictions federal plus Maryland plus Pennsylvania, written training tracks in place of videos.
+Target tax year TY2025, jurisdictions federal plus Maryland plus Pennsylvania (Maryland stays one of several), written training tracks in place of videos. All three are unconfirmed.
 
 ## 7. Return data leak in the source app
 
