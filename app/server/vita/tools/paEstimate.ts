@@ -1,0 +1,149 @@
+/**
+ * Whole-dollar Pennsylvania tax estimate (PA-40 and Philadelphia wage tax).
+ *
+ * Uses the PA-40 generator's own calculation, so the estimate and a generated
+ * form agree. The result is an estimate. It is not a return and is not saved.
+ * Every parameter comes from the dated policy data. A year without approved
+ * parameters raises ManualReviewRequiredError. Nothing is guessed.
+ */
+import { z } from 'zod';
+import {
+  FormPA40Generator,
+  type PATaxResult,
+  type PennsylvaniaSpecificInput,
+  type PhillyWageTaxResult,
+} from '../pa40/formPA40Generator';
+import type { TaxCalculationResult } from '../pa40/taxFormTypes';
+import { citationsFor, type Citation } from '../rules/citations';
+
+const MAX_DOLLARS = 10_000_000;
+const MAX_DEPENDENT_CHILDREN = 9;
+const dollars = z.number().int().min(0).max(MAX_DOLLARS);
+
+export const paEstimateRequestSchema = z
+  .object({
+    taxYear: z.number().int().min(2024).max(2026).default(2025),
+    // The eight PA income classes. Losses are not supported: PA keeps the
+    // classes apart and the generator adds them, so a loss is refused here.
+    compensationIncome: dollars.default(0),
+    interestIncome: dollars.default(0),
+    dividendIncome: dollars.default(0),
+    netBusinessProfit: dollars.default(0),
+    netGainFromProperty: dollars.default(0),
+    rentalRoyaltyIncome: dollars.default(0),
+    estateTrustIncome: dollars.default(0),
+    gamblingWinnings: dollars.default(0),
+    paWithholding: dollars.default(0),
+    estimatedPayments: dollars.default(0),
+    /** PA-40 line 22. No default: the figure must be stated, 0 included. */
+    paResidentCredit: dollars,
+    /** Federal earned income credit from the federal return or estimate. No default. */
+    federalEarnedIncomeCredit: dollars,
+    taxForgiveness: z
+      .object({
+        eligibilityIncomeDollars: dollars,
+        filingCategory: z.enum(['unmarried_separated_deceased', 'married']),
+        dependentChildren: z.number().int().min(0).max(MAX_DEPENDENT_CHILDREN),
+      })
+      .strict(),
+    philadelphia: z
+      .object({
+        resident: z.boolean(),
+        wagesBeforeJuly1: dollars,
+        wagesOnOrAfterJuly1: dollars,
+        wageTaxWithheld: dollars.default(0),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export type PaEstimateRequest = z.infer<typeof paEstimateRequestSchema>;
+
+export interface PaEstimateResponse {
+  estimateOnly: true;
+  taxYear: number;
+  pennsylvania: PATaxResult;
+  philadelphia?: PhillyWageTaxResult;
+  citations: Citation[];
+  notice: string;
+}
+
+/** The generator reads only total income and the EITC from the federal result. The rest is zero. */
+function federalStub(request: PaEstimateRequest): TaxCalculationResult {
+  return {
+    totalIncome: request.compensationIncome,
+    adjustedGrossIncome: 0,
+    deduction: 0,
+    taxableIncome: 0,
+    taxableSocialSecurity: 0,
+    incomeTax: 0,
+    totalCredits: 0,
+    totalTax: 0,
+    eitc: request.federalEarnedIncomeCredit,
+    childTaxCredit: 0,
+    additionalChildTaxCredit: 0,
+    premiumTaxCredit: 0,
+    childDependentCareCredit: 0,
+    educationCredits: 0,
+    federalWithholding: 0,
+    estimatedTaxPayments: 0,
+    refund: 0,
+    deductionBreakdown: { standardDeduction: 0, itemizedDeduction: 0, usedStandardDeduction: true },
+    creditBreakdown: { nonRefundableCredits: 0, refundableCredits: 0 },
+    marginalTaxRate: 0,
+    effectiveTaxRate: 0,
+  };
+}
+
+export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResponse {
+  const generator = new FormPA40Generator();
+  const input: PennsylvaniaSpecificInput = {
+    compensationIncome: request.compensationIncome,
+    interestIncome: request.interestIncome,
+    dividendIncome: request.dividendIncome,
+    netBusinessProfit: request.netBusinessProfit,
+    netGainFromProperty: request.netGainFromProperty,
+    rentalRoyaltyIncome: request.rentalRoyaltyIncome,
+    estateTrustIncome: request.estateTrustIncome,
+    gamblingWinnings: request.gamblingWinnings,
+    paWithholding: request.paWithholding,
+    estimatedPayments: request.estimatedPayments,
+    paResidentCredit: request.paResidentCredit,
+    taxForgivenessEligibilityIncomeDollars: request.taxForgiveness.eligibilityIncomeDollars,
+    taxForgivenessFilingCategory: request.taxForgiveness.filingCategory,
+    taxForgivenessDependentChildren: request.taxForgiveness.dependentChildren,
+    phillyTaxableWagesBeforeJuly1: request.philadelphia?.wagesBeforeJuly1,
+    phillyTaxableWagesOnOrAfterJuly1: request.philadelphia?.wagesOnOrAfterJuly1,
+    phillyWageTaxWithheld: request.philadelphia?.wageTaxWithheld,
+  };
+  const pennsylvania = generator.calculatePATax(federalStub(request), input, request.taxYear);
+  const philadelphia = request.philadelphia
+    ? generator.calculatePhillyWageTax(
+        input,
+        {
+          taxpayerFirstName: '',
+          taxpayerLastName: '',
+          taxpayerSSN: '',
+          streetAddress: '',
+          city: '',
+          state: 'PA',
+          zipCode: '',
+          philadelphiaResident: request.philadelphia.resident,
+        },
+        request.taxYear,
+      )
+    : undefined;
+  const citations = [...citationsFor('income_tax', 'PA'), ...citationsFor('state_tax_forgiveness', 'PA')].filter(
+    citation => citation.jurisdictionCode === 'PA',
+  );
+  return {
+    estimateOnly: true,
+    taxYear: request.taxYear,
+    pennsylvania,
+    ...(philadelphia ? { philadelphia } : {}),
+    citations,
+    notice:
+      'An estimate for practice and screening. It is not a return. Citations are unapproved reference candidates.',
+  };
+}

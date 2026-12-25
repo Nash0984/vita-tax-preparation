@@ -2727,6 +2727,36 @@
         ]
       }
     },
+    "/api/vita/pa-estimate": {
+      "post": {
+        "operationId": "postVitaPaEstimate",
+        "summary": "POST /api/vita/pa-estimate",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Whole-dollar Pennsylvania estimate, not saved."
+          },
+          "400": {
+            "description": "Malformed body."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "422": {
+            "description": "No approved parameters for that year (MANUAL_REVIEW_REQUIRED)."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/vita/policy-parameters": {
       "get": {
         "operationId": "getVitaPolicyParameters",
