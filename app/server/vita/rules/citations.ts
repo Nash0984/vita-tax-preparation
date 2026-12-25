@@ -1,0 +1,174 @@
+/**
+ * Statutory and guidance citations for VITA calculations (federal, Maryland, Pennsylvania).
+ *
+ * Ported from the IEE VITA statutory corpus. Two changes: only the three
+ * jurisdictions in scope are kept, and the quoted statute text is dropped
+ * because it carried dollar amounts that go stale. Amounts live in
+ * @workspace/policy-parameters.
+ *
+ * Every entry is an unapproved reference candidate. Nothing here has been
+ * checked against the official text. A result that cites it says so, so a
+ * screen or report cannot present it as verified.
+ */
+
+export type CitationJurisdiction = 'US' | 'MD' | 'PA';
+
+export const CITATION_APPROVAL_STATUS = 'unapproved_reference_candidate' as const;
+
+export interface CitationSource {
+  id: string;
+  jurisdictionCode: CitationJurisdiction;
+  sourceType: string;
+  citation: string;
+  title: string;
+  sourceUrl: string | null;
+}
+
+export interface Citation extends CitationSource {
+  approvalStatus: typeof CITATION_APPROVAL_STATUS;
+}
+
+export const CITATION_SOURCES: readonly CitationSource[] = [
+  { id: "us-00", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1", title: "Tax Imposed - Federal Income Tax Rates", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partI-sec1.htm" },
+  { id: "us-01", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 24", title: "Child Tax Credit", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.htm" },
+  { id: "us-02", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 24(h)", title: "Additional Child Tax Credit (ACTC)", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.htm" },
+  { id: "us-03", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 32", title: "Earned Income Tax Credit (EITC)", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.htm" },
+  { id: "us-04", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 63", title: "Taxable Income Defined - Standard Deduction", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapB-partI-sec63.htm" },
+  { id: "us-05", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 25A", title: "American Opportunity and Lifetime Learning Credits", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec25A.htm" },
+  { id: "us-06", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1401", title: "Self-Employment Tax", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap2-subchapA-sec1401.htm" },
+  { id: "us-07", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.32-1", title: "EITC - Regulations", sourceUrl: "https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/subject-group-ECFR3e5718e7a2c1b0b/section-1.32-1" },
+  { id: "us-08", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.24-1", title: "Child Tax Credit - Regulations", sourceUrl: "https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/section-1.24-1" },
+  { id: "us-09", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.63-1", title: "Standard Deduction - Regulations", sourceUrl: "https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/section-1.63-1" },
+  { id: "us-10", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 17", title: "Your Federal Income Tax (For Individuals)", sourceUrl: "https://www.irs.gov/publications/p17" },
+  { id: "us-11", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 334", title: "Tax Guide for Small Business (Schedule C)", sourceUrl: "https://www.irs.gov/publications/p334" },
+  { id: "us-12", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 596", title: "Earned Income Credit (EIC)", sourceUrl: "https://www.irs.gov/publications/p596" },
+  { id: "us-13", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 970", title: "Tax Benefits for Education", sourceUrl: "https://www.irs.gov/publications/p970" },
+  { id: "us-14", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Schedule 8812 (Credits for Qualifying Children and Other Dependents)", title: "Schedule 8812 \u2014 Credits for Qualifying Children and Other Dependents", sourceUrl: "https://www.irs.gov/instructions/i1040s8" },
+  { id: "us-15", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 4012", title: "VITA/TCE Volunteer Resource Guide", sourceUrl: "https://www.irs.gov/publications/p4012" },
+  { id: "us-16", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 4491", title: "VITA/TCE Training Guide", sourceUrl: "https://www.irs.gov/publications/p4491" },
+  { id: "md-17", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-105", title: "Maryland Income Tax Rates", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-105" },
+  { id: "md-18", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-701", title: "Maryland Earned Income Tax Credit", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-701" },
+  { id: "md-19", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-751", title: "Maryland Child Tax Credit", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-751" },
+  { id: "md-20", jurisdictionCode: "MD", sourceType: "regulation", citation: "COMAR 03.04.02", title: "Maryland Income Tax - Computation", sourceUrl: "https://dsd.maryland.gov/regulations/Pages/03.04.02.01.aspx" },
+  { id: "md-21", jurisdictionCode: "MD", sourceType: "regulation", citation: "COMAR 03.04.07", title: "Maryland County Income Tax", sourceUrl: "https://dsd.maryland.gov/regulations/Pages/03.04.07.01.aspx" },
+  { id: "md-22", jurisdictionCode: "MD", sourceType: "policy_manual", citation: "Maryland Form 502 Instructions", title: "Resident Income Tax Return Instructions", sourceUrl: "https://www.marylandtaxes.gov/forms/current_forms/502.pdf" },
+  { id: "pa-23", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7302", title: "Pennsylvania Personal Income Tax Rate", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=2&subsctn=0" },
+  { id: "pa-24", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7314", title: "Pennsylvania Tax Forgiveness Credit", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=14&subsctn=0" },
+  { id: "pa-25", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 8701-F", title: "Pennsylvania Property Tax/Rent Rebate Program", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=2006&sessInd=0&act=001F&chpt=087&sctn=001&subsctn=0" },
+  { id: "pa-26", jurisdictionCode: "PA", sourceType: "policy_manual", citation: "PA-40 Instructions", title: "Pennsylvania Personal Income Tax Return Instructions", sourceUrl: "https://www.revenue.pa.gov/FormsandPublications/FormsforIndividuals/PIT/Documents/2023/2023_pa-40in.pdf" },
+];
+
+const BY_CITATION = new Map(CITATION_SOURCES.map((s) => [s.citation, s] as const));
+
+export type RuleId =
+  | 'income_tax'
+  | 'standard_deduction'
+  | 'eitc'
+  | 'ctc'
+  | 'education_credits'
+  | 'self_employment'
+  | 'state_tax_forgiveness';
+
+/** Which citation strings each rule relies on, by jurisdiction. */
+const RULES: Record<RuleId, Partial<Record<CitationJurisdiction, readonly string[]>>> = {
+  income_tax: {
+    US: ['26 U.S.C. § 1', '26 U.S.C. § 63', 'IRS Publication 17'],
+    MD: ['MD Tax-General § 10-105', 'COMAR 03.04.02', 'COMAR 03.04.07', 'Maryland Form 502 Instructions'],
+    PA: ['72 P.S. § 7302', 'PA-40 Instructions'],
+  },
+  standard_deduction: {
+    US: ['26 U.S.C. § 63', '26 CFR § 1.63-1', 'IRS Publication 17'],
+  },
+  eitc: {
+    US: ['26 U.S.C. § 32', '26 CFR § 1.32-1', 'IRS Publication 596'],
+    MD: ['MD Tax-General § 10-701'],
+  },
+  ctc: {
+    US: [
+      '26 U.S.C. § 24',
+      '26 U.S.C. § 24(h)',
+      '26 CFR § 1.24-1',
+      'IRS Schedule 8812 (Credits for Qualifying Children and Other Dependents)',
+    ],
+    MD: ['MD Tax-General § 10-751'],
+  },
+  education_credits: {
+    US: ['26 U.S.C. § 25A', 'IRS Publication 970'],
+  },
+  self_employment: {
+    US: ['26 U.S.C. § 1401', 'IRS Publication 334'],
+  },
+  state_tax_forgiveness: {
+    PA: ['72 P.S. § 7314', 'PA-40 Instructions'],
+  },
+};
+
+export class CitationError extends Error {
+  readonly code: 'UNSUPPORTED_JURISDICTION' | 'UNKNOWN_RULE' | 'RULE_NOT_CITED_FOR_JURISDICTION';
+  constructor(code: CitationError['code'], message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+export const SUPPORTED_JURISDICTIONS: readonly CitationJurisdiction[] = ['US', 'MD', 'PA'];
+
+function toCitation(source: CitationSource): Citation {
+  return { ...source, approvalStatus: CITATION_APPROVAL_STATUS };
+}
+
+/**
+ * Citations for one rule in one jurisdiction. Federal sources come first and
+ * state sources follow. Fails closed: an unsupported jurisdiction, an unknown
+ * rule, or a state rule that has no state authority all throw, so a result is
+ * never returned with fewer citations than it should carry.
+ */
+export function citationsFor(rule: RuleId, jurisdiction: string): Citation[] {
+  if (!(SUPPORTED_JURISDICTIONS as readonly string[]).includes(jurisdiction)) {
+    throw new CitationError(
+      'UNSUPPORTED_JURISDICTION',
+      `No citations are held for jurisdiction "${jurisdiction}". Supported: ${SUPPORTED_JURISDICTIONS.join(', ')}.`,
+    );
+  }
+  const entry = RULES[rule];
+  if (!entry) throw new CitationError('UNKNOWN_RULE', `Unknown rule "${String(rule)}".`);
+
+  const federal = entry.US ?? [];
+  const state = jurisdiction === 'US' ? [] : entry[jurisdiction as 'MD' | 'PA'] ?? [];
+  if (jurisdiction !== 'US' && state.length === 0 && federal.length === 0) {
+    throw new CitationError(
+      'RULE_NOT_CITED_FOR_JURISDICTION',
+      `Rule "${rule}" has no citations for ${jurisdiction}.`,
+    );
+  }
+  if (jurisdiction === 'US' && federal.length === 0) {
+    throw new CitationError('RULE_NOT_CITED_FOR_JURISDICTION', `Rule "${rule}" has no federal citations.`);
+  }
+  return [...federal, ...state].map((citation) => {
+    const source = BY_CITATION.get(citation);
+    if (!source) throw new CitationError('UNKNOWN_RULE', `Citation "${citation}" is not in the registry.`);
+    return toCitation(source);
+  });
+}
+
+export interface CitedResult<T> {
+  ruleId: RuleId;
+  jurisdictionCode: CitationJurisdiction;
+  value: T;
+  citations: Citation[];
+}
+
+/** Attach a rule's citations to a computed value. */
+export function cited<T>(rule: RuleId, jurisdiction: string, value: T): CitedResult<T> {
+  return {
+    ruleId: rule,
+    jurisdictionCode: jurisdiction as CitationJurisdiction,
+    value,
+    citations: citationsFor(rule, jurisdiction),
+  };
+}
+
+/** One display line: "26 U.S.C. § 32 - Earned Income Tax Credit (EITC)". */
+export function formatCitation(citation: Pick<Citation, 'citation' | 'title'>): string {
+  return `${citation.citation} - ${citation.title}`;
+}

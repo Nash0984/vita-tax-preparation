@@ -154,7 +154,7 @@ export interface VITATaxResult {
   policyCitations: string[];
 }
 
-const MARYLAND_COUNTY_CODES = new Set([
+export const MARYLAND_COUNTY_CODES = new Set([
   'allegany',
   'anne_arundel',
   'baltimore_city',

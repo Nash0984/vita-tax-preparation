@@ -13,7 +13,7 @@ This repository starts as an extraction of `artifacts/jawn-vita-efile-diy` from 
 | `lib/policy-parameters` tests | 29 of 29 pass |
 | `lib/document-security` tests | 3 of 3 pass |
 | `app` node tests | 18 of 18 pass |
-| `app` vitest | 489 pass, 4 fail, 2 skipped (47 files) |
+| `app` vitest | 489 pass, 4 fail, 2 skipped (47 files). The 4 are fixed in the stage 1 pull request. |
 
 The 4 failures are all in `app/tests/e2e/auditReconstruction.test.ts` and fail the same way in `jawnarch`: the test calls `MefTransmissionService.transmit` without reserving a submission first, so the service throws "The transmission was already reconciled". The test predates the reservation step. It needs a deliberate fix. It has not been skipped.
 
@@ -31,6 +31,41 @@ Postgres tests start a disposable cluster, so run as a user other than root with
 pnpm install
 PATH=$PATH:/usr/lib/postgresql/16/bin pnpm run test
 ```
+
+## IRS schema tests
+
+Two tests in `app/tests/integration/form1040-mef-amounts.test.ts` validate output against the official IRS TY2025 schemas. The schema bundle is public but is not vendored here, so both tests skip with a stated reason until you point them at a local copy.
+
+1. Download the TY2025 individual (Form 1040) schemas from the IRS page "Modernized e-File (MeF) Schemas and Business Rules": https://www.irs.gov/e-file-providers/modernized-e-file-mef-schema-and-business-rules
+2. Unzip the bundle.
+3. Run from `app/`:
+
+```sh
+VITA_TY2025_MEF_SCHEMA_DIR=/path/to/unzipped/bundle pnpm exec vitest run tests/integration/form1040-mef-amounts.test.ts
+```
+
+| Variable | Used by | Meaning |
+| --- | --- | --- |
+| `VITA_TY2025_MEF_SCHEMA_DIR` | both tests | Root of the unzipped bundle. Holds `IndividualIncomeTax/Ind1040/IRS1040/IRS1040.xsd` and `Common/efileAttachments.xsd`. |
+| `VITA_TY2025_OFFICIAL_RETURN_XSD` | second test | Full path to `Return1040.xsd`. Defaults to `IndividualIncomeTax/Ind1040/Return1040.xsd` under the root. |
+| `VITA_SCHEMA_ROOT` | PA-40 XML validation | Folder that holds `integrations/state/schema/xsd/`. Defaults to the working directory. |
+
+An optional CI job that fetches the bundle from the IRS is planned for the CI stage. It will not block merges.
+
+## ERO PIN key
+
+The Form 8879 ERO PIN is stored only as an AES-256-GCM envelope. The key is not in the repository or the database. Set both variables before the ceremony runs:
+
+| Variable | Meaning |
+| --- | --- |
+| `VITA_PIN_KEY_ID` | Name of the current key, for example `2026-a`. Stored in each envelope so old keys keep working. |
+| `VITA_PIN_KEY` | 32 random bytes, base64. Generate one with `openssl rand -base64 32`. |
+
+To rotate, keep the old key available to the keyring, set the new id as current, and re-encrypt nothing: old envelopes open with their own key id.
+
+## Standards
+
+`docs/2026-12-25-standards.md` lists the standards this build follows, which of them a test or CI job checks today, and which are not yet checked.
 
 ## Boundaries
 

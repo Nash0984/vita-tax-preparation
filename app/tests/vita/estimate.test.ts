@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import {
+  EstimateInputError,
+  estimateFederalTax,
+  estimateRequestSchema,
+  toHouseholdInput,
+} from '../../server/vita/tools/estimate';
+import { computeFederalEitc } from '../../server/vita/tools/eitc';
+
+const valid = {
+  taxYear: 2025,
+  filingStatus: 'head_of_household',
+  marylandCounty: 'baltimore_city',
+  dependents: [{ age: 5, relationship: 'child' }],
+  wages: 30000,
+  federalWithholding: 1500,
+};
+const parse = (patch: Record<string, unknown> = {}) => estimateRequestSchema.parse({ ...valid, ...patch });
+const issues = (patch: Record<string, unknown>) => {
+  const r = estimateRequestSchema.safeParse({ ...valid, ...patch });
+  return r.success ? [] : r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`);
+};
+
+describe('estimateRequestSchema', () => {
+  it('defaults year, ages, dependents and amounts', () => {
+    const r = estimateRequestSchema.parse({ filingStatus: 'single', marylandCounty: 'allegany' });
+    expect(r).toMatchObject({ taxYear: 2025, taxpayerAge: 40, dependents: [], wages: 0 });
+  });
+
+  it('requires a spouse age for married filing jointly', () => {
+    expect(issues({ filingStatus: 'married_joint' }).join()).toMatch(/spouseAge/);
+    expect(issues({ filingStatus: 'married_joint', spouseAge: 38 })).toEqual([]);
+  });
+
+  it('refuses spouse wages unless married filing jointly', () => {
+    expect(issues({ spouseWages: 5000 }).join()).toMatch(/spouseWages/);
+  });
+
+  it('refuses expenses above gross self-employment income', () => {
+    expect(issues({ selfEmploymentGross: 1000, selfEmploymentExpenses: 2000 }).join()).toMatch(/selfEmploymentExpenses/);
+  });
+
+  it.each(['Baltimore City', 'nowhere', ''])('refuses county %j', (county) => {
+    expect(issues({ marylandCounty: county }).length).toBeGreaterThan(0);
+  });
+
+  it('accepts a county in any letter case', () => {
+    expect(issues({ marylandCounty: 'Baltimore_City' })).toEqual([]);
+  });
+
+  it.each([
+    ['negative wages', { wages: -1 }],
+    ['fractional wages', { wages: 100.5 }],
+    ['huge wages', { wages: 10_000_001 }],
+    ['unknown filing status', { filingStatus: 'qualifying_widow' }],
+    ['year out of range', { taxYear: 2019 }],
+    ['unknown field', { ssn: '900-70-0001' }],
+    ['11 dependents', { dependents: Array.from({ length: 11 }, () => ({ age: 1, relationship: 'child' })) }],
+  ])('refuses %s', (_l, patch) => {
+    expect(issues(patch).length).toBeGreaterThan(0);
+  });
+});
+
+describe('toHouseholdInput', () => {
+  it('converts dollars to cents and maps fields', () => {
+    const input = toHouseholdInput(parse({ interestIncome: 12, selfEmploymentGross: 1000, selfEmploymentExpenses: 250 }));
+    expect(input.w2Income?.taxpayerWages).toBe(3_000_000);
+    expect(input.w2Income?.federalWithholding).toBe(150_000);
+    expect(input.interestIncome).toBe(1200);
+    expect(input.selfEmploymentIncome).toEqual({ gross: 100_000, expenses: 25_000 });
+    expect(input.jurisdictionCode).toBe('MD');
+    expect(input.marylandCounty).toBe('baltimore_city');
+  });
+
+  it('omits self-employment when there is none', () => {
+    expect(toHouseholdInput(parse()).selfEmploymentIncome).toBeUndefined();
+  });
+});
+
+describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City', () => {
+  const run = (wages: number) => estimateFederalTax(parse({ wages }));
+
+  it('returns whole-dollar federal amounts with the 2025 standard deduction', async () => {
+    const r = await run(30000);
+    expect(r.estimateOnly).toBe(true);
+    expect(r.federal.standardDeduction).toBe(23625);
+    expect(r.federal.taxableIncome).toBe(30000 - 23625);
+    expect(r.federal.incomeTaxBeforeCredits).toBe(638);
+  });
+
+  it('agrees with the independent EITC formula', async () => {
+    for (const wages of [10000, 20000, 30000, 45000, 60000]) {
+      const r = await run(wages);
+      const formula = computeFederalEitc({
+        taxYear: 2025,
+        qualifyingChildren: 1,
+        marriedFilingJointly: false,
+        earnedIncome: wages,
+        adjustedGrossIncome: wages,
+      });
+      expect(Math.abs(r.federal.earnedIncomeCredit - formula.credit)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('owes tax when credits do not cover it', async () => {
+    const r = await run(60000);
+    expect(r.federal.totalFederalTax).toBe(1825);
+    expect(r.federal.refundOrOwed).toBe(-325);
+  });
+
+  it('carries federal citations that are labelled unapproved', async () => {
+    const r = await run(30000);
+    expect(r.citations.map((c) => c.citation)).toContain('26 U.S.C. § 32');
+    expect(r.citations.every((c) => c.approvalStatus === 'unapproved_reference_candidate')).toBe(true);
+  });
+
+  it('warns when a refundable child credit is not limited by earned income', async () => {
+    expect((await run(10000)).warnings.join()).toMatch(/earned income/);
+    expect((await run(60000)).warnings).toEqual([]);
+  });
+
+  it('does not echo personal data and states it is only an estimate', async () => {
+    const r = await run(30000);
+    expect(JSON.stringify(r)).not.toMatch(/ssn|name|address/i);
+    expect(r.notice).toMatch(/not a tax return/);
+  });
+
+  it('refuses a year whose rules are not approved', async () => {
+    await expect(estimateFederalTax(parse({ taxYear: 2026 }))).rejects.toBeInstanceOf(EstimateInputError);
+  });
+});

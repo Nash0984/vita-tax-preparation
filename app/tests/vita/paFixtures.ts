@@ -1,11 +1,11 @@
 import type {
   FormPA40PersonalInfo,
   PennsylvaniaSpecificInput,
-} from '../../server/iee/vita/formPA40Generator.service';
+} from '../../server/vita/pa40/formPA40Generator';
 import type {
   TaxCalculationResult,
   TaxHouseholdInput,
-} from '../../server/iee/vita/taxFormTypes';
+} from '../../server/vita/pa40/taxFormTypes';
 
 /** Practice data only. The SSNs below are invalid placeholders, not real numbers. */
 export const PRACTICE_SSN = '900-70-0001';

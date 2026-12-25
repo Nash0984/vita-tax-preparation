@@ -7,7 +7,7 @@ import type {
   FormPA40PersonalInfo,
   PennsylvaniaSpecificInput,
   PATaxResult,
-} from './formPA40Generator.service';
+} from './formPA40Generator';
 import type { TaxCalculationResult, TaxHouseholdInput } from './taxFormTypes';
 import type { ValidationError } from './taxXmlTypes';
 export type { ValidationError };
@@ -458,10 +458,11 @@ export class FormPA40XmlGenerator {
    * Generate unique submission ID for PA e-File.
    */
   private generateSubmissionId(): string {
+    // YYYYMMDDHHMMSS in UTC.
     const timestamp = new Date()
       .toISOString()
-      .replace(/[-:]/g, '')
-      .slice(0, 14);
+      .replace(/\.\d+Z$/, '')
+      .replace(/[-:T]/g, '');
     const random = nanoid(10).toUpperCase();
     return `PA40-${timestamp}-${random}`;
   }
@@ -515,8 +516,19 @@ export class FormPA40XmlGenerator {
   async validateXML(
     xml: string,
   ): Promise<{ valid: boolean; errors: string[] }> {
-    const xsdPath = resolve(process.cwd(), PA_EFILE_XSD_PATH);
-    const xsdContent = readFileSync(xsdPath, 'utf-8');
+    // VITA_SCHEMA_ROOT lets a deployment start outside app/. Default: the working directory.
+    const xsdPath = resolve(
+      process.env.VITA_SCHEMA_ROOT ?? process.cwd(),
+      PA_EFILE_XSD_PATH,
+    );
+    let xsdContent: string;
+    try {
+      xsdContent = readFileSync(xsdPath, 'utf-8');
+    } catch {
+      throw new Error(
+        `PA e-file XSD not found at ${xsdPath}. Set VITA_SCHEMA_ROOT to the folder that holds integrations/.`,
+      );
+    }
 
     const result = await xmllintValidate({
       xml: [{ fileName: 'pa-form-pa40.xml', contents: xml }],

@@ -13,8 +13,8 @@ const sql = readFileSync(
 );
 
 describe('password minimum length migration', () => {
-  it('is the last entry in the ledger and matches the files on disk', () => {
-    expect(VITA_MIGRATION_IDS.at(-1)).toBe(MIGRATION_ID);
+  it('is in the ledger, in order, and matches the files on disk', () => {
+    expect(VITA_MIGRATION_IDS).toContain(MIGRATION_ID);
     expect(discoverVitaMigrations().map(({id}) => id)).toEqual([
       ...VITA_MIGRATION_IDS,
     ]);

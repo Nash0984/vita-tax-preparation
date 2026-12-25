@@ -6,6 +6,7 @@ import {
 } from '@workspace/policy-parameters';
 import type { TaxCalculationResult, TaxHouseholdInput } from './taxFormTypes';
 import { logger } from '../../platform/logger.service';
+import { maskSsn } from '../privacy/ssnHash';
 
 /**
  * Pennsylvania Form PA-40 PDF Generator
@@ -610,7 +611,7 @@ export class FormPA40Generator {
       this.currentY,
     );
     this.doc.text(
-      `SSN: ${this.formatSSN(info.taxpayerSSN)}`,
+      `SSN: ${maskSsn(info.taxpayerSSN)}`,
       this.pageWidth - this.margin - 150,
       this.currentY,
     );
@@ -623,7 +624,7 @@ export class FormPA40Generator {
         this.currentY,
       );
       this.doc.text(
-        `SSN: ${this.formatSSN(info.spouseSSN || '')}`,
+        `SSN: ${maskSsn(info.spouseSSN)}`,
         this.pageWidth - this.margin - 150,
         this.currentY,
       );
@@ -1046,7 +1047,7 @@ export class FormPA40Generator {
       this.currentY,
     );
     this.doc.text(
-      `SSN: ${this.formatSSN(personalInfo.taxpayerSSN)}`,
+      `SSN: ${maskSsn(personalInfo.taxpayerSSN)}`,
       this.pageWidth - this.margin - 150,
       this.currentY,
     );
@@ -1145,11 +1146,5 @@ export class FormPA40Generator {
       { align: 'right' },
     );
     this.currentY += this.lineHeight;
-  }
-
-  private formatSSN(ssn: string): string {
-    const digits = ssn.replace(/\D/g, '');
-    if (digits.length !== 9) return ssn;
-    return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
   }
 }
