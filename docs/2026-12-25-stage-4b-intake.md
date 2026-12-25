@@ -28,3 +28,8 @@ Replaces the two-form `VitaIntake` page with a one-question-per-screen interview
 - Not checked: contrast and a screen reader run. The page uses the shared `ui-lite` styles. A person should run both before a demo.
 
 Assumptions unchanged: TY2025, federal plus Maryland plus Pennsylvania, written training tracks.
+
+## Returning-client carryforward
+
+Server side only, in a separate PR. Migration `0009_ssn_blind_index.sql`, routes under `/api/carryforward`. Threat model: `docs/2026-12-25-carryforward-threat-model.md`. There is no staff screen yet.
+

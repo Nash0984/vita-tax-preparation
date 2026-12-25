@@ -135,7 +135,7 @@ describe('Form 8879 ceremony on restricted PostgreSQL', () => {
   }
 
   it('applied migration 0008 in the ledger', () => {
-    expect(migrationFiles.at(-1)?.id).toBe('0008_form8879_ceremony');
+    expect(migrationFiles.map((m) => m.id)).toContain('0008_form8879_ceremony');
     expect(sql(`SELECT count(*) FROM information_schema.tables WHERE table_schema='jawn_vita_efile_diy' AND table_name IN ('form8879_ceremonies','form8879_signature_requests')`)).toBe('2');
   });
 

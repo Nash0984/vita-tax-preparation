@@ -63,6 +63,18 @@ The Form 8879 ERO PIN is stored only as an AES-256-GCM envelope. The key is not 
 
 To rotate, keep the old key available to the keyring, set the new id as current, and re-encrypt nothing: old envelopes open with their own key id.
 
+## SSN index key
+
+Returning-client lookup stores a keyed HMAC-SHA-256 of the SSN, never the SSN. Without these variables the `/api/carryforward` routes answer 503 and nothing is stored.
+
+| Variable | Meaning |
+| --- | --- |
+| `VITA_SSN_INDEX_KEY_ID` | Name of the current key, for example `2026-a`. Written on every index row. |
+| `VITA_SSN_INDEX_KEY` | 32 random bytes or more, base64. Generate one with `openssl rand -base64 32`. Each site gets its own key derived from it. |
+| `VITA_SSN_INDEX_PREVIOUS_KEYS` | Optional JSON, `{"2025-a":"base64"}`. Keys still accepted for lookups during rotation. |
+
+To rotate, set the new key as current and move the old one into `VITA_SSN_INDEX_PREVIOUS_KEYS`. Old rows keep working until the seasonal purge removes them. Threat model: `docs/2026-12-25-carryforward-threat-model.md`.
+
 ## Standards
 
 `docs/2026-12-25-standards.md` lists the standards this build follows, which of them a test or CI job checks today, and which are not yet checked.

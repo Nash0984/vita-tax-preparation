@@ -44,6 +44,7 @@ export const VITA_MIGRATION_IDS = [
   '0006_unique_federal_submission_id',
   '0007_password_minimum_length_setting',
   '0008_form8879_ceremony',
+  '0009_ssn_blind_index',
 ] as const;
 
 const MIGRATION_FILE_EXTENSION = '.sql';
