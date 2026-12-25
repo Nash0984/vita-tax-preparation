@@ -110,6 +110,21 @@ export function isDatabaseConfigured(): boolean {
   }
 }
 
+/**
+ * node-postgres emits "error" on the pool when the server ends an idle connection (a restart,
+ * a failover, an administrator shutdown). Without a listener Node throws it as an uncaught
+ * exception and the process exits. The pool drops that client and opens a new one on the next
+ * query, so the right response is to log the code and carry on. The message is not logged: it
+ * can carry a host name or a value.
+ */
+export function attachPoolErrorHandler(pool: Pick<Pool, 'on'>): void {
+  pool.on('error', (error: Error & { code?: string }) => {
+    logger.error('Idle database connection failed; the pool will open a new one', {
+      code: error.code ?? 'unknown',
+    });
+  });
+}
+
 export function getPool(): Pool {
   if (!_pool) {
     let config;
@@ -119,6 +134,7 @@ export function getPool(): Pool {
       throw new DatabaseUnavailableError();
     }
     _pool = new Pool(config);
+    attachPoolErrorHandler(_pool);
   }
   return _pool;
 }
