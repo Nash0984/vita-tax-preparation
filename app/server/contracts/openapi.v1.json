@@ -1681,6 +1681,158 @@
         }
       }
     },
+    "/api/pa-returns": {
+      "get": {
+        "operationId": "getPaReturns",
+        "summary": "GET /api/pa-returns",
+        "tags": [
+          "pa-returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "The Pennsylvania records of one federal return."
+          },
+          "400": {
+            "description": "Missing federalReturnId."
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "404": {
+            "description": "Return not found."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "federalReturnId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "postPaReturns",
+        "summary": "POST /api/pa-returns",
+        "tags": [
+          "pa-returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "201": {
+            "description": "Record created, result computed on the server."
+          },
+          "400": {
+            "description": "Malformed body."
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "404": {
+            "description": "Return not found."
+          },
+          "409": {
+            "description": "PA_RETURN_EXISTS."
+          },
+          "422": {
+            "description": "MANUAL_REVIEW_REQUIRED for a year without approved parameters."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/pa-returns/{id}": {
+      "get": {
+        "operationId": "getPaReturnsById",
+        "summary": "GET /api/pa-returns/{id}",
+        "tags": [
+          "pa-returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "One record."
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "putPaReturnsById",
+        "summary": "PUT /api/pa-returns/{id}",
+        "tags": [
+          "pa-returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Input replaced, result recomputed."
+          },
+          "400": {
+            "description": "Malformed body."
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "422": {
+            "description": "TAX_YEAR_FIXED or MANUAL_REVIEW_REQUIRED."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/post-filing/cases": {
       "get": {
         "operationId": "getPostFilingCases",

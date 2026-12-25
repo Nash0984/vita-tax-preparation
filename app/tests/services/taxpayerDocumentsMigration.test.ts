@@ -25,6 +25,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0007_password_minimum_length_setting.sql',
       '0008_form8879_ceremony.sql',
       '0009_ssn_blind_index.sql',
+      '0010_pa_tax_returns.sql',
     ]);
     expect(
       migration.indexOf(

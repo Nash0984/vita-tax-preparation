@@ -100,7 +100,7 @@ describe('returning-client carryforward on restricted PostgreSQL', () => {
   const hex = 'a'.repeat(64);
 
   it('applied migration 0009 in the ledger', () => {
-    expect(migrationFiles.at(-1)?.id).toBe('0009_ssn_blind_index');
+    expect(migrationFiles.map((m) => m.id)).toContain('0009_ssn_blind_index');
     expect(
       sql(`SELECT count(*) FROM information_schema.tables WHERE table_schema='jawn_vita_efile_diy' AND table_name IN ('vita_ssn_blind_index','vita_carryforward_lookups')`),
     ).toBe('2');

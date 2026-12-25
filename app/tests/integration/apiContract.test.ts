@@ -104,7 +104,7 @@ import {
 } from '../../server/filing/consentSignature.service';
 import { IRC_7216_FORM_VERSIONS } from '../../server/filing/taxpayerConsent.service';
 import { MEF_SUBMISSION_ID_HEADER } from '../../server/filing/mefSubmissionId';
-import { auditLogs } from '@shared/schema';
+import { auditLogs, paTaxReturns } from '@shared/schema';
 import {
   users,
   federalTaxReturns,
@@ -1943,6 +1943,114 @@ describe('return changes after the taxpayer signs', () => {
         checklist: { ...row.quality_review.checklist, answers: row.quality_review.checklist.answers.slice(1) },
       };
       expect((await assertReadyForQueue(id, 'default')).missing).toContain('quality_review_checklist');
+    });
+  });
+
+  describe('Pennsylvania return record', () => {
+    const paInput = (overrides: Record<string, unknown> = {}) => ({
+      taxYear: 2025,
+      compensationIncome: 30000,
+      paWithholding: 1000,
+      paResidentCredit: 0,
+      federalEarnedIncomeCredit: 0,
+      taxForgiveness: { eligibilityIncomeDollars: 30000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 },
+      ...overrides,
+    });
+    const PA_TAX = 921;
+    const PA_TAX_AFTER_RAISE = 1228;
+    const paRows = () => fakeDb.rows(paTaxReturns);
+    const staff = async (name = 'preparer') => {
+      const agent = request.agent(app);
+      await login(agent, name);
+      return agent;
+    };
+
+    it('a preparer creates a record, the server computes the result and keeps the tenant and retention date', async () => {
+      seedReturn({ id: 'ret-pa-create', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await staff();
+      const res = await preparer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-create', input: paInput() });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      expect(res.body.paReturn.result.pennsylvania.paStateTax).toBe(PA_TAX);
+      const row = paRows().find((r) => r.federal_return_id === 'ret-pa-create')!;
+      expect(row.tenant_id).toBe('default');
+      expect(row.created_by).toBe('u-preparer');
+      expect(new Date(row.retain_until).getUTCMonth()).toBe(11);
+      expect(new Date(row.retain_until).getUTCFullYear()).toBe(new Date().getUTCFullYear() + 1);
+    });
+
+    it('a second record for the same return and year is refused with 409', async () => {
+      seedReturn({ id: 'ret-pa-dup', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await staff();
+      expect((await preparer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-dup', input: paInput() })).status).toBe(201);
+      const again = await preparer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-dup', input: paInput() });
+      expect(again.status).toBe(409);
+      expect(again.body.error.code).toBe('PA_RETURN_EXISTS');
+    });
+
+    const refusals: ReadonlyArray<{ name: string; body: (id: string) => unknown; status: number; code: string }> = [
+      { name: 'a year without approved parameters', body: (id) => ({ federalReturnId: id, input: paInput({ taxYear: 2024 }) }), status: 422, code: 'MANUAL_REVIEW_REQUIRED' },
+      { name: 'a missing resident credit', body: (id) => ({ federalReturnId: id, input: paInput({ paResidentCredit: undefined }) }), status: 400, code: 'INVALID_INPUT' },
+      { name: 'an SSN field in the input', body: (id) => ({ federalReturnId: id, input: paInput({ ssn: '900-70-0001' }) }), status: 400, code: 'INVALID_INPUT' },
+      { name: 'an extra top-level field', body: (id) => ({ federalReturnId: id, input: paInput(), paResult: { forged: true } }), status: 400, code: 'INVALID_INPUT' },
+    ];
+    refusals.forEach((row, index) => {
+      it(`${row.name} is refused with ${row.status} and nothing is saved`, async () => {
+        const id = `ret-pa-refused-${index}`;
+        seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+        const res = await (await staff()).post('/api/pa-returns').send(row.body(id));
+        expect(res.status, JSON.stringify(res.body)).toBe(row.status);
+        expect(res.body.error.code).toBe(row.code);
+        expect(JSON.stringify(res.body)).not.toContain('900-70-0001');
+        expect(paRows().some((r) => r.federal_return_id === id)).toBe(false);
+      });
+    });
+
+    it('a return that does not exist is a 404 and a taxpayer is refused', async () => {
+      const preparer = await staff();
+      expect((await preparer.post('/api/pa-returns').send({ federalReturnId: 'no-such-return', input: paInput() })).status).toBe(404);
+      seedReturn({ id: 'ret-pa-taxpayer', taxpayerUserId: 'u-taxpayer' });
+      const taxpayer = request.agent(app);
+      await login(taxpayer, 'taxpayer');
+      expect((await taxpayer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-taxpayer', input: paInput() })).status).toBe(403);
+      expect((await taxpayer.get('/api/pa-returns').query({ federalReturnId: 'ret-pa-taxpayer' })).status).toBe(403);
+    });
+
+    it('reads one record and lists the records of one return', async () => {
+      seedReturn({ id: 'ret-pa-read', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-read', input: paInput() });
+      const id = created.body.paReturn.id as string;
+      expect((await preparer.get(`/api/pa-returns/${id}`)).body.paReturn.result.pennsylvania.paStateTax).toBe(PA_TAX);
+      const list = await preparer.get('/api/pa-returns').query({ federalReturnId: 'ret-pa-read' });
+      expect(list.body.paReturns).toHaveLength(1);
+      expect((await preparer.get('/api/pa-returns/does-not-exist')).status).toBe(404);
+    });
+
+    it('a record of another tenant is not found', async () => {
+      seedReturn({ id: 'ret-pa-tenant', taxpayerUserId: 'u-taxpayer' });
+      paRows().push({
+        id: 'pa-other-tenant', tenant_id: 'other-tenant', federal_return_id: 'ret-pa-tenant', tax_year: 2025, status: 'draft',
+        pa_input: {}, pa_result: {}, created_by: 'x', retain_until: new Date(), created_at: new Date(), updated_at: new Date(),
+      });
+      expect((await (await staff()).get('/api/pa-returns/pa-other-tenant')).status).toBe(404);
+    });
+
+    it('an update recomputes the result from the new input and keeps the year fixed', async () => {
+      seedReturn({ id: 'ret-pa-update', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({ federalReturnId: 'ret-pa-update', input: paInput() });
+      const id = created.body.paReturn.id as string;
+      const updated = await preparer.put(`/api/pa-returns/${id}`).send({ input: paInput({ compensationIncome: 40000 }) });
+      expect(updated.status, JSON.stringify(updated.body)).toBe(200);
+      expect(updated.body.paReturn.result.pennsylvania.paStateTax).toBe(PA_TAX_AFTER_RAISE);
+      const yearChange = await preparer.put(`/api/pa-returns/${id}`).send({ input: paInput({ taxYear: 2024 }) });
+      expect(yearChange.status).toBe(422);
+      expect(yearChange.body.error.code).toBe('TAX_YEAR_FIXED');
+      expect(paRows().find((r) => r.id === id)!.pa_result.pennsylvania.paStateTax).toBe(PA_TAX_AFTER_RAISE);
+    });
+
+    it('an anonymous caller is refused', async () => {
+      expect((await request(app).get('/api/pa-returns/anything')).status).toBe(401);
     });
   });
 

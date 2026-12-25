@@ -16,6 +16,7 @@ import VitaKnowledgeBase from './pages/VitaKnowledgeBase';
 import VitaRulesAdmin from './pages/VitaRulesAdmin';
 import VitaDocuments from './pages/VitaDocuments';
 import VitaCalculator from './pages/VitaCalculator';
+import PaEstimate from './pages/PaEstimate';
 import VitaSiteAdmin from './pages/VitaSiteAdmin';
 import VitaOnboarding from './pages/VitaOnboarding';
 import EFileDashboard from './pages/EFileDashboard';
@@ -97,6 +98,7 @@ const SIGNED_IN_PAGES: Record<
   '/intake': { page: () => <VitaIntake /> },
   '/documents': { page: () => <VitaDocuments /> },
   '/calculator': { page: () => <VitaCalculator />, roles: STAFF_ROLES },
+  '/pa-estimate': { page: () => <PaEstimate />, roles: STAFF_ROLES },
   // IRC 7216 consents. The server accepts only the taxpayer who owns the
   // return, so the screens are for the taxpayer role.
   '/consent-to-use': { page: () => <ConsentToUse />, roles: ['taxpayer'] },

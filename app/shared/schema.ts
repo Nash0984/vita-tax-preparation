@@ -434,6 +434,27 @@ export const federalTaxReturns = vitaSchema.table(
 // Maryland Tax Returns (Form 502)
 // ---------------------------------------------------------------------------
 
+export const paTaxReturns = vitaSchema.table(
+  'pa_tax_returns',
+  {
+    id: id(),
+    tenantId: varchar('tenant_id', { length: 128 }).notNull(),
+    federalReturnId: text('federal_return_id').notNull(),
+    taxYear: integer('tax_year').notNull(),
+    status: text('status').notNull().default('draft'),
+    paInput: jsonb('pa_input').notNull(),
+    paResult: jsonb('pa_result').notNull(),
+    createdBy: text('created_by').notNull(),
+    retainUntil: timestamp('retain_until', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    fedIdx: index('pa_tax_returns_federal_idx').on(t.federalReturnId),
+  }),
+);
+export type PaTaxReturn = typeof paTaxReturns.$inferSelect;
+
 export const marylandTaxReturns = vitaSchema.table(
   'maryland_tax_returns',
   {
