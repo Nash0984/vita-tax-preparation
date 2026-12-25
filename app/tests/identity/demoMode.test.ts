@@ -45,10 +45,11 @@ describe('demo mode switch', () => {
   });
 });
 
-function build(env: NodeJS.ProcessEnv) {
+function build(env: NodeJS.ProcessEnv, clock: { now: number } = { now: 1_000_000_000 }) {
   const session: Record<string, unknown> = {};
   const deps: DemoDeps = {
     ensureUser: vi.fn(async persona => ({ id: `id-${persona.key}`, username: persona.username, role: persona.role, tenantId: DEMO_TENANT_ID, sessionVersion: 0, active: true })),
+    resetData: vi.fn(async () => undefined),
     seedPracticeData: vi.fn(async () => undefined),
     recordSignIn: vi.fn(async () => undefined),
     startSession: vi.fn(async (_req, user) => {
@@ -58,8 +59,8 @@ function build(env: NodeJS.ProcessEnv) {
   };
   const app = express();
   app.use(express.json());
-  app.use('/api/auth/demo', createDemoRouter({ env: () => env, deps }));
-  return { app, deps, session };
+  app.use('/api/auth/demo', createDemoRouter({ env: () => env, deps, now: () => clock.now }));
+  return { app, deps, session, clock };
 }
 
 describe('demo sign-in routes', () => {
@@ -69,6 +70,7 @@ describe('demo sign-in routes', () => {
     expect((await request(app).post('/api/auth/demo/sign-in').send({ persona: 'taxpayer' })).status).toBe(404);
     expect(deps.ensureUser).not.toHaveBeenCalled();
     expect(deps.seedPracticeData).not.toHaveBeenCalled();
+    expect(deps.resetData).not.toHaveBeenCalled();
   });
 
   it('answers 404 when filing settings conflict with the switch', async () => {
@@ -111,5 +113,36 @@ describe('demo sign-in routes', () => {
     expect(DEMO_PERSONAS.map(p => p.role)).not.toContain('admin');
     DEMO_PERSONAS.forEach(p => expect(p.username).toMatch(/^demo\./));
     expect(DEMO_TENANT_ID).toMatch(/^demo-/);
+  });
+});
+
+describe('demo data reset on sign-in', () => {
+  const signIn = (app: express.Express) => request(app).post('/api/auth/demo/sign-in').send({ persona: 'taxpayer' });
+
+  it('resets before the practice households are seeded, once, on the first sign-in after a wake', async () => {
+    const { app, deps } = build(ON);
+    const order: string[] = [];
+    (deps.resetData as ReturnType<typeof vi.fn>).mockImplementation(async () => void order.push('reset'));
+    (deps.seedPracticeData as ReturnType<typeof vi.fn>).mockImplementation(async () => void order.push('seed'));
+    expect((await signIn(app)).status).toBe(200);
+    expect(order).toEqual(['reset', 'seed']);
+  });
+
+  it('does not reset again inside the window, and resets again after 6 hours', async () => {
+    const { app, deps, clock } = build(ON);
+    await signIn(app);
+    clock.now += 5 * 3_600_000;
+    await signIn(app);
+    expect(deps.resetData).toHaveBeenCalledTimes(1);
+    clock.now += 1 * 3_600_000 + 1;
+    await signIn(app);
+    expect(deps.resetData).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not sign anyone in when the reset fails', async () => {
+    const { app, deps } = build(ON);
+    (deps.resetData as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('db down'));
+    expect((await signIn(app)).status).toBeGreaterThanOrEqual(500);
+    expect(deps.startSession).not.toHaveBeenCalled();
   });
 });
