@@ -43,6 +43,9 @@ function toAttestation(r: Row): EroAttestationRecord {
     taxpayerSignatureRequestId: (r.taxpayer_signature_request_id as string | null) ?? null,
     taxpayerSignedAt: asDate(r.taxpayer_signed_at),
     taxpayerTypedName: (r.taxpayer_typed_name as string | null) ?? null,
+    spouseSignatureRequestId: (r.spouse_signature_request_id as string | null) ?? null,
+    spouseSignedAt: asDate(r.spouse_signed_at),
+    spouseTypedName: (r.spouse_typed_name as string | null) ?? null,
     eroPinEncrypted: r.ero_pin_encrypted ?? null,
     preparerAttestation: Boolean(r.preparer_attestation),
     preparerUserId: (r.preparer_user_id as string | null) ?? null,
@@ -58,6 +61,9 @@ const COLUMN_FOR: Record<string, string> = {
   taxpayerSignatureRequestId: 'taxpayer_signature_request_id',
   taxpayerSignedAt: 'taxpayer_signed_at',
   taxpayerTypedName: 'taxpayer_typed_name',
+  spouseSignatureRequestId: 'spouse_signature_request_id',
+  spouseSignedAt: 'spouse_signed_at',
+  spouseTypedName: 'spouse_typed_name',
   eroPinEncrypted: 'ero_pin_encrypted',
   preparerAttestation: 'preparer_attestation',
   preparerUserId: 'preparer_user_id',
@@ -103,9 +109,9 @@ export function createPgForm8879Store(options: PgStoreOptions): Form8879Store {
       await db.execute(sql`
         INSERT INTO jawn_vita_efile_diy.form8879_ceremonies
           (id, tenant_id, federal_return_id, status, taxpayer_signature_request_id,
-           preparer_attestation, retain_until, created_at, updated_at)
+           spouse_signature_request_id, preparer_attestation, retain_until, created_at, updated_at)
         VALUES (${record.id}, ${record.tenantId}, ${record.federalReturnId}, ${record.status},
-                ${record.taxpayerSignatureRequestId}, ${record.preparerAttestation},
+                ${record.taxpayerSignatureRequestId}, ${record.spouseSignatureRequestId}, ${record.preparerAttestation},
                 ${retain(record.createdAt)}, ${record.createdAt}, ${record.updatedAt})`);
     },
 
@@ -287,7 +293,8 @@ export async function purgeExpiredCeremonies(now: Date): Promise<{ ceremonies: n
     DELETE FROM jawn_vita_efile_diy.form8879_signature_requests s
      WHERE s.retain_until <= ${now}
        AND NOT EXISTS (SELECT 1 FROM jawn_vita_efile_diy.form8879_ceremonies c
-                        WHERE c.taxpayer_signature_request_id = s.id)
+                        WHERE c.taxpayer_signature_request_id = s.id
+                           OR c.spouse_signature_request_id = s.id)
     RETURNING s.id`);
   return { ceremonies: ceremonies.length, signatureRequests: signatureRequests.length };
 }

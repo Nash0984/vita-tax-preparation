@@ -1446,6 +1446,14 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
     expect([403, 404]).toContain((await sign(await as('spouse'), 'taxpayer')).status);
   });
 
+  it('lists the joint return for the linked spouse and the filer, and for nobody else', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+    const ids = async (who: string) => (await (await as(who)).get('/api/returns')).body.returns.map((r: { id: string }) => r.id);
+    expect(await ids('taxpayer')).toContain(ID);
+    expect(await ids('spouse')).toContain(ID);
+    expect(await ids('taxpayer2')).not.toContain(ID);
+  });
+
   it('a spouse signature is refused on a return that is not joint', async () => {
     seedReturn({ id: 'ret-single2', taxpayerUserId: 'u-taxpayer', spouseUserId: 'u-spouse' });
     await approveExceptSpouse('ret-single2');

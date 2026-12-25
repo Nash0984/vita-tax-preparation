@@ -3317,6 +3317,92 @@
           }
         }
       }
+    },
+    "/api/form8879/{returnId}/spouse-signature-request": {
+      "post": {
+        "operationId": "postForm8879SpouseSignatureRequest",
+        "summary": "POST /api/form8879/{returnId}/spouse-signature-request",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Taxpayer signature recorded."
+          },
+          "400": {
+            "description": "Typed name or consent missing."
+          },
+          "403": {
+            "description": "Not a taxpayer."
+          },
+          "404": {
+            "description": "Return not found or not the owner."
+          },
+          "422": {
+            "description": "FORM_8879_REFUSED with the reason."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/form8879/{returnId}/spouse-sign": {
+      "post": {
+        "operationId": "postForm8879SpouseSign",
+        "summary": "POST /api/form8879/{returnId}/spouse-sign",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Taxpayer signature recorded."
+          },
+          "400": {
+            "description": "Typed name or consent missing."
+          },
+          "403": {
+            "description": "Not a taxpayer."
+          },
+          "404": {
+            "description": "Return not found or not the owner."
+          },
+          "422": {
+            "description": "FORM_8879_REFUSED with the reason."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {

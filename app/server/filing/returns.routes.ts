@@ -56,7 +56,7 @@ router.get('/', async (req, res, next) => {
     const ctx = authContextFromRequest(req);
     const filter =
       ctx.role === 'taxpayer'
-        ? { tenantId: ctx.tenantId, taxpayerUserId: ctx.userId }
+        ? { tenantId: ctx.tenantId, partyUserId: ctx.userId }
         : ctx.role === 'vita_preparer'
           ? { tenantId: ctx.tenantId, assignedVolunteerId: ctx.userId }
           : { tenantId: ctx.tenantId };

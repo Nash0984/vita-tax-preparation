@@ -6,7 +6,7 @@
  * All access goes through drizzle against the local schema — no external deps.
  */
 
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, or } from 'drizzle-orm';
 import {
   db,
   getCurrentTenantId,
@@ -201,6 +201,8 @@ export class PostgresStorage implements IStorage {
     efileStatus?: string;
     tenantId?: string;
     taxpayerUserId?: string;
+    /** Returns where the user is the filer or the linked spouse. */
+    partyUserId?: string;
     assignedVolunteerId?: string;
   }): Promise<FederalTaxReturn[]> {
     const tenantId = this.tenantId();
@@ -212,6 +214,14 @@ export class PostgresStorage implements IStorage {
       conds.push(eq(federalTaxReturns.tenantId, filter.tenantId));
     if (filter?.taxpayerUserId)
       conds.push(eq(federalTaxReturns.taxpayerUserId, filter.taxpayerUserId));
+    if (filter?.partyUserId) {
+      conds.push(
+        or(
+          eq(federalTaxReturns.taxpayerUserId, filter.partyUserId),
+          eq(federalTaxReturns.spouseUserId, filter.partyUserId),
+        )!,
+      );
+    }
     if (filter?.assignedVolunteerId) {
       const assignedSessions = await db
         .select({ id: vitaIntakeSessions.id })
