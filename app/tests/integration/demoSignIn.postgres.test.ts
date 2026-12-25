@@ -139,8 +139,17 @@ describe('demo sign-in on restricted PostgreSQL', () => {
       'demo.preparer:basic:verified:true',
       'demo.reviewer:advanced:verified:true',
     ]);
-    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.users u WHERE u.tenant_id = '${DEMO_TENANT_ID}' AND u.username = 'demo.taxpayer'
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.users u WHERE u.tenant_id = '${DEMO_TENANT_ID}' AND u.role = 'taxpayer'
       AND EXISTS (SELECT 1 FROM jawn_vita_efile_diy.volunteer_certifications c WHERE c.volunteer_user_id = u.id)`)).toBe('0');
+  });
+
+  it('has a demo spouse with their own taxpayer account, so a joint practice return can be signed by both spouses', async () => {
+    expect(DEMO_PERSONAS.map(persona => persona.key)).toEqual(['taxpayer', 'spouse', 'preparer', 'reviewer', 'coordinator']);
+    const { agent, response } = await signIn('spouse');
+    expect(response.status).toBe(200);
+    expect((await agent.get('/api/auth/me')).body.user).toMatchObject({ username: 'demo.spouse', role: 'taxpayer', tenantId: DEMO_TENANT_ID });
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions s
+      JOIN jawn_vita_efile_diy.users u ON u.id = s.taxpayer_user_id WHERE u.username = 'demo.spouse'`)).toBe('0');
   });
 
   it('seeds the practice households once, owned by the demo taxpayer and assigned to the demo preparer', async () => {

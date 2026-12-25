@@ -34,6 +34,7 @@ export type DemoPersona = {
 
 export const DEMO_PERSONAS: readonly DemoPersona[] = [
   { key: 'taxpayer', username: 'demo.taxpayer', role: 'taxpayer', label: 'Demo taxpayer' },
+  { key: 'spouse', username: 'demo.spouse', role: 'taxpayer', label: 'Demo spouse' },
   { key: 'preparer', username: 'demo.preparer', role: 'vita_preparer', label: 'Demo preparer', certification: 'basic' },
   { key: 'reviewer', username: 'demo.reviewer', role: 'vita_quality_reviewer', label: 'Demo quality reviewer', certification: 'advanced' },
   { key: 'coordinator', username: 'demo.coordinator', role: 'vita_site_coordinator', label: 'Demo site coordinator', certification: 'advanced' },
