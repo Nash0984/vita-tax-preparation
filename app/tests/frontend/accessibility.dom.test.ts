@@ -91,9 +91,10 @@ const fixtures = vi.hoisted(() => {
         },
       ],
     },
+    '/api/intake/in-9': { session: { primaryFirstName: 'Jordan', primaryLastName: 'Practice-Family', maritalStatusDec31: 'single', metadata: { dependents: 1, income: { wages: 52000, interest: 120, otherIncome: 0 } } } },
     '/api/returns/ret-1': {
       return: {
-        id: 'ret-1', filingStatus: 'married_joint', taxYear: 2025, efileStatus: 'draft', adjustedGrossIncome: 5300000, taxableIncome: 2800000,
+        id: 'ret-1', intakeSessionId: 'in-9', filingStatus: 'married_joint', taxYear: 2025, efileStatus: 'draft', adjustedGrossIncome: 5300000, taxableIncome: 2800000,
         totalTax: 280000, refundAmount: 0,
         form1040Data: {
           taxpayerInfo: { firstName: 'Jordan', lastName: 'Practice-Family', ssn: '900-70-0201', age: 34 },

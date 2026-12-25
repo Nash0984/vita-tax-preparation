@@ -33,6 +33,7 @@ import ReviewReturn from '../../source/pages/ReviewReturn';
 const detail = (over: Record<string, unknown> = {}) => ({
   id: 'ret-1',
   filingStatus: 'married_joint',
+  intakeSessionId: 'in-1',
   taxYear: 2025,
   efileStatus: 'draft',
   adjustedGrossIncome: 5300000,
@@ -44,6 +45,7 @@ const detail = (over: Record<string, unknown> = {}) => ({
     spouseInfo: { firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 33 },
     address: { street: '2 Practice Lane', city: 'Columbus', state: 'OH', zipCode: '43215' },
     dependents: [{}, {}],
+    income: { w2Income: 5200000, interest: 12000, otherIncome: 0 },
   },
   ...over,
 });
@@ -52,12 +54,18 @@ const serve = (readiness: { ready: boolean; missing: string[] }, returnDetail = 
   get.mockImplementation(async (url: string) => {
     if (url === '/api/returns/ret-1') return { return: returnDetail };
     if (url === '/api/ret-1/readiness') return readiness;
+    if (url === '/api/intake/in-1') {
+      if (intakeFails) throw new Error('Intake not available.');
+      return { session: { primaryFirstName: 'Jordan', primaryLastName: 'Practice-Family', maritalStatusDec31: 'single', metadata: { dependents: 2, income: { wages: 52000, interest: 120, otherIncome: 0 } } } };
+    }
     throw new Error(`unexpected GET ${url}`);
   });
+let intakeFails = false;
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
+  intakeFails = false;
   get.mockReset();
   post.mockReset();
   container = document.createElement('div');
@@ -212,5 +220,34 @@ describe('Quality review page', () => {
     await render();
     expect(container.textContent).toContain('We could not open this return');
     expect(container.textContent).toContain('Return not found');
+  });
+});
+
+describe('what the taxpayer reported at intake', () => {
+  it('shows the intake beside the return and flags a difference in filing status', async () => {
+    serve({ ready: false, missing: ['quality_review'] });
+    await render();
+    const text = container.textContent ?? '';
+    expect(text).toContain('What the taxpayer reported at intake');
+    const row = Array.from(container.querySelectorAll('tbody tr')).find(tr => tr.textContent?.includes('Filing status')) as HTMLElement;
+    expect(row.textContent).toContain('Single');
+    expect(row.textContent).toContain('Married filing jointly');
+    expect(row.textContent).toContain('Differs');
+    const wages = Array.from(container.querySelectorAll('tbody tr')).find(tr => tr.textContent?.includes('Wages from W-2')) as HTMLElement;
+    expect(wages.textContent).toContain('Same');
+  });
+
+  it('says the intake could not be read, and still shows the rest of the page', async () => {
+    intakeFails = true;
+    serve({ ready: false, missing: ['quality_review'] });
+    await render();
+    expect(container.textContent).toContain('We could not read the intake');
+    expect(container.textContent).toContain('Quality review checklist');
+  });
+
+  it('shows nothing about intake for a return that did not start from one', async () => {
+    serve({ ready: false, missing: ['quality_review'] }, detail({ intakeSessionId: null }));
+    await render();
+    expect(container.textContent).not.toContain('What the taxpayer reported at intake');
   });
 });
