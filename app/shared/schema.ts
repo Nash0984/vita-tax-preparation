@@ -382,6 +382,8 @@ export const federalTaxReturns = vitaSchema.table(
     tenantId: varchar('tenant_id', { length: 128 }).notNull(),
     intakeSessionId: text('intake_session_id'),
     taxpayerUserId: text('taxpayer_user_id'),
+    // Joint returns: the spouse's own account, which gives the spouse signature.
+    spouseUserId: text('spouse_user_id'),
 
     taxYear: integer('tax_year').notNull().default(2024),
     filingStatus: varchar('filing_status', { length: 32 }),

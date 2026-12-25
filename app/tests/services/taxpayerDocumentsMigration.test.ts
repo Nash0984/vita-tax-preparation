@@ -27,6 +27,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0009_ssn_blind_index.sql',
       '0010_pa_tax_returns.sql',
       '0011_reject_notice_clock.sql',
+      '0012_return_spouse_user.sql',
     ]);
     expect(
       migration.indexOf(

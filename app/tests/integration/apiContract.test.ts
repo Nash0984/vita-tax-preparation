@@ -176,6 +176,8 @@ function seedReturn(r: {
   taxpayerUserId?: string;
   efileStatus?: string;
   workflowState?: string;
+  filingStatus?: string;
+  spouseUserId?: string;
 }) {
   const tenantId = r.tenantId || 'default';
   const intakeSessionId = `${r.id}-intake`;
@@ -191,7 +193,8 @@ function seedReturn(r: {
     intake_session_id: intakeSessionId,
     taxpayer_user_id: r.taxpayerUserId ?? null,
     tax_year: 2024,
-    filing_status: 'single',
+    filing_status: r.filingStatus ?? 'single',
+    spouse_user_id: r.spouseUserId ?? null,
     efile_status: r.efileStatus || 'draft',
     retry_count: 0,
     form1040_data: {
@@ -208,6 +211,9 @@ function seedReturn(r: {
         zipCode: '21201',
         county: 'baltimore_city',
       },
+      ...(r.filingStatus === 'married_joint'
+        ? { spouseInfo: { firstName: 'Test', lastName: 'Spouse', ssn: '900-00-5678', age: 40 } }
+        : {}),
       income: { w2Income: 4500000 },
     },
     form1040_xml: '<Return><Doc/></Return>',
@@ -355,6 +361,7 @@ beforeEach(() => {
   process.env.jawn_vita_efile_diy_mef_efin = '123456';
   seedUser({ id: 'u-taxpayer', username: 'taxpayer', role: 'taxpayer' });
   seedUser({ id: 'u-taxpayer2', username: 'taxpayer2', role: 'taxpayer' });
+  seedUser({ id: 'u-spouse', username: 'spouse', role: 'taxpayer' });
   seedUser({
     id: 'u-preparer',
     username: 'preparer',
@@ -1366,6 +1373,138 @@ describe('reject notice clock (Pub 5838 chapter 6: tell the taxpayer within 24 h
     const taxpayerAgent = await asStaff('taxpayer');
     expect((await taxpayerAgent.post('/api/efile/ret-ok/reject-notice-advised').send({})).status).toBe(403);
     expect((await taxpayerAgent.get('/api/efile/rejected')).status).toBe(403);
+  });
+});
+
+describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-filed or a copy is given)', () => {
+  const ID = 'ret-joint';
+
+  async function as(username: string) {
+    const agent = request.agent(app);
+    await login(agent, username);
+    return agent;
+  }
+
+  /** Everything except the spouse: consent, preparer attestation, owner signature, quality review. */
+  async function approveExceptSpouse(id = ID) {
+    const owner = await as('taxpayer');
+    await owner.post('/api/consent').send({ returnId: id, consentType: 'irs_efile', formVersion: '2025', agreed: true });
+    const preparer = await as('preparer');
+    expect((await preparer.post('/api/attestation').send({ returnId: id, attestationText: 'I attest' })).status).toBe(201);
+    expect((await owner.post('/api/signature').send({ returnId: id, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Test Filer' })).status).toBe(201);
+    const reviewer = await as('reviewer');
+    expect((await reviewer.post('/api/quality-review').send({ returnId: id, checklist: passingChecklist() })).status).toBe(200);
+  }
+
+  const sign = (agent: request.Agent, role: string, id = ID) =>
+    agent.post('/api/signature').send({ returnId: id, signerRole: role, signatureMethod: 'typed_name', typedName: 'Test Spouse' });
+
+  it('a single filer needs no spouse signature', async () => {
+    seedReturn({ id: 'ret-single', taxpayerUserId: 'u-taxpayer' });
+    await approveExceptSpouse('ret-single');
+    expect(await assertReadyForQueue('ret-single', 'default')).toEqual({ ready: true, missing: [] });
+  });
+
+  it('a joint return with no linked spouse is not ready, even with every other approval', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint' });
+    await approveExceptSpouse();
+    expect(await assertReadyForQueue(ID, 'default')).toEqual({ ready: false, missing: ['spouse_not_linked'] });
+  });
+
+  it('one spouse signed, both signed, neither signed', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+    // Neither: no consent, no signature.
+    expect((await assertReadyForQueue(ID, 'default')).missing).toEqual(expect.arrayContaining(['taxpayer_signature', 'spouse_signature']));
+    // One spouse (the owner) signed.
+    await approveExceptSpouse();
+    expect(await assertReadyForQueue(ID, 'default')).toEqual({ ready: false, missing: ['spouse_signature'] });
+    // Both.
+    const spouse = await as('spouse');
+    expect((await sign(spouse, 'spouse')).status).toBe(201);
+    expect(await assertReadyForQueue(ID, 'default')).toEqual({ ready: true, missing: [] });
+  });
+
+  it('a spouse signature on old XML stops counting after the return changes', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+    await approveExceptSpouse();
+    await sign(await as('spouse'), 'spouse');
+    const row = fakeDb.rows(federalTaxReturns).find(r => r.id === ID)!;
+    row.form1040_xml = `${String(row.form1040_xml)}<!-- changed -->`;
+    const missing = (await assertReadyForQueue(ID, 'default')).missing;
+    expect(missing).toEqual(expect.arrayContaining(['spouse_signature_matches_return']));
+  });
+
+  it('only the linked spouse may sign as the spouse', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+    await approveExceptSpouse();
+    for (const who of ['taxpayer', 'taxpayer2', 'preparer']) {
+      const res = await sign(await as(who), 'spouse');
+      expect([403, 404], `${who}: ${JSON.stringify(res.body)}`).toContain(res.status);
+    }
+    expect(fakeDb.rows(signatureRecords).filter(r => r.signer_role === 'spouse')).toHaveLength(0);
+    // The spouse cannot sign as the taxpayer.
+    expect([403, 404]).toContain((await sign(await as('spouse'), 'taxpayer')).status);
+  });
+
+  it('a spouse signature is refused on a return that is not joint', async () => {
+    seedReturn({ id: 'ret-single2', taxpayerUserId: 'u-taxpayer', spouseUserId: 'u-spouse' });
+    await approveExceptSpouse('ret-single2');
+    const res = await sign(await as('spouse'), 'spouse', 'ret-single2');
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('NOT_JOINT_RETURN');
+  });
+
+  describe('linking the spouse', () => {
+    const link = (agent: request.Agent, id: string, spouseUsername: string) =>
+      agent.post(`/api/returns/${id}/spouse`).send({ spouseUsername });
+
+    it('staff link a taxpayer account, which voids earlier approvals and is audited', async () => {
+      seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint' });
+      await approveExceptSpouse();
+      const res = await link(await as('preparer'), ID, 'spouse');
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      expect(fakeDb.rows(federalTaxReturns).find(r => r.id === ID)!.spouse_user_id).toBe('u-spouse');
+      expect((await assertReadyForQueue(ID, 'default')).missing).toEqual(expect.arrayContaining(['form1040_xml']));
+      expect(fakeDb.rows(auditLogs).map(r => r.action)).toContain('VITA_RETURN_SPOUSE_LINKED');
+    });
+
+    it('refuses a taxpayer caller, a single filer, the owner, a staff account and an unknown name', async () => {
+      seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint' });
+      seedReturn({ id: 'ret-single3', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await as('preparer');
+      expect((await link(await as('taxpayer'), ID, 'spouse')).status).toBe(403);
+      const single = await link(preparer, 'ret-single3', 'spouse');
+      expect(single.status).toBe(422);
+      expect(single.body.error.code).toBe('NOT_JOINT_RETURN');
+      expect((await link(preparer, ID, 'taxpayer')).status).toBe(422);
+      expect((await link(preparer, ID, 'reviewer')).status).toBe(422);
+      expect((await link(preparer, ID, 'nobody')).status).toBe(422);
+      expect(fakeDb.rows(federalTaxReturns).find(r => r.id === ID)!.spouse_user_id ?? null).toBeNull();
+    });
+  });
+
+  describe('the printable copy', () => {
+    const pdf = (agent: request.Agent, id = ID) => agent.get(`/api/returns/${id}/pdf`);
+
+    it('is held back from a taxpayer until both spouses have signed, and always open to staff', async () => {
+      seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+      await approveExceptSpouse();
+      const owner = await as('taxpayer');
+      const spouse = await as('spouse');
+      const held = await pdf(owner);
+      expect(held.status).toBe(409);
+      expect(held.body.error.code).toBe('SPOUSE_SIGNATURE_REQUIRED');
+      expect((await pdf(spouse)).status).toBe(409);
+      expect((await pdf(await as('preparer'))).status).not.toBe(409);
+      await sign(spouse, 'spouse');
+      expect((await pdf(owner)).status).not.toBe(409);
+      expect((await pdf(spouse)).status).not.toBe(409);
+    });
+
+    it('is not held back for a single filer', async () => {
+      seedReturn({ id: 'ret-single4', taxpayerUserId: 'u-taxpayer' });
+      expect((await pdf(await as('taxpayer'), 'ret-single4')).status).not.toBe(409);
+    });
   });
 });
 

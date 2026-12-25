@@ -47,6 +47,7 @@ export const VITA_MIGRATION_IDS = [
   '0009_ssn_blind_index',
   '0010_pa_tax_returns',
   '0011_reject_notice_clock',
+  '0012_return_spouse_user',
 ] as const;
 
 const MIGRATION_FILE_EXTENSION = '.sql';
