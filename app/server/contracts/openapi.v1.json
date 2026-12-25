@@ -3457,6 +3457,58 @@
           }
         }
       }
+    },
+    "/api/intake/volunteers": {
+      "get": {
+        "operationId": "getIntakeVolunteers",
+        "summary": "GET /api/intake/volunteers",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/intake/{id}/assign": {
+      "post": {
+        "operationId": "postIntakeIdAssign",
+        "summary": "POST /api/intake/{id}/assign",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {

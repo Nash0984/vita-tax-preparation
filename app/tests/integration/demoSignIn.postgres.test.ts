@@ -216,6 +216,56 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     await expect(resetDemoData({ VITA_DEMO_MODE: 'on', jawn_vita_efile_diy_mef_efin: '123456' } as NodeJS.ProcessEnv)).rejects.toThrow(/demo mode/i);
   });
 
+  it('lets the coordinator assign an intake to a qualified preparer, and nobody else', async () => {
+    const coordinator = await signIn('coordinator');
+    const preparer = await signIn('preparer');
+    const reviewer = await signIn('reviewer');
+    const taxpayer = await signIn('taxpayer');
+    const id = (name: string) => adminSql(`SELECT id FROM jawn_vita_efile_diy.users WHERE username = '${name}' AND tenant_id = '${DEMO_TENANT_ID}'`);
+
+    const list = await coordinator.agent.get('/api/intake/volunteers');
+    expect(list.status, JSON.stringify(list.body)).toBe(200);
+    expect(list.body.volunteers).toEqual([{ id: id('demo.preparer'), username: 'demo.preparer', qualified: true }]);
+    for (const other of [preparer, reviewer, taxpayer]) {
+      expect((await other.agent.get('/api/intake/volunteers')).status).toBe(403);
+      expect((await other.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: id('demo.preparer') })).status).toBe(403);
+    }
+
+    // Unassign, then assign again.
+    const cleared = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: null });
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    expect(adminSql(`SELECT coalesce(assigned_volunteer_id, 'none') FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'practice-single-wages'`)).toBe('none');
+    expect((await preparer.agent.get('/api/intake/queue')).body.sessions.map((s: { id: string }) => s.id)).not.toContain('practice-single-wages');
+    const assigned = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: id('demo.preparer') });
+    expect(assigned.status, JSON.stringify(assigned.body)).toBe(200);
+    expect((await preparer.agent.get('/api/intake/queue')).body.sessions.map((s: { id: string }) => s.id)).toContain('practice-single-wages');
+    const shown = (await coordinator.agent.get('/api/intake/queue')).body.sessions.find((s: { id: string }) => s.id === 'practice-single-wages');
+    expect(shown.assignedVolunteerId).toBe(id('demo.preparer'));
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.audit_logs WHERE action = 'VITA_INTAKE_ASSIGN' AND resource_id = 'practice-single-wages'`)).toBe('2');
+
+    // Only an active preparer of this site can take an intake.
+    const toReviewer = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: id('demo.reviewer') });
+    expect(toReviewer.status).toBe(422);
+    expect(toReviewer.body.error.code).toBe('VOLUNTEER_NOT_ELIGIBLE');
+    expect((await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: 'no-such-user' })).status).toBe(422);
+    expect((await coordinator.agent.post('/api/intake/no-such-intake/assign').send({ volunteerUserId: id('demo.preparer') })).status).toBe(404);
+    expect((await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({})).status).toBe(400);
+
+    // A preparer without an active certification cannot take one.
+    adminSql(`UPDATE jawn_vita_efile_diy.volunteer_certifications SET expires_at = now() - interval '1 day', issued_at = now() - interval '400 days'
+      WHERE volunteer_user_id = '${id('demo.preparer')}'`);
+    try {
+      const listed = await coordinator.agent.get('/api/intake/volunteers');
+      expect(listed.body.volunteers[0].qualified).toBe(false);
+      const blocked = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: id('demo.preparer') });
+      expect(blocked.status).toBe(422);
+      expect(blocked.body.error.code).toBe('VOLUNTEER_NOT_ELIGIBLE');
+    } finally {
+      adminSql(`UPDATE jawn_vita_efile_diy.volunteer_certifications SET expires_at = now() + interval '300 days', issued_at = now() - interval '1 day'
+        WHERE volunteer_user_id = '${id('demo.preparer')}'`);
+    }
+  });
+
   it('answers 404 once the switch is off', async () => {
     delete process.env.VITA_DEMO_MODE;
     try {
