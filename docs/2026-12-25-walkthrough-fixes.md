@@ -16,9 +16,9 @@ A demo stack (local PostgreSQL, production build, demo sign-in) was driven in Ch
 - The demo reviewer got 403 `CERTIFICATION_REQUIRED` on the first review. Staff personas now get a made-up practice certification.
 - A joint return could not be signed by a spouse in the demo: no spouse account existed, and the spouse persona would have landed on a staff page. A `demo.spouse` persona exists, every persona is created on the first sign-in, and the spouse starts on the dashboard.
 
-## Open
+## Fixed after the walkthrough
 
-- The taxpayer dashboard lists each waiting intake as "2025 tax return", so the five practice households look the same. The intake record carries no household name for the list. Needs a label field or a read of the intake data.
+- The taxpayer dashboard listed each waiting intake as "2025 tax return", so the five practice households looked the same. `GET /api/intake` now returns `label` (the made-up household name) for practice households only. Real intakes carry `label: null`, because that list shows workflow facts and nothing about a household. The dashboard writes "2025 tax return for Pat Practice-Single" on intake and return cards.
 
 ## Tests
 
