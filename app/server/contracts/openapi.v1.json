@@ -1,0 +1,2874 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "VITA tax preparation API",
+    "version": "1.0.0",
+    "description": "Operations only. Request and response bodies are not yet described. Practice data only. No IRS transmission.\n\nx-guard: none = public by design; session = the composition-root sign-in guard; route = guards are inside the router."
+  },
+  "paths": {
+    "/api/admin/assignments": {
+      "post": {
+        "operationId": "postAdminAssignments",
+        "summary": "POST /api/admin/assignments",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/assignments/{id}": {
+      "delete": {
+        "operationId": "deleteAdminAssignmentsId",
+        "summary": "DELETE /api/admin/assignments/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchAdminAssignmentsId",
+        "summary": "PATCH /api/admin/assignments/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/audit/reconstruct/{returnId}": {
+      "get": {
+        "operationId": "getAdminAuditReconstructReturnId",
+        "summary": "GET /api/admin/audit/reconstruct/{returnId}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/certifications": {
+      "post": {
+        "operationId": "postAdminCertifications",
+        "summary": "POST /api/admin/certifications",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/certifications/{id}": {
+      "delete": {
+        "operationId": "deleteAdminCertificationsId",
+        "summary": "DELETE /api/admin/certifications/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchAdminCertificationsId",
+        "summary": "PATCH /api/admin/certifications/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/legal-hold/{sessionId}": {
+      "post": {
+        "operationId": "postAdminLegalHoldSessionId",
+        "summary": "POST /api/admin/legal-hold/{sessionId}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/retention/purge/{sessionId}": {
+      "post": {
+        "operationId": "postAdminRetentionPurgeSessionId",
+        "summary": "POST /api/admin/retention/purge/{sessionId}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/retention/sweep": {
+      "post": {
+        "operationId": "postAdminRetentionSweep",
+        "summary": "POST /api/admin/retention/sweep",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/rules/catalog": {
+      "get": {
+        "operationId": "getAdminRulesCatalog",
+        "summary": "GET /api/admin/rules/catalog",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/rules/drafts": {
+      "get": {
+        "operationId": "getAdminRulesDrafts",
+        "summary": "GET /api/admin/rules/drafts",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postAdminRulesDrafts",
+        "summary": "POST /api/admin/rules/drafts",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/rules/drafts/{id}/review": {
+      "post": {
+        "operationId": "postAdminRulesDraftsIdReview",
+        "summary": "POST /api/admin/rules/drafts/{id}/review",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/rules/drafts/{id}/submit-review": {
+      "post": {
+        "operationId": "postAdminRulesDraftsIdSubmitReview",
+        "summary": "POST /api/admin/rules/drafts/{id}/submit-review",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/site-hours": {
+      "post": {
+        "operationId": "postAdminSiteHours",
+        "summary": "POST /api/admin/site-hours",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/site-hours/{id}": {
+      "delete": {
+        "operationId": "deleteAdminSiteHoursId",
+        "summary": "DELETE /api/admin/site-hours/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchAdminSiteHoursId",
+        "summary": "PATCH /api/admin/site-hours/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/site/dashboard": {
+      "get": {
+        "operationId": "getAdminSiteDashboard",
+        "summary": "GET /api/admin/site/dashboard",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/site/operations": {
+      "get": {
+        "operationId": "getAdminSiteOperations",
+        "summary": "GET /api/admin/site/operations",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/sites": {
+      "post": {
+        "operationId": "postAdminSites",
+        "summary": "POST /api/admin/sites",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/sites/{id}": {
+      "delete": {
+        "operationId": "deleteAdminSitesId",
+        "summary": "DELETE /api/admin/sites/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchAdminSitesId",
+        "summary": "PATCH /api/admin/sites/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/admin/sponsors": {
+      "post": {
+        "operationId": "postAdminSponsors",
+        "summary": "POST /api/admin/sponsors",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/admin/sponsors/{id}": {
+      "delete": {
+        "operationId": "deleteAdminSponsorsId",
+        "summary": "DELETE /api/admin/sponsors/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchAdminSponsorsId",
+        "summary": "PATCH /api/admin/sponsors/{id}",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/attestation": {
+      "post": {
+        "operationId": "postAttestation",
+        "summary": "POST /api/attestation",
+        "tags": [
+          "attestation"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/authority/appointments": {
+      "post": {
+        "operationId": "postAuthAuthorityAppointments",
+        "summary": "POST /api/auth/authority/appointments",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/authority/invitations/activate": {
+      "post": {
+        "operationId": "postAuthAuthorityInvitationsActivate",
+        "summary": "POST /api/auth/authority/invitations/activate",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/authority/users": {
+      "get": {
+        "operationId": "getAuthAuthorityUsers",
+        "summary": "GET /api/auth/authority/users",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/authority/users/{id}/grant": {
+      "post": {
+        "operationId": "postAuthAuthorityUsersIdGrant",
+        "summary": "POST /api/auth/authority/users/{id}/grant",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/auth/authority/users/{id}/restore": {
+      "post": {
+        "operationId": "postAuthAuthorityUsersIdRestore",
+        "summary": "POST /api/auth/authority/users/{id}/restore",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/auth/authority/users/{id}/revoke": {
+      "post": {
+        "operationId": "postAuthAuthorityUsersIdRevoke",
+        "summary": "POST /api/auth/authority/users/{id}/revoke",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/auth/authority/users/{id}/suspend": {
+      "post": {
+        "operationId": "postAuthAuthorityUsersIdSuspend",
+        "summary": "POST /api/auth/authority/users/{id}/suspend",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/auth/initial-admin": {
+      "delete": {
+        "operationId": "deleteAuthInitialAdmin",
+        "summary": "DELETE /api/auth/initial-admin",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getAuthInitialAdmin",
+        "summary": "GET /api/auth/initial-admin",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patchAuthInitialAdmin",
+        "summary": "PATCH /api/auth/initial-admin",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postAuthInitialAdmin",
+        "summary": "POST /api/auth/initial-admin",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putAuthInitialAdmin",
+        "summary": "PUT /api/auth/initial-admin",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/initial-admin/status": {
+      "get": {
+        "operationId": "getAuthInitialAdminStatus",
+        "summary": "GET /api/auth/initial-admin/status",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "410": {
+            "description": "Retired. Use the organizational authority appointment process."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "postAuthLogin",
+        "summary": "POST /api/auth/login",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "postAuthLogout",
+        "summary": "POST /api/auth/logout",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "getAuthMe",
+        "summary": "GET /api/auth/me",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/authentication/options": {
+      "get": {
+        "operationId": "getAuthMfaAuthenticationOptions",
+        "summary": "GET /api/auth/mfa/authentication/options",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/authentication/verify": {
+      "post": {
+        "operationId": "postAuthMfaAuthenticationVerify",
+        "summary": "POST /api/auth/mfa/authentication/verify",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/registration/options": {
+      "get": {
+        "operationId": "getAuthMfaRegistrationOptions",
+        "summary": "GET /api/auth/mfa/registration/options",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/registration/verify": {
+      "post": {
+        "operationId": "postAuthMfaRegistrationVerify",
+        "summary": "POST /api/auth/mfa/registration/verify",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/password-policy": {
+      "get": {
+        "operationId": "getAuthPasswordPolicy",
+        "summary": "GET /api/auth/password-policy",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putAuthPasswordPolicy",
+        "summary": "PUT /api/auth/password-policy",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/password-policy/manage": {
+      "get": {
+        "operationId": "getAuthPasswordPolicyManage",
+        "summary": "GET /api/auth/password-policy/manage",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/carryforward/lookup": {
+      "post": {
+        "operationId": "postCarryforwardLookup",
+        "summary": "POST /api/carryforward/lookup",
+        "tags": [
+          "carryforward"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/carryforward/prior/{sessionId}": {
+      "get": {
+        "operationId": "getCarryforwardPriorSessionId",
+        "summary": "GET /api/carryforward/prior/{sessionId}",
+        "tags": [
+          "carryforward"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/carryforward/sessions/{id}/ssn-index": {
+      "put": {
+        "operationId": "putCarryforwardSessionsIdSsnIndex",
+        "summary": "PUT /api/carryforward/sessions/{id}/ssn-index",
+        "tags": [
+          "carryforward"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/consent": {
+      "get": {
+        "operationId": "getConsent",
+        "summary": "GET /api/consent",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postConsent",
+        "summary": "POST /api/consent",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/consent/disclose": {
+      "post": {
+        "operationId": "postConsentDisclose",
+        "summary": "POST /api/consent/disclose",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/consent/use": {
+      "post": {
+        "operationId": "postConsentUse",
+        "summary": "POST /api/consent/use",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/consent/{id}/revoke": {
+      "post": {
+        "operationId": "postConsentIdRevoke",
+        "summary": "POST /api/consent/{id}/revoke",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/acknowledgement": {
+      "post": {
+        "operationId": "postEfileReturnIdAcknowledgement",
+        "summary": "POST /api/efile/{returnId}/acknowledgement",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/correct": {
+      "post": {
+        "operationId": "postEfileReturnIdCorrect",
+        "summary": "POST /api/efile/{returnId}/correct",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/retry": {
+      "post": {
+        "operationId": "postEfileReturnIdRetry",
+        "summary": "POST /api/efile/{returnId}/retry",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/status": {
+      "get": {
+        "operationId": "getEfileReturnIdStatus",
+        "summary": "GET /api/efile/{returnId}/status",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/submit": {
+      "post": {
+        "operationId": "postEfileReturnIdSubmit",
+        "summary": "POST /api/efile/{returnId}/submit",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "GET /api/health",
+        "tags": [
+          "health"
+        ],
+        "x-guard": "none",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          }
+        }
+      }
+    },
+    "/api/intake": {
+      "get": {
+        "operationId": "getIntake",
+        "summary": "GET /api/intake",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postIntake",
+        "summary": "POST /api/intake",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/intake/{id}": {
+      "get": {
+        "operationId": "getIntakeId",
+        "summary": "GET /api/intake/{id}",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchIntakeId",
+        "summary": "PATCH /api/intake/{id}",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/integrations/iee/benefit-screening-referral": {
+      "post": {
+        "operationId": "postIntegrationsIeeBenefitScreeningReferral",
+        "summary": "POST /api/integrations/iee/benefit-screening-referral",
+        "tags": [
+          "integrations"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/integrations/iee/benefit-screening-referral/deliver": {
+      "post": {
+        "operationId": "postIntegrationsIeeBenefitScreeningReferralDeliver",
+        "summary": "POST /api/integrations/iee/benefit-screening-referral/deliver",
+        "tags": [
+          "integrations"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/post-filing/cases": {
+      "get": {
+        "operationId": "getPostFilingCases",
+        "summary": "GET /api/post-filing/cases",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postPostFilingCases",
+        "summary": "POST /api/post-filing/cases",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/post-filing/cases/{id}": {
+      "get": {
+        "operationId": "getPostFilingCasesId",
+        "summary": "GET /api/post-filing/cases/{id}",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchPostFilingCasesId",
+        "summary": "PATCH /api/post-filing/cases/{id}",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/post-filing/cases/{id}/history": {
+      "get": {
+        "operationId": "getPostFilingCasesIdHistory",
+        "summary": "GET /api/post-filing/cases/{id}/history",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/post-filing/cases/{id}/notes": {
+      "post": {
+        "operationId": "postPostFilingCasesIdNotes",
+        "summary": "POST /api/post-filing/cases/{id}/notes",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/post-filing/readiness": {
+      "get": {
+        "operationId": "getPostFilingReadiness",
+        "summary": "GET /api/post-filing/readiness",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/post-filing/report": {
+      "get": {
+        "operationId": "getPostFilingReport",
+        "summary": "GET /api/post-filing/report",
+        "tags": [
+          "post-filing"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/quality-review": {
+      "post": {
+        "operationId": "postQualityReview",
+        "summary": "POST /api/quality-review",
+        "tags": [
+          "quality-review"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/returns": {
+      "get": {
+        "operationId": "getReturns",
+        "summary": "GET /api/returns",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postReturns",
+        "summary": "POST /api/returns",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/{id}": {
+      "get": {
+        "operationId": "getReturnsId",
+        "summary": "GET /api/returns/{id}",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "patchReturnsId",
+        "summary": "PATCH /api/returns/{id}",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/returns/{id}/calculate": {
+      "post": {
+        "operationId": "postReturnsIdCalculate",
+        "summary": "POST /api/returns/{id}/calculate",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/returns/{id}/pdf": {
+      "get": {
+        "operationId": "getReturnsIdPdf",
+        "summary": "GET /api/returns/{id}/pdf",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/signature": {
+      "post": {
+        "operationId": "postSignature",
+        "summary": "POST /api/signature",
+        "tags": [
+          "signature"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/tax/document-requests": {
+      "get": {
+        "operationId": "getTaxDocumentRequests",
+        "summary": "GET /api/tax/document-requests",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postTaxDocumentRequests",
+        "summary": "POST /api/tax/document-requests",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/tax/document-requests/{id}": {
+      "patch": {
+        "operationId": "patchTaxDocumentRequestsId",
+        "summary": "PATCH /api/tax/document-requests/{id}",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tax/documents": {
+      "get": {
+        "operationId": "getTaxDocuments",
+        "summary": "GET /api/tax/documents",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postTaxDocuments",
+        "summary": "POST /api/tax/documents",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/tax/documents/upload-url": {
+      "post": {
+        "operationId": "postTaxDocumentsUploadUrl",
+        "summary": "POST /api/tax/documents/upload-url",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/tax/documents/{id}/extract": {
+      "post": {
+        "operationId": "postTaxDocumentsIdExtract",
+        "summary": "POST /api/tax/documents/{id}/extract",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tax/documents/{id}/file": {
+      "get": {
+        "operationId": "getTaxDocumentsIdFile",
+        "summary": "GET /api/tax/documents/{id}/file",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tax/documents/{id}/review": {
+      "patch": {
+        "operationId": "patchTaxDocumentsIdReview",
+        "summary": "PATCH /api/tax/documents/{id}/review",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tax/objects/{wildcard}": {
+      "get": {
+        "operationId": "getTaxObjectsWildcard",
+        "summary": "GET /api/tax/objects/{wildcard}",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "wildcard",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/tax/screener-params": {
+      "get": {
+        "operationId": "getTaxScreenerParams",
+        "summary": "GET /api/tax/screener-params",
+        "tags": [
+          "tax"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/document-requests": {
+      "get": {
+        "operationId": "getVitaDocumentRequests",
+        "summary": "GET /api/vita/document-requests",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postVitaDocumentRequests",
+        "summary": "POST /api/vita/document-requests",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/document-requests/{id}": {
+      "patch": {
+        "operationId": "patchVitaDocumentRequestsId",
+        "summary": "PATCH /api/vita/document-requests/{id}",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/vita/documents": {
+      "get": {
+        "operationId": "getVitaDocuments",
+        "summary": "GET /api/vita/documents",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postVitaDocuments",
+        "summary": "POST /api/vita/documents",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/documents/upload-url": {
+      "post": {
+        "operationId": "postVitaDocumentsUploadUrl",
+        "summary": "POST /api/vita/documents/upload-url",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/documents/{id}/extract": {
+      "post": {
+        "operationId": "postVitaDocumentsIdExtract",
+        "summary": "POST /api/vita/documents/{id}/extract",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/vita/documents/{id}/file": {
+      "get": {
+        "operationId": "getVitaDocumentsIdFile",
+        "summary": "GET /api/vita/documents/{id}/file",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/vita/documents/{id}/review": {
+      "patch": {
+        "operationId": "patchVitaDocumentsIdReview",
+        "summary": "PATCH /api/vita/documents/{id}/review",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/vita/eitc": {
+      "post": {
+        "operationId": "postVitaEitc",
+        "summary": "POST /api/vita/eitc",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/eitc-atlas": {
+      "get": {
+        "operationId": "getVitaEitcAtlas",
+        "summary": "GET /api/vita/eitc-atlas",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/estimate": {
+      "post": {
+        "operationId": "postVitaEstimate",
+        "summary": "POST /api/vita/estimate",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/maryland-counties": {
+      "get": {
+        "operationId": "getVitaMarylandCounties",
+        "summary": "GET /api/vita/maryland-counties",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/mef-status": {
+      "get": {
+        "operationId": "getVitaMefStatus",
+        "summary": "GET /api/vita/mef-status",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/objects/{wildcard}": {
+      "get": {
+        "operationId": "getVitaObjectsWildcard",
+        "summary": "GET /api/vita/objects/{wildcard}",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "wildcard",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/vita/policy-parameters": {
+      "get": {
+        "operationId": "getVitaPolicyParameters",
+        "summary": "GET /api/vita/policy-parameters",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jurisdiction",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The value and its source on that date."
+          },
+          "400": {
+            "description": "Malformed query."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "422": {
+            "description": "No approved value applies on that date (MANUAL_REVIEW_REQUIRED)."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/search": {
+      "get": {
+        "operationId": "getVitaSearch",
+        "summary": "GET /api/vita/search",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "none",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/{returnId}/readiness": {
+      "get": {
+        "operationId": "getReturnIdReadiness",
+        "summary": "GET /api/{returnId}/readiness",
+        "tags": [
+          "{returnId}"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "requestId": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "Unauthenticated": {
+        "description": "No signed-in session.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      },
+      "DatabaseUnavailable": {
+        "description": "The database is missing or unreachable. Code DATABASE_UNAVAILABLE. Retry-After header says when to retry.",
+        "headers": {
+          "Retry-After": {
+            "schema": {
+              "type": "string"
+            }
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorBody"
+            }
+          }
+        }
+      }
+    }
+  }
+}
