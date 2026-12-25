@@ -2,6 +2,7 @@
  * VITA reference tools, mounted at /api/vita behind the composition-root sign-in guard.
  *
  *   POST /estimate          staff: whole-dollar federal estimate (not saved)
+ *   POST /pa-estimate       staff: whole-dollar Pennsylvania estimate (not saved)
  *   GET  /eitc-atlas        any signed-in user: published EITC parameters
  *   POST /eitc              any signed-in user: credit for one scenario
  *   GET  /mef-status        staff: IRS MeF availability and the transmission setting
@@ -21,6 +22,7 @@ import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
 import { buildEitcAtlas, computeFederalEitc } from './eitc';
 import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from './estimate';
+import { estimatePennsylvania, paEstimateRequestSchema } from './paEstimate';
 
 const STAFF = ['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin'] as const;
 
@@ -85,6 +87,17 @@ export function createVitaToolsRouter(): Router {
         res.status(422).json({ error: { code: 'ESTIMATE_UNSUPPORTED', message: error.message } });
         return;
       }
+      next(error);
+    }
+  });
+
+  router.post('/pa-estimate', requireRole(...STAFF), (req: Request, res: Response, next: NextFunction) => {
+    const parsed = paEstimateRequestSchema.safeParse(req.body);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    try {
+      res.json(estimatePennsylvania(parsed.data));
+    } catch (error) {
+      if (error instanceof ManualReviewRequiredError) return manualReview(res, parsed.data.taxYear);
       next(error);
     }
   });

@@ -186,3 +186,49 @@ describe('GET /api/vita/policy-parameters', () => {
     expect(res.body.source.sourceUrl).toMatch(/^https:\/\//);
   });
 });
+
+describe('POST /api/vita/pa-estimate', () => {
+  const body = {
+    taxYear: 2025,
+    compensationIncome: 30000,
+    paWithholding: 1000,
+    paResidentCredit: 0,
+    federalEarnedIncomeCredit: 0,
+    taxForgiveness: { eligibilityIncomeDollars: 30000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 },
+  };
+  const HTTP_OK = 200;
+  const PA_TAX = 921;
+  const PA_REFUND = 79;
+
+  it('returns a whole-dollar Pennsylvania estimate for staff', async () => {
+    const res = await request(app).post('/api/vita/pa-estimate').send(body);
+    expect(res.status).toBe(HTTP_OK);
+    expect(res.body.estimateOnly).toBe(true);
+    expect(res.body.pennsylvania.paStateTax).toBe(PA_TAX);
+    expect(res.body.pennsylvania.refund).toBe(PA_REFUND);
+  });
+
+  it('refuses a taxpayer and an unauthenticated caller', async () => {
+    currentRole = 'taxpayer';
+    expect((await request(app).post('/api/vita/pa-estimate').send(body)).status).toBe(403);
+    currentRole = null;
+    expect((await request(app).post('/api/vita/pa-estimate').send(body)).status).toBe(401);
+  });
+
+  it('returns field errors and does not echo an SSN', async () => {
+    const res = await request(app).post('/api/vita/pa-estimate').send({ ...body, compensationIncome: -5, ssn: '900-70-0001' });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).not.toContain('900-70-0001');
+  });
+
+  it('returns 422 manual review for a year without approved Pennsylvania parameters', async () => {
+    const res = await request(app).post('/api/vita/pa-estimate').send({ ...body, taxYear: 2024 });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('MANUAL_REVIEW_REQUIRED');
+  });
+
+  it('requires the resident credit to be stated', async () => {
+    const { paResidentCredit: _omitted, ...withoutCredit } = body;
+    expect((await request(app).post('/api/vita/pa-estimate').send(withoutCredit)).status).toBe(400);
+  });
+});
