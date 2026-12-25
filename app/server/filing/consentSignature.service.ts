@@ -228,6 +228,8 @@ export async function recordSignature(
       documentHash,
       signatureMethod: input.signatureMethod,
       typedName: input.typedName ?? null,
+      // Stamped here, not by the database default, because the order rules compare this time.
+      signedAt: new Date(),
       hmac,
       ip: input.ip ?? null,
       userAgent: input.userAgent ?? null,
@@ -588,7 +590,9 @@ export async function recordQualityReview(
       recordedAt,
       answers: checklistAnswers,
     };
-    const priorReview = (reviewedReturn.qualityReview as Record<string, unknown> | null) ?? {};
+    // A new review starts the order again: the taxpayer is advised after this review, not an earlier one.
+    const { advice: _priorAdvice, ...priorReview } =
+      (reviewedReturn.qualityReview as Record<string, unknown> | null) ?? {};
     const priorReturn = priorReview.returnedToPreparer as Record<string, unknown> | undefined;
     // Pub 5838 sections 5-2 and 5-4: errors go back to the preparer, who
     // corrects them, and the quality review is done again. A failed review
@@ -668,6 +672,153 @@ export async function recordQualityReview(
     resourceId: returnId,
     outcome: 'success',
   });
+}
+
+export const ADVICE_CONTACT_METHODS = ['in_person', 'phone', 'video'] as const;
+
+export interface TaxpayerAdvice {
+  advisedAt: string;
+  advisedBy: string;
+  reviewedReturnHash: string;
+  idRechecked: true;
+  contactMethod: (typeof ADVICE_CONTACT_METHODS)[number];
+}
+
+function adviceFailure(code: string, message: string): Error {
+  const e = new Error(message);
+  (e as Error & { code?: string }).code = code;
+  return e;
+}
+
+/**
+ * Pub 5838 sections 5-2 and 5-3: after the quality review, the reviewer re-checks
+ * the taxpayer's photo ID and contacts the taxpayer to go over their
+ * responsibilities. This must come after the review and before the taxpayer
+ * signs. Only the reviewer who recorded the passing review can record it, on the
+ * review that is current for this exact return.
+ */
+export async function recordTaxpayerAdvice(
+  returnId: string,
+  reviewerUserId: string,
+  tenantId: string,
+  input: { idRechecked?: unknown; contactMethod?: unknown },
+): Promise<{ advisedAt: string }> {
+  const tenant = requireProductTenantId(tenantId);
+  if (
+    input.idRechecked !== true ||
+    !ADVICE_CONTACT_METHODS.includes(input.contactMethod as never)
+  ) {
+    throw adviceFailure(
+      'ADVICE_INVALID',
+      'Confirm the photo ID was checked again and say how the taxpayer was contacted (in person, phone or video).',
+    );
+  }
+  const [ret] = await db
+    .select()
+    .from(federalTaxReturns)
+    .where(and(eq(federalTaxReturns.id, returnId), eq(federalTaxReturns.tenantId, tenant)))
+    .limit(1);
+  if (!ret) throw adviceFailure('NOT_FOUND', 'Return not found');
+  const [att] = await db
+    .select()
+    .from(eroAttestations)
+    .where(and(eq(eroAttestations.returnId, returnId), eq(eroAttestations.tenantId, tenant)))
+    .limit(1);
+  const review = (ret.qualityReview as { checklist?: Record<string, unknown> } | null)?.checklist;
+  const reviewIsCurrent =
+    !!att?.reviewedAt &&
+    !!att.reviewedReturnHash &&
+    att.reviewedReturnHash === hashDocument(signedReturnContent(ret)) &&
+    review?.outcome === 'passed' &&
+    review?.reviewedReturnHash === att.reviewedReturnHash;
+  if (!att || !reviewIsCurrent) {
+    throw adviceFailure(
+      'REVIEW_REQUIRED',
+      'The taxpayer is advised after a passing quality review of the current return.',
+    );
+  }
+  if (att.reviewerUserId !== reviewerUserId) {
+    throw adviceFailure('NOT_REVIEWER', 'Only the quality reviewer who reviewed this return records the advice.');
+  }
+  // Signing before the advice breaks the order. A signature on the current return is already too late.
+  const document = filingDocumentFor(ret);
+  const signed = await db
+    .select()
+    .from(signatureRecords)
+    .where(and(eq(signatureRecords.returnId, returnId), eq(signatureRecords.tenantId, tenant)));
+  // A signature older than the current review is left over from an earlier round and does not count.
+  const reviewedAtMs = new Date(att.reviewedAt as Date).getTime();
+  if (
+    document &&
+    signed.some(
+      (row) =>
+        ['taxpayer', 'spouse'].includes(row.signerRole) &&
+        new Date(row.signedAt).getTime() >= reviewedAtMs &&
+        verifySignature(row, document),
+    )
+  ) {
+    throw adviceFailure(
+      'ADVICE_TOO_LATE',
+      'The taxpayer already signed this return. Advice comes before signing, so the return needs a new review.',
+    );
+  }
+  const advice: TaxpayerAdvice = {
+    advisedAt: new Date().toISOString(),
+    advisedBy: reviewerUserId,
+    reviewedReturnHash: att.reviewedReturnHash!,
+    idRechecked: true,
+    contactMethod: input.contactMethod as TaxpayerAdvice['contactMethod'],
+  };
+  await db
+    .update(federalTaxReturns)
+    .set({
+      qualityReview: { ...((ret.qualityReview as Record<string, unknown> | null) ?? {}), advice },
+      updatedAt: new Date(),
+    })
+    .where(and(eq(federalTaxReturns.id, returnId), eq(federalTaxReturns.tenantId, tenant)));
+  await recordRequiredAudit({
+    tenantId: tenant,
+    userId: reviewerUserId,
+    action: 'VITA_TAXPAYER_ADVISED',
+    resourceType: 'return',
+    resourceId: returnId,
+    outcome: 'success',
+    details: { contactMethod: advice.contactMethod, idRechecked: true },
+  });
+  return { advisedAt: advice.advisedAt };
+}
+
+/**
+ * The reason the taxpayer may not sign yet, as a readiness code, or null.
+ * `taxpayer_advice` when the advice is missing, incomplete or for an older
+ * review. `advice_before_review` when it is dated before the review it follows.
+ */
+export async function taxpayerAdviceProblem(
+  ret: FederalTaxReturn,
+  tenantId: string,
+): Promise<'taxpayer_advice' | 'advice_before_review' | null> {
+  const tenant = requireProductTenantId(tenantId);
+  const advice = (ret.qualityReview as { advice?: Partial<TaxpayerAdvice> } | null)?.advice;
+  const [att] = await db
+    .select()
+    .from(eroAttestations)
+    .where(and(eq(eroAttestations.returnId, ret.id), eq(eroAttestations.tenantId, tenant)))
+    .limit(1);
+  if (
+    !advice ||
+    !att?.reviewerUserId ||
+    !att.reviewedAt ||
+    advice.idRechecked !== true ||
+    !ADVICE_CONTACT_METHODS.includes(advice.contactMethod as never) ||
+    advice.advisedBy !== att.reviewerUserId ||
+    !advice.reviewedReturnHash ||
+    advice.reviewedReturnHash !== att.reviewedReturnHash ||
+    Number.isNaN(Date.parse(advice.advisedAt ?? ''))
+  ) {
+    return 'taxpayer_advice';
+  }
+  if (Date.parse(advice.advisedAt!) < new Date(att.reviewedAt).getTime()) return 'advice_before_review';
+  return null;
 }
 
 /**
@@ -842,6 +993,46 @@ export async function assertReadyForQueue(
   }
 
   if (ret && !(await form8879Gate(returnId, tenant))) missing.push('form_8879_ceremony');
+
+  // Pub 5838 5-2 and 5-3: the reviewer advises the taxpayer after the review and before the
+  // taxpayer signs. Review, then advice, then each signature.
+  if (ret && att?.reviewerUserId && att.reviewedAt) {
+    const problem = await taxpayerAdviceProblem(ret, tenant);
+    if (problem) {
+      missing.push(problem);
+    } else {
+      const advisedAt = Date.parse(
+        (ret.qualityReview as { advice: TaxpayerAdvice }).advice.advisedAt,
+      );
+      const spouseSigs = ret.spouseUserId
+        ? await db
+            .select()
+            .from(signatureRecords)
+            .where(
+              and(
+                eq(signatureRecords.returnId, returnId),
+                eq(signatureRecords.tenantId, tenant),
+                eq(signatureRecords.signerRole, 'spouse'),
+              ),
+            )
+        : [];
+      // Each signer needs a signature on the current return made after the advice. A signature
+      // from before it, even on identical content, does not satisfy the order.
+      const late = (rows: typeof ownerSigs) =>
+        rows.some(
+          (s) =>
+            !!document &&
+            verifySignature(s, document) &&
+            new Date(s.signedAt).getTime() >= advisedAt,
+        );
+      const hasEarly = (rows: typeof ownerSigs) =>
+        rows.some((s) => !!document && verifySignature(s, document)) && !late(rows);
+      const spouseOwn = spouseSigs.filter((s) => s.signerUserId === ret.spouseUserId);
+      if (hasEarly(ownerSigs) || (ret.filingStatus === 'married_joint' && hasEarly(spouseOwn))) {
+        missing.push('signed_before_advice');
+      }
+    }
+  }
 
   // A return sent back by a failed quality review stays out of the queue until
   // a later passing review closes the record.

@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 type User = { id: string; role: string; username: string };
 let currentUser: User | null = null;
+/** Why the taxpayer may not sign yet (the reviewer has not advised them), or null. */
+const adviceProblem: { value: string | null } = { value: null };
 
 vi.mock('../../server/identity/auth', () => ({
   requireAuth: (req: express.Request, res: express.Response, next: express.NextFunction) => {
@@ -78,7 +80,7 @@ function build(options: { notConfigured?: boolean } = {}) {
   }) as never;
   const app = express();
   app.use(express.json());
-  app.use('/api/form8879', createForm8879Router({ runtime, authorize }));
+  app.use('/api/form8879', createForm8879Router({ runtime, authorize, adviceProblem: async () => adviceProblem.value }));
   app.use((err: { status?: number; code?: string; message: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     res.status(err.status ?? 500).json({ error: { code: err.code ?? 'INTERNAL', message: err.status ? err.message : 'internal' } });
   });
@@ -89,7 +91,10 @@ const as = (user: User | null) => {
   currentUser = user;
 };
 
-beforeEach(() => as(null));
+beforeEach(() => {
+  as(null);
+  adviceProblem.value = null;
+});
 
 const openSigning = (app: express.Express) => request(app).post('/api/form8879/ret-1/signature-request');
 const sign = (app: express.Express, body: Record<string, unknown> = { typedName: 'Practice Taxpayer', consentAccepted: true }) =>
@@ -240,6 +245,21 @@ describe('Form 8879 ceremony routes', () => {
     expect(res.status).toBe(503);
     expect(res.body.error.code).toBe('FORM_8879_NOT_CONFIGURED');
     expect(store.attestations.size).toBe(0);
+  });
+});
+
+describe('Form 8879 signing waits for the reviewer\'s advice', () => {
+  it('refuses to sign before the taxpayer was advised, and signs after', async () => {
+    const { app } = build();
+    as(TAXPAYER);
+    await openSigning(app);
+    adviceProblem.value = 'taxpayer_advice';
+    const refused = await sign(app);
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.code).toBe('ADVICE_REQUIRED');
+    expect((await request(app).get('/api/form8879/ret-1')).body.form8879.taxpayerSigned).toBe(false);
+    adviceProblem.value = null;
+    expect((await sign(app)).status).toBe(200);
   });
 });
 
