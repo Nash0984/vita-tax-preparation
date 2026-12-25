@@ -26,6 +26,8 @@ interface ReturnSummary {
   id: string | number;
   taxpayerName?: string;
   taxYear?: number;
+  /** The caller's part: the filer, or the linked spouse on a joint return. */
+  signerRole?: 'taxpayer' | 'spouse' | null;
 }
 
 export default function ConsentSignature({ returnId }: { returnId: string }) {
@@ -90,15 +92,18 @@ export default function ConsentSignature({ returnId }: { returnId: string }) {
       // Record consent first, then the signature. The server computes the
       // document hash from the return's stored XML/canonical JSON; the client
       // never sends any document content.
-      await api.post('/api/consent', {
-        returnId,
-        consentType: 'irs_efile',
-        formVersion: CONSENT_FORM_VERSION,
-        agreed: true,
-      });
+      // The e-file consent belongs to the filer. The spouse on a joint return only signs.
+      if (!isSpouse) {
+        await api.post('/api/consent', {
+          returnId,
+          consentType: 'irs_efile',
+          formVersion: CONSENT_FORM_VERSION,
+          agreed: true,
+        });
+      }
       await api.post('/api/signature', {
         returnId,
-        signerRole: 'taxpayer',
+        signerRole: isSpouse ? 'spouse' : 'taxpayer',
         signatureMethod: 'typed_name',
         typedName: typedName.trim(),
       });
@@ -111,6 +116,8 @@ export default function ConsentSignature({ returnId }: { returnId: string }) {
     }
   }
 
+  const isSpouse = summary?.signerRole === 'spouse';
+
   if (loading) return <Spinner label="Loading your return" />;
 
   return (
@@ -120,7 +127,14 @@ export default function ConsentSignature({ returnId }: { returnId: string }) {
           Consent to prepare and e-file your return - VITA Tax Filing
         </title>
       </Helmet>
-      <h1 className="page-title">Consent to prepare and e-file your return</h1>
+      <h1 className="page-title">
+        {isSpouse ? 'Sign the joint return as the spouse' : 'Consent to prepare and e-file your return'}
+      </h1>
+      {isSpouse ? (
+        <p className="muted">
+          This is a joint return. Both spouses sign before it can be e-filed. The consent below was given by the other spouse; you sign for yourself.
+        </p>
+      ) : null}
       <p className="muted">
         This consent lets our volunteers prepare your return and e-file it with
         the IRS. Read it below. Then check the box and type your name to sign.
@@ -153,7 +167,7 @@ export default function ConsentSignature({ returnId }: { returnId: string }) {
         </ul>
       </Card>
 
-      <Card title="Sign your return">
+      <Card title={isSpouse ? 'Sign as the spouse' : 'Sign your return'}>
         {submitError ? (
           <div style={{ marginBottom: '1rem' }}>
             <Alert tone="danger" title="We could not record your signature">

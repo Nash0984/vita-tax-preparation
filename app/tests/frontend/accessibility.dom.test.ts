@@ -41,6 +41,13 @@ const fixtures = vi.hoisted(() => {
     pennsylvaniaWorkingPennsylvaniansPercent: 10,
   };
   const byUrl: Record<string, unknown> = {
+    '/api/auth/demo/status': {
+      enabled: true,
+      personas: [
+        { key: 'taxpayer', label: 'Demo taxpayer', role: 'taxpayer' },
+        { key: 'preparer', label: 'Demo preparer', role: 'vita_preparer' },
+      ],
+    },
     '/api/admin/site/dashboard': {
       volunteers: { volunteers: [{ id: 'v1', name: 'Practice Volunteer', role: 'vita_preparer', certLevel: 'advanced', canPerformQr: true, ptin: null }] },
       pendingQr: { items: [{ id: 'q1', sessionId: 'practice-single-wages', status: 'pending', queuedMinutes: 5 }] },
