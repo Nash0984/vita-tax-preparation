@@ -126,6 +126,23 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.audit_logs WHERE action = 'VITA_DEMO_SIGN_IN'`)).toBe(String(DEMO_PERSONAS.length));
   });
 
+  it('gives the staff personas an active practice certification, once, so the quality review is open to the reviewer', async () => {
+    for (const key of ['preparer', 'reviewer', 'coordinator', 'reviewer']) {
+      expect((await signIn(key)).response.status).toBe(200);
+    }
+    const rows = adminSql(`SELECT u.username || ':' || c.level || ':' || c.verification_status || ':' || (c.expires_at > now() + interval '300 days')
+      FROM jawn_vita_efile_diy.volunteer_certifications c
+      JOIN jawn_vita_efile_diy.users u ON u.id = c.volunteer_user_id
+      WHERE c.tenant_id = '${DEMO_TENANT_ID}' ORDER BY u.username`).split('\n');
+    expect(rows).toEqual([
+      'demo.coordinator:advanced:verified:true',
+      'demo.preparer:basic:verified:true',
+      'demo.reviewer:advanced:verified:true',
+    ]);
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.users u WHERE u.tenant_id = '${DEMO_TENANT_ID}' AND u.username = 'demo.taxpayer'
+      AND EXISTS (SELECT 1 FROM jawn_vita_efile_diy.volunteer_certifications c WHERE c.volunteer_user_id = u.id)`)).toBe('0');
+  });
+
   it('seeds the practice households once, owned by the demo taxpayer and assigned to the demo preparer', async () => {
     const owned = adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions s
       JOIN jawn_vita_efile_diy.users t ON t.id = s.taxpayer_user_id AND t.username = 'demo.taxpayer'

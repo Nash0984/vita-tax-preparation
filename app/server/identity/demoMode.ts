@@ -11,7 +11,7 @@
 import { randomBytes } from 'node:crypto';
 import { Router, type Request } from 'express';
 import { and, eq } from 'drizzle-orm';
-import { users } from '@shared/schema';
+import { users, volunteerCertifications } from '@shared/schema';
 import { recordRequiredAudit } from '../compliance/audit';
 import { withInitialAdminDatabaseContext, withTenantDatabaseContext } from '../platform/db';
 import { VITA_PRODUCT_ID } from '../platform/productRouteBinding';
@@ -23,13 +23,20 @@ export const DEMO_TENANT_ID = 'demo-practice-site';
 const FILING_SETTINGS = ['jawn_vita_efile_diy_mef_endpoint', 'jawn_vita_efile_diy_mef_efin'] as const;
 const DEMO_PASSWORD_BYTES = 24;
 
-export type DemoPersona = { key: string; username: string; role: string; label: string };
+export type DemoPersona = {
+  key: string;
+  username: string;
+  role: string;
+  label: string;
+  /** Made-up practice certification for staff personas. The quality review needs an active one. */
+  certification?: 'basic' | 'advanced';
+};
 
 export const DEMO_PERSONAS: readonly DemoPersona[] = [
   { key: 'taxpayer', username: 'demo.taxpayer', role: 'taxpayer', label: 'Demo taxpayer' },
-  { key: 'preparer', username: 'demo.preparer', role: 'vita_preparer', label: 'Demo preparer' },
-  { key: 'reviewer', username: 'demo.reviewer', role: 'vita_quality_reviewer', label: 'Demo quality reviewer' },
-  { key: 'coordinator', username: 'demo.coordinator', role: 'vita_site_coordinator', label: 'Demo site coordinator' },
+  { key: 'preparer', username: 'demo.preparer', role: 'vita_preparer', label: 'Demo preparer', certification: 'basic' },
+  { key: 'reviewer', username: 'demo.reviewer', role: 'vita_quality_reviewer', label: 'Demo quality reviewer', certification: 'advanced' },
+  { key: 'coordinator', username: 'demo.coordinator', role: 'vita_site_coordinator', label: 'Demo site coordinator', certification: 'advanced' },
 ];
 
 export type DemoModeStatus = { enabled: true } | { enabled: false; conflicts?: string[] };
@@ -60,26 +67,75 @@ export type DemoDeps = {
   startSession: (req: Request, user: DemoUser) => Promise<void>;
 };
 
+const PRACTICE_CERTIFICATION_DAYS = 365;
+type DemoTenantDb = Pick<typeof import('../platform/db').db, 'select' | 'insert'>;
+
+async function findOrCreateDemoUser(tenantDb: DemoTenantDb, persona: DemoPersona): Promise<DemoUser> {
+  const found = await tenantDb
+    .select()
+    .from(users)
+    .where(and(eq(users.tenantId, DEMO_TENANT_ID), eq(users.username, persona.username)))
+    .limit(1);
+  if (found[0]) return found[0] as DemoUser;
+  const created = await tenantDb
+    .insert(users)
+    .values({
+      username: persona.username,
+      passwordHash: hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
+      role: persona.role,
+      tenantId: DEMO_TENANT_ID,
+      active: true,
+      mfaEnrolledAt: new Date(),
+    })
+    .returning();
+  return created[0] as DemoUser;
+}
+
+/**
+ * Adds a made-up practice certification when the persona has none active. The
+ * demo site coordinator verifies it (the table requires a verifier), and
+ * verifies their own. It is not an IRS certification.
+ */
+async function ensurePracticeCertification(
+  tenantDb: DemoTenantDb,
+  user: DemoUser,
+  persona: DemoPersona,
+): Promise<void> {
+  if (!persona.certification) return;
+  const now = new Date();
+  const held = await tenantDb
+    .select()
+    .from(volunteerCertifications)
+    .where(
+      and(
+        eq(volunteerCertifications.tenantId, DEMO_TENANT_ID),
+        eq(volunteerCertifications.volunteerUserId, user.id),
+      ),
+    );
+  const active = held.some(
+    row => row.verificationStatus === 'verified' && row.issuedAt <= now && row.expiresAt > now,
+  );
+  if (active) return;
+  const coordinator = DEMO_PERSONAS.find(candidate => candidate.key === 'coordinator')!;
+  const verifier = persona.key === coordinator.key ? user : await findOrCreateDemoUser(tenantDb, coordinator);
+  await tenantDb.insert(volunteerCertifications).values({
+    tenantId: DEMO_TENANT_ID,
+    volunteerUserId: user.id,
+    level: persona.certification,
+    certificationNumber: `PRACTICE-${persona.key}-${now.getTime()}`,
+    issuedAt: new Date(now.getTime() - 60_000),
+    expiresAt: new Date(now.getTime() + PRACTICE_CERTIFICATION_DAYS * 86_400_000),
+    verificationStatus: 'verified',
+    verifiedByUserId: verifier.id,
+    verifiedAt: now,
+  });
+}
+
 async function ensureDemoUser(persona: DemoPersona): Promise<DemoUser> {
   return withInitialAdminDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
-    const found = await tenantDb
-      .select()
-      .from(users)
-      .where(and(eq(users.tenantId, DEMO_TENANT_ID), eq(users.username, persona.username)))
-      .limit(1);
-    if (found[0]) return found[0] as DemoUser;
-    const created = await tenantDb
-      .insert(users)
-      .values({
-        username: persona.username,
-        passwordHash: hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
-        role: persona.role,
-        tenantId: DEMO_TENANT_ID,
-        active: true,
-        mfaEnrolledAt: new Date(),
-      })
-      .returning();
-    return created[0] as DemoUser;
+    const user = await findOrCreateDemoUser(tenantDb as never, persona);
+    await ensurePracticeCertification(tenantDb as never, user, persona);
+    return user;
   });
 }
 

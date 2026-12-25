@@ -18,3 +18,9 @@ Personas: `demo.taxpayer`, `demo.preparer`, `demo.reviewer`, `demo.coordinator`.
 Tests: `tests/identity/demoMode.test.ts` covers every off value, both filing settings, blank settings, the startup check, 404 on both routes when off, each persona signing in, and bad personas answering 400.
 
 Not done: a PostgreSQL round trip for first-use account creation, and demo data (practice households), which is the next PR.
+
+## Practice certification for staff personas
+
+The quality review needs the reviewer to hold an active certification (`volunteer_certifications`). The demo personas had none, so the demo reviewer got 403 `CERTIFICATION_REQUIRED` on the first review. Found by walking the demo in a browser.
+
+Each demo sign-in now adds a made-up practice certification when a staff persona has no active one: preparer `basic`, reviewer and coordinator `advanced`, valid 365 days, number `PRACTICE-<persona>-<time>`. The demo coordinator verifies them (the table needs a verifier) and verifies their own. The demo taxpayer gets none. These are not IRS certifications and exist only in the demo tenant.
