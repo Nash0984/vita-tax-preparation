@@ -19,6 +19,8 @@ export {
   getSupportedFederalIncomeTaxYears,
   getIncomeTaxPolicyValue,
   getIncomeTaxPolicyValueAsOfDate,
+  getIncomeTaxPolicyRecordAsOfDate,
+  listIncomeTaxPolicyRecordsAsOfDate,
   resolveFederalPolicyParameter,
   resolveNewYorkSnapPolicyParameter,
   resolveFederalPolicyValue,

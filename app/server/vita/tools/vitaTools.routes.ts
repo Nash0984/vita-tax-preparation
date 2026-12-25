@@ -5,12 +5,19 @@
  *   GET  /eitc-atlas        any signed-in user: published EITC parameters
  *   POST /eitc              any signed-in user: credit for one scenario
  *   GET  /mef-status        staff: IRS MeF availability and the transmission setting
+ *   GET  /parameters        any signed-in user: parameters in force on a date
+ *   GET  /parameters/:key   any signed-in user: one parameter in force on a date
  *
  * Nothing here stores data. No request body is logged.
  */
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { ManualReviewRequiredError } from '@workspace/policy-parameters';
+import {
+  ManualReviewRequiredError,
+  getIncomeTaxPolicyRecordAsOfDate,
+  listIncomeTaxPolicyRecordsAsOfDate,
+  type VersionedPolicyParameter,
+} from '@workspace/policy-parameters';
 import { requireRole } from '../../identity/rbac';
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
@@ -30,6 +37,33 @@ const eitcBody = z
     investmentIncome: z.number().min(0).max(10_000_000).default(0),
   })
   .strict();
+
+// "2025-06-01". A date and nothing else: no time, no zone.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// "pa.income_tax.flat_rate". Lowercase words, digits, dots, underscores.
+const PARAMETER_KEY = /^[a-z0-9][a-z0-9._-]{0,127}$/;
+const asOfField = z.string().regex(ISO_DATE, 'Use a date like 2025-06-01.');
+const jurisdictionField = z.string().trim().min(2).max(4);
+const parameterListQuery = z.object({ asOf: asOfField, jurisdiction: jurisdictionField.optional() }).strict();
+const parameterOneQuery = z.object({ asOf: asOfField, jurisdiction: jurisdictionField }).strict();
+
+/** The public shape of a parameter record: value, dates, source and how far it has been checked. */
+function toParameterView(record: VersionedPolicyParameter) {
+  return {
+    key: record.key,
+    jurisdictionCode: record.jurisdictionCode,
+    value: record.value,
+    unit: record.unit,
+    effectiveFrom: record.effectiveFrom,
+    effectiveThrough: record.effectiveThrough,
+    publishedOn: record.publishedOn ?? null,
+    publishedOnStatus: record.publishedOn ? null : (record.publishedOnStatus ?? null),
+    citation: record.citation,
+    sourceUrl: record.sourceUrl,
+    approvalStatus: record.status,
+    reviewStatus: record.sourceEvidence?.reviewStatus ?? null,
+  };
+}
 
 function badRequest(res: Response, error: z.ZodError): void {
   res.status(400).json({
@@ -55,6 +89,49 @@ export function createVitaToolsRouter(): Router {
 
   router.get('/maryland-counties', (_req, res) => {
     res.json({ counties: [...MARYLAND_COUNTY_CODES].sort() });
+  });
+
+  router.get('/parameters', (req, res) => {
+    const parsed = parameterListQuery.safeParse(req.query);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    try {
+      const records = listIncomeTaxPolicyRecordsAsOfDate(parsed.data.asOf, parsed.data.jurisdiction);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ asOf: parsed.data.asOf, parameters: records.map(toParameterView) });
+    } catch (error) {
+      if (error instanceof ManualReviewRequiredError) {
+        return void res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Use a date like 2025-06-01.' } });
+      }
+      throw error;
+    }
+  });
+
+  router.get('/parameters/:key', (req, res) => {
+    const key = String(req.params.key);
+    const parsed = parameterOneQuery.safeParse(req.query);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    if (!PARAMETER_KEY.test(key)) {
+      return void res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'That is not a parameter key.' } });
+    }
+    try {
+      const record = getIncomeTaxPolicyRecordAsOfDate(key, parsed.data.jurisdiction, parsed.data.asOf);
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ asOf: parsed.data.asOf, parameter: toParameterView(record) });
+    } catch (error) {
+      if (!(error instanceof ManualReviewRequiredError)) throw error;
+      if (error.reason === 'invalid') {
+        return void res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Use a date like 2025-06-01.' } });
+      }
+      const ambiguous = error.reason === 'ambiguous';
+      res.status(ambiguous ? 409 : 404).json({
+        error: {
+          code: ambiguous ? 'PARAMETER_AMBIGUOUS' : 'PARAMETER_NOT_IN_FORCE',
+          message: ambiguous
+            ? 'More than one record applies on that date. A person must resolve it.'
+            : 'No approved record is in force for that key, jurisdiction and date.',
+        },
+      });
+    }
   });
 
   router.post('/estimate', requireRole(...STAFF), async (req: Request, res: Response, next: NextFunction) => {

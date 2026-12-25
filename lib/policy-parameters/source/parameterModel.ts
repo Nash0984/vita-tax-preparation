@@ -63,6 +63,9 @@ export const versionedPolicyParameterSchema = z
     status: z.enum(['approved', 'pending', 'rejected']),
     citation: z.string().trim().min(1),
     sourceUrl: z.string().url(),
+    /** When the cited document was published. Omit it and say 'unknown' in publishedOnStatus. */
+    publishedOn: isoDateSchema.optional(),
+    publishedOnStatus: z.literal('unknown').optional(),
     sourceEvidence: z
       .object({
         documentSha256: z.string().regex(/^[a-f0-9]{64}$/),

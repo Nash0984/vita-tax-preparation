@@ -120,6 +120,62 @@ export function getIncomeTaxPolicyValueAsOfDate<T extends PolicyParameterValue>(
   return structuredClone(parameter.value) as T;
 }
 
+const incomeTaxPolicyRecords = (): VersionedPolicyParameter[] => [
+  ...incomeTaxPolicyDocument.parameters,
+  ...marylandIncomeTaxPolicyDocument.parameters,
+  ...marylandStateTaxTableDocument.parameters,
+];
+
+/**
+ * The approved record in force on a date, with its citation, source and dates.
+ * Fails closed: no record, two records or a bad date raise ManualReviewRequiredError.
+ */
+export function getIncomeTaxPolicyRecordAsOfDate(
+  key: string,
+  jurisdictionCode: string,
+  asOfDate: string,
+): VersionedPolicyParameter {
+  const lookup = {key, jurisdictionCode, asOfDate};
+  if (!isoDateSchema.safeParse(asOfDate).success) {
+    throw new ManualReviewRequiredError(lookup, 'invalid');
+  }
+  return structuredClone(
+    resolvePolicyParameter(
+      incomeTaxPolicyRecords(),
+      lookup,
+      incomeTaxPolicyDocument.jurisdictionAliases,
+    ),
+  );
+}
+
+/** Every approved record in force on a date, newest key order, optionally for one jurisdiction. */
+export function listIncomeTaxPolicyRecordsAsOfDate(
+  asOfDate: string,
+  jurisdictionCode?: string,
+): VersionedPolicyParameter[] {
+  if (!isoDateSchema.safeParse(asOfDate).success) {
+    throw new ManualReviewRequiredError(
+      {key: '*', jurisdictionCode: jurisdictionCode ?? '*', asOfDate},
+      'invalid',
+    );
+  }
+  const wanted = jurisdictionCode?.trim().toUpperCase();
+  return incomeTaxPolicyRecords()
+    .filter(
+      record =>
+        record.status === 'approved' &&
+        record.effectiveFrom <= asOfDate &&
+        (record.effectiveThrough === null || record.effectiveThrough >= asOfDate) &&
+        (wanted === undefined || record.jurisdictionCode.toUpperCase() === wanted),
+    )
+    .sort(
+      (a, b) =>
+        a.jurisdictionCode.localeCompare(b.jurisdictionCode) ||
+        a.key.localeCompare(b.key),
+    )
+    .map(record => structuredClone(record));
+}
+
 export function resolveFederalPolicyParameter(
   lookup: PolicyParameterLookup,
 ): VersionedPolicyParameter {
