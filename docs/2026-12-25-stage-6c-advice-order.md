@@ -22,7 +22,7 @@ The taxpayer signed first and the review came last. Nothing recorded the advice,
 | Advice without the ID re-check, or with a missing or unknown contact method | 400 `ADVICE_INVALID` |
 | Advice after a signature on the current return, made after the review | 409 `ADVICE_TOO_LATE` |
 | Taxpayer or spouse signature before the advice | 409 `ADVICE_REQUIRED` |
-| Form 8879 `sign` before the advice | 409 `ADVICE_REQUIRED` |
+| Form 8879 `sign` or `spouse-sign` before the advice | 409 `ADVICE_REQUIRED` |
 | A new review | Clears the earlier advice, so the order starts again |
 
 ## Readiness codes
@@ -31,5 +31,4 @@ The taxpayer signed first and the review came last. Nothing recorded the advice,
 
 ## Not done
 
-- Form 8879 `spouse-sign` carries the same guard once the spouse ceremony PR (53) is merged. This branch does not have that route yet.
 - Review, advice and the ID re-check have no screen. The review queue page has no review checklist at all, so a reviewer can use only the API today.

@@ -9,6 +9,7 @@ import InitialAdminSetup from './pages/InitialAdminSetup';
 import TaxpayerDashboard from './pages/TaxpayerDashboard';
 import VitaIntake from './pages/VitaIntake';
 import ConsentSignature from './pages/ConsentSignature';
+import Form8879Sign from './pages/Form8879Sign';
 import ConsentToUse from './pages/ConsentToUse';
 import ConsentToDisclose from './pages/ConsentToDisclose';
 import ReviewQueue from './pages/ReviewQueue';
@@ -142,6 +143,12 @@ function PathWithIdRoutes({ path }: { path: string }) {
         roles={['taxpayer']}
         page={() => <ConsentSignature returnId={consentMatch.params.id} />}
       />
+    );
+  }
+  const form8879Match = matchPath('/form8879/:id', path);
+  if (form8879Match) {
+    return (
+      <SignedInPage page={() => <Form8879Sign returnId={form8879Match.params.id} />} />
     );
   }
   const caseMatch = matchPath('/post-filing/:id', path);

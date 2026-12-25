@@ -120,6 +120,11 @@ function badRequest(res: Response, error: z.ZodError): void {
   });
 }
 
+/** The ceremony service throws a plain Error for a refusal it explains in words. */
+function isExplainedRefusal(error: unknown): error is Error {
+  return error instanceof Error && error.constructor === Error && !('code' in error);
+}
+
 /** The taxpayer signs after the quality review and after the reviewer advised them. */
 function adviceRequired(res: Response): void {
   res.status(409).json({
@@ -146,13 +151,21 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
       const ctx = authContextFromRequest(req);
       const ret = await authorize(ctx, String(req.params.returnId), {
         allowTaxpayerOwner: true,
+        allowSpouse: true,
         roles: [...STAFF],
         action: 'form8879_status',
       });
       const { service } = await runtime();
       const status = await service.getForm8879Status(ret.id);
+      // Which part of the ceremony this caller has: the page shows the matching step.
+      const viewer =
+        ctx.role !== 'taxpayer'
+          ? 'staff'
+          : ret.taxpayerUserId === ctx.userId
+            ? 'taxpayer'
+            : 'spouse';
       // The signing step needs the request id. The PIN never appears here.
-      res.json({ form8879: status });
+      res.json({ form8879: status, viewer });
     } catch (error) {
       next(error);
     }
@@ -185,11 +198,79 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
           consentText: created.consentText,
         });
       } catch (error) {
-        // The ceremony service throws a plain Error for a refusal it explains in words.
         // Database and driver errors carry a code or a subclass and go to the error handler.
-        if (error instanceof Error && error.constructor === Error && !('code' in error)) {
-          return refused(res, error.message);
+        if (isExplainedRefusal(error)) return refused(res, error.message);
+        next(error);
+      }
+    },
+  );
+
+  // Joint returns: the spouse signs the same declaration through their own account.
+  router.post(
+    '/:returnId/spouse-signature-request',
+    audit('VITA_8879_SPOUSE_SIGNATURE_REQUEST', 'return'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const ctx = authContextFromRequest(req);
+        const ret = await authorize(ctx, String(req.params.returnId), {
+          allowTaxpayerOwner: false,
+          allowSpouse: true,
+          roles: [...STAFF],
+          action: 'form8879_spouse_signature_request',
+        });
+        if (!ret.spouseUserId) return refused(res, 'The return has no spouse account, so the spouse cannot sign it.');
+        const { service } = await runtime();
+        const created = await service.createSpouseSignatureRequest(
+          ret.id,
+          '',
+          'Spouse',
+          ret.spouseUserId,
+          ctx.tenantId,
+        );
+        res.status(201).json({
+          signatureRequestId: created.signatureRequestId,
+          expiresAt: created.expiresAt,
+          attestationId: created.attestationId,
+          consentText: created.consentText,
+        });
+      } catch (error) {
+        if (isExplainedRefusal(error)) return refused(res, error.message);
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/:returnId/spouse-sign',
+    requireRole('taxpayer'),
+    audit('VITA_8879_SPOUSE_SIGN', 'return'),
+    async (req: Request, res: Response, next: NextFunction) => {
+      const parsed = signBody.safeParse(req.body);
+      if (!parsed.success) return badRequest(res, parsed.error);
+      try {
+        const ctx = authContextFromRequest(req);
+        const ret = await authorize(ctx, String(req.params.returnId), {
+          allowTaxpayerOwner: false,
+          allowSpouse: true,
+          roles: [],
+          action: 'form8879_spouse_sign',
+        });
+        if (await adviceProblem(ret)) return adviceRequired(res);
+        const { service, recordTaxpayerSignature } = await runtime();
+        const before = await service.getForm8879Status(ret.id);
+        if (!before.spouseRequired || !before.spouseSignatureRequestId) {
+          return refused(res, 'Spouse signing has not been opened for this return.');
         }
+        const signed = await recordTaxpayerSignature({
+          requestId: before.spouseSignatureRequestId,
+          signerId: ctx.userId,
+          typedName: parsed.data.typedName,
+          consentText: IRS_FORM_8879_TAXPAYER_CONSENT,
+          consentAccepted: parsed.data.consentAccepted,
+        });
+        if (!signed.signed) return refused(res, signed.reason ?? 'The signature was not recorded.');
+        res.json({ form8879: await service.getForm8879Status(ret.id) });
+      } catch (error) {
         next(error);
       }
     },

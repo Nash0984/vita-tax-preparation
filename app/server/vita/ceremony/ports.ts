@@ -9,6 +9,8 @@ export interface Form8879ReturnRecord {
   id: string;
   /** The taxpayer account linked to the return. */
   userId?: string | null;
+  /** The spouse's own account on a married filing jointly return. */
+  spouseUserId?: string | null;
   tenantId?: string | null;
   isAmended?: boolean | null;
   originalReturnId?: string | null;
@@ -26,6 +28,10 @@ export interface EroAttestationRecord {
   taxpayerSignatureRequestId: string | null;
   taxpayerSignedAt: Date | null;
   taxpayerTypedName: string | null;
+  /** Joint returns: the spouse's signature request, time and typed name. */
+  spouseSignatureRequestId: string | null;
+  spouseSignedAt: Date | null;
+  spouseTypedName: string | null;
   /** Opaque ciphertext from SecretBox.encrypt. */
   eroPinEncrypted: unknown | null;
   preparerAttestation: boolean;
