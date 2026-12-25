@@ -13,7 +13,7 @@ Every citation in `app/server/vita/rules/citations.ts` carries `approvalStatus: 
 | MD earned income credit | IEE corpus: MD Tax-General § 10-701 | not independently confirmed |
 | MD child tax credit | IEE corpus: MD Tax-General § 10-751 | not independently confirmed |
 
-The registry currently uses Source B (the corpus) for Pennsylvania and the corpus for Maryland. The PA-40 generator's own header comment still cites Source A. Until the owner confirms, a displayed citation must show its approval status.
+The conflicts, the reading the app takes and the tests that pin each one are in `docs/2026-12-25-source-conflicts.md`. The registry currently uses Source B (the corpus) for Pennsylvania and the corpus for Maryland. The PA-40 generator's own header comment still cites Source A. Until the owner confirms, a displayed citation must show its approval status.
 
 ## 2. Form 8879 ceremony storage (decided)
 
