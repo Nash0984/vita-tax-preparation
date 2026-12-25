@@ -59,7 +59,7 @@ const TEXT_MAX = 2000;
 
 const requiredText = (label: string, max: number) =>
   z
-    .string({ required_error: `Enter ${label}.` })
+    .string({ error: `Enter ${label}.` })
     .trim()
     .min(1, `Enter ${label}.`)
     .max(max, `Use ${max} characters or fewer for ${label}.`);
@@ -87,7 +87,7 @@ const taxpayerConsentBody = z
       .optional(),
     signedName: requiredText('your full name to sign', NAME_MAX),
     agreed: z.literal(true, {
-      errorMap: () => ({ message: 'Check the box to agree before you sign.' }),
+      error: 'Check the box to agree before you sign.',
     }),
   })
   .strict();

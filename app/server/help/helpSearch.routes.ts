@@ -30,8 +30,10 @@ const HTTP_TOO_MANY_REQUESTS = 429;
 const helpSearchQuery = z.object({
   q: z
     .string({
-      required_error: 'Type a question to search.',
-      invalid_type_error: 'Type one question to search.',
+      error: issue =>
+        issue.input === undefined
+          ? 'Type a question to search.'
+          : 'Type one question to search.',
     })
     .trim()
     .min(1, 'Type a question to search.')

@@ -13,13 +13,11 @@ catalog:
   tsx: ^4.23.15
   typescript: ~5.9.3
   vite: ^7.3.7
-  zod: ^3.25.76
+  zod: ^4.6.7
 
 onlyBuiltDependencies:
   - esbuild
 
 # Advisories accepted for now. Each one needs a reason and an expiry date in
 # scripts/audit-exceptions.json. CI fails after the date. Any other high or critical advisory fails CI.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-mrhx-c7xc-m3w5
+# None accepted today.

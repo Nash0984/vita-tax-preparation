@@ -43,7 +43,7 @@ const worksheetSchema = z
       unmarriedChildlessRate: rate,
       localRateMultiplier: z.number().finite().positive(),
     }),
-    countyFlatRates: z.record(rate),
+    countyFlatRates: z.record(z.string(), rate),
     anneArundel: filingSchedules.extend({creditRate: rate}),
     frederick: filingSchedules,
   })
