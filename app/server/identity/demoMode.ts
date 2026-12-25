@@ -10,7 +10,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import { Router, type Request } from 'express';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { users, volunteerCertifications } from '@shared/schema';
 import { recordRequiredAudit } from '../compliance/audit';
 import { withInitialAdminDatabaseContext, withTenantDatabaseContext } from '../platform/db';
@@ -61,6 +61,8 @@ export function assertDemoModeCompatible(env: NodeJS.ProcessEnv): void {
 export type DemoUser = { id: string; username: string; role: string; tenantId: string; sessionVersion: number; active: boolean };
 
 export type DemoDeps = {
+  /** Removes what visitors typed and restores the starting state. Runs before the practice data is seeded. */
+  resetData: () => Promise<void>;
   ensureUser: (persona: DemoPersona) => Promise<DemoUser>;
   /** Adds the practice households. Safe to run on every sign-in. */
   seedPracticeData: () => Promise<void>;
@@ -140,7 +142,47 @@ async function ensureDemoUser(persona: DemoPersona): Promise<DemoUser> {
   });
 }
 
+/**
+ * Tables visitors can write to in the demo tenant, in an order that respects
+ * foreign keys (children first). Users, practice certifications, sites,
+ * appointments and passkeys stay, and so does every audit table: the runtime
+ * login cannot delete from those.
+ */
+export const DEMO_RESET_TABLES = [
+  'form8879_ceremonies',
+  'form8879_signature_requests',
+  'taxpayer_document_requests',
+  'taxpayer_tax_documents',
+  'consent_records',
+  'signature_records',
+  'ero_attestations',
+  'efile_transmissions',
+  'maryland_tax_returns',
+  'pa_tax_returns',
+  'documents',
+  'vita_carryforward_lookups',
+  'vita_ssn_blind_index',
+  'vita_intake_sessions',
+] as const;
+
+/**
+ * Restores the demo tenant. It refuses unless demo mode is on, and every
+ * statement is limited to the demo tenant id.
+ */
+export async function resetDemoData(env: NodeJS.ProcessEnv = process.env): Promise<void> {
+  if (!demoModeStatus(env).enabled) throw new Error('Demo mode is not on: refusing to reset any data.');
+  await withInitialAdminDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
+    const db = tenantDb as unknown as { execute: (query: SQL) => Promise<unknown> };
+    // Visitors' returns go, except one that a post-filing case still points at (that table is append-only).
+    await db.execute(sql.raw(`DELETE FROM federal_tax_returns r WHERE r.tenant_id = '${DEMO_TENANT_ID}' AND NOT EXISTS (SELECT 1 FROM post_filing_cases c WHERE c.federal_return_id = r.id)`));
+    for (const table of DEMO_RESET_TABLES) {
+      await db.execute(sql.raw(`DELETE FROM ${table} WHERE tenant_id = '${DEMO_TENANT_ID}'`));
+    }
+  });
+}
+
 const productionDeps: DemoDeps = {
+  resetData: () => resetDemoData(),
   ensureUser: ensureDemoUser,
   async seedPracticeData() {
     const taxpayer = await ensureDemoUser(DEMO_PERSONAS.find(p => p.key === 'taxpayer')!);
@@ -172,8 +214,13 @@ const productionDeps: DemoDeps = {
   },
 };
 
-export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?: DemoDeps } = {}): Router {
+/** After this long awake, the next demo sign-in restores the starting data. A sleeping free site restarts, so a wake always resets. */
+export const DEMO_RESET_AFTER_MS = 6 * 3_600_000;
+
+export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?: DemoDeps; now?: () => number } = {}): Router {
   const env = options.env ?? (() => process.env);
+  const now = options.now ?? Date.now;
+  let lastResetAt: number | null = null;
   const deps = options.deps ?? productionDeps;
   const router = Router();
   const notFound = { error: { code: 'NOT_FOUND', message: 'Not found' } };
@@ -194,6 +241,10 @@ export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?
       const user = await deps.ensureUser(persona);
       if (!user.active) {
         return void res.status(403).json({ error: { code: 'DEMO_ACCOUNT_INACTIVE', message: 'This demo account is switched off.' } });
+      }
+      if (lastResetAt === null || now() - lastResetAt >= DEMO_RESET_AFTER_MS) {
+        await deps.resetData();
+        lastResetAt = now();
       }
       await deps.seedPracticeData();
       await deps.recordSignIn(user);
