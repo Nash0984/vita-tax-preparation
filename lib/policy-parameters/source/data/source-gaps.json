@@ -72,11 +72,6 @@
       "effectiveFrom": "2025-01-01"
     },
     {
-      "jurisdiction": "PA",
-      "parameter": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
-      "effectiveFrom": "2025-01-01"
-    },
-    {
       "jurisdiction": "PHL",
       "parameter": "philadelphia.wage_tax.nonresident_rate",
       "effectiveFrom": "2024-07-01"
@@ -140,11 +135,6 @@
       "jurisdiction": "US",
       "parameter": "federal.income_tax.ctc.2024",
       "effectiveFrom": "2024-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.ctc.2025",
-      "effectiveFrom": "2025-01-01"
     },
     {
       "jurisdiction": "US",
@@ -218,10 +208,6 @@
     }
   ],
   "citationLocatorMissing": [
-    "federal.income_tax.ctc.2025",
-    "md.income_tax.brackets.2025",
-    "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
-    "philadelphia.wage_tax.nonresident_rate",
-    "philadelphia.wage_tax.resident_rate"
+    "md.income_tax.brackets.2025"
   ]
 }

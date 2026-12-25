@@ -16,11 +16,11 @@
 
 | Gap | Count |
 | --- | --- |
-| Income-tax records with no `publishedOn` date (each carries `publishedOnStatus: "unknown"`) | 43 of 43 |
-| Approved records whose citation names a source but no section, table or page | 5 |
+| Income-tax records with no `publishedOn` date (each carries `publishedOnStatus: "unknown"`) | 41 of 43 |
+| Approved records whose citation names a source but no section, table or page | 1 |
 
-The 5 records: `federal.income_tax.ctc.2025`, `md.income_tax.brackets.2025`, `pa.working_pennsylvanians_tax_credit.federal_eitc_percent`, `philadelphia.wage_tax.resident_rate`, `philadelphia.wage_tax.nonresident_rate`.
+The 1 record: `md.income_tax.brackets.2025`. The 4 others (PA credit, CTC 2025, two Philadelphia rate keys) were filled from primary sources, see `docs/2026-12-25-source-gap-findings.md`.
 
-Publication dates and the 5 locators need a person with the official documents. No date is guessed. The new test fields use the name `parameter`, not `key`, so the gitleaks generic-api-key rule does not flag them.
+Publication dates and the last locator need a person with the official documents. No date is guessed. The new test fields use the name `parameter`, not `key`, so the gitleaks generic-api-key rule does not flag them.
 
 Federal benefit (SNAP, SSI, poverty) records accept `publishedOn` through the shared schema but are not covered by the date-lookup route or the gap tests.

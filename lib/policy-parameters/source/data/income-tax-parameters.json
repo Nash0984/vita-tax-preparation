@@ -202,8 +202,8 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
+      "publishedOn": "2025-07-04",
+      "citation": "Public Law 119-21 (July 4, 2025), section 70104(a)(2), amending 26 U.S.C. § 24(h)(2) to $2,200 per child (perChild only); IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
       "sourceUrl": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
     },
     {
@@ -571,8 +571,8 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
+      "publishedOn": "2025-11-12",
+      "citation": "Act of Nov. 12, 2025, P.L. 156, No. 45, Fiscal Code Article XVI-W.2, Section 1603-W.2(c); Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
       "sourceUrl": "https://www.pa.gov/wptc"
     },
     {
@@ -584,7 +584,7 @@
       "effectiveThrough": "2025-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2024",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -596,7 +596,7 @@
       "effectiveThrough": "2026-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2025",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -608,7 +608,7 @@
       "effectiveThrough": "2025-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2024",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -620,7 +620,7 @@
       "effectiveThrough": "2026-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2025",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     }
   ],
