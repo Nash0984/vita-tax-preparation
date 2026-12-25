@@ -219,7 +219,7 @@ function ReturnCard({
           Download printable copy
         </Button>
         <p className="ui-hint" style={{ margin: '0.5rem 0 0' }}>
-          Includes your federal return and Maryland return when one was
+          Includes your federal return and any state return that was
           prepared.
         </p>
         {downloadError ? (

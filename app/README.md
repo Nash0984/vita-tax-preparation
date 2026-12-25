@@ -11,7 +11,7 @@ This application provides a complete tax preparation and e-filing solution for l
 ### Tax Calculation Engine
 
 - Federal tax calculations (Form 1040)
-- Maryland state tax calculations (Form 502)
+- State tax calculation: Maryland (Form 502) is wired into the filing flow. A Pennsylvania PA-40 generator exists and is not wired yet
 - EITC (Earned Income Tax Credit)
 - CTC (Child Tax Credit)
 - Education credits (Form 8863)
@@ -21,7 +21,7 @@ This application provides a complete tax preparation and e-filing solution for l
 ### E-Filing Infrastructure
 
 - IRS MeF-compliant XML generation
-- Maryland iFile format support
+- Maryland iFile format support (the only state format wired today)
 - E-file queue management with status tracking
 - Validation and retry logic
 

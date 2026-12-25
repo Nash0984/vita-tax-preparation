@@ -90,6 +90,14 @@ describe('VitaCalculator page', () => {
     expect(button('Estimate tax').disabled).toBe(false);
   });
 
+  it('starts with no state or county chosen and says which states the estimate supports', async () => {
+    await render(React.createElement(VitaCalculator));
+    expect(byLabel('Maryland county').value).toBe('');
+    const note = container.querySelector('[data-testid="state-support-note"]');
+    expect(note?.textContent).toMatch(/Maryland counties only/);
+    expect(note?.textContent).toMatch(/Pennsylvania and other states are not available in this estimate yet/);
+  });
+
   it('says it is an estimate and asks for no SSN or name', async () => {
     await render(React.createElement(VitaCalculator));
     expect(container.textContent).toContain('An estimate, not a return');

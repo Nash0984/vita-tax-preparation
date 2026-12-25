@@ -158,6 +158,10 @@ export default function VitaCalculator() {
               onChange={set('marylandCounty')}
             />
           </div>
+          <p className="ui-hint" data-testid="state-support-note">
+            The state part of this estimate supports Maryland counties only for now. Pennsylvania and other states are
+            not available in this estimate yet. The federal figures do not depend on the county you choose.
+          </p>
           <div className="row">
             <Input label="Your age" type="number" min="0" max="120" value={form.taxpayerAge} error={fieldErrors.taxpayerAge} onChange={set('taxpayerAge')} />
             {joint ? (
