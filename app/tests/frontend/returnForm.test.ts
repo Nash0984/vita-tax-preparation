@@ -79,6 +79,7 @@ describe('validation', () => {
     { name: 'a missing street', change: f => { f.address.street = ''; }, key: 'address.street' },
     { name: 'a state in lower case letters of the wrong length', change: f => { f.address.state = 'Penn'; }, key: 'address.state' },
     { name: 'a short ZIP', change: f => { f.address.zipCode = '1710'; }, key: 'address.zipCode' },
+    { name: 'two letters that are not a state', change: f => { f.address.state = 'ZZ'; }, key: 'address.state' },
     { name: 'a Maryland address with no county', change: f => { f.address.state = 'MD'; f.address.county = ''; }, key: 'address.county' },
     { name: 'wages with letters', change: f => { f.wages = '38k'; }, key: 'wages' },
     { name: 'wages with three decimals', change: f => { f.wages = '10.123'; }, key: 'wages' },
