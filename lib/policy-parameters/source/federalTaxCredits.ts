@@ -1,6 +1,12 @@
 /** Focused federalTaxCredits policy authority; public exports are preserved by index.ts. */
-import {getIncomeTaxPolicyValue} from './parameterAuthority';
-import {ManualReviewRequiredError} from './parameterModel';
+import {
+  getIncomeTaxPolicyValue,
+  incomeTaxPolicyDocument,
+} from './parameterAuthority';
+import {
+  ManualReviewRequiredError,
+  resolvePolicyParameter,
+} from './parameterModel';
 
 export interface FederalChildTaxCreditParameters extends Record<
   string,
@@ -150,4 +156,60 @@ export function getFederalEitcInvestmentIncomeLimit(taxYear: number): number {
     );
   }
   return value;
+}
+
+export interface FederalRefundableCtcEarnedIncomeParameters {
+  /** Earned income below this amount adds nothing to the refundable credit. Dollars. */
+  earnedIncomeThreshold: number;
+  /** Share of earned income above the threshold that limits the refundable credit. */
+  rate: number;
+  /** With this many qualifying children or more, Credit Limit Worksheet B applies instead. */
+  alternativeTestMinimumChildren: number;
+  /** 'unverified' until a person has compared the stored quotes with the IRS page. */
+  reviewStatus: 'unverified' | 'verified';
+  sourceUrl: string;
+}
+
+/**
+ * IRC 24(d) earned-income limit on the refundable child tax credit,
+ * from the Schedule 8812 instructions for the tax year.
+ */
+export function getFederalRefundableCtcEarnedIncomeParameters(
+  taxYear: number,
+): FederalRefundableCtcEarnedIncomeParameters {
+  const key = `federal.income_tax.ctc.refundable_earned_income.${taxYear}`;
+  const lookup = {key, jurisdictionCode: 'US', asOfDate: `${taxYear}-12-31`};
+  const record = resolvePolicyParameter(
+    incomeTaxPolicyDocument.parameters,
+    lookup,
+    incomeTaxPolicyDocument.jurisdictionAliases,
+  );
+  const value = record.value as Partial<
+    Pick<
+      FederalRefundableCtcEarnedIncomeParameters,
+      'earnedIncomeThreshold' | 'rate' | 'alternativeTestMinimumChildren'
+    >
+  >;
+  const reviewStatus = record.sourceEvidence?.reviewStatus;
+  if (
+    record.unit !== 'USD threshold and rate per tax year' ||
+    !Number.isFinite(value.earnedIncomeThreshold) ||
+    (value.earnedIncomeThreshold as number) < 0 ||
+    !Number.isFinite(value.rate) ||
+    (value.rate as number) <= 0 ||
+    (value.rate as number) > 1 ||
+    !Number.isInteger(value.alternativeTestMinimumChildren) ||
+    (value.alternativeTestMinimumChildren as number) < 1 ||
+    !record.sourceEvidence ||
+    (reviewStatus !== 'unverified' && reviewStatus !== 'verified')
+  ) {
+    throw new ManualReviewRequiredError(lookup, 'invalid');
+  }
+  return {
+    earnedIncomeThreshold: value.earnedIncomeThreshold as number,
+    rate: value.rate as number,
+    alternativeTestMinimumChildren: value.alternativeTestMinimumChildren as number,
+    reviewStatus,
+    sourceUrl: record.sourceUrl,
+  };
 }

@@ -13,6 +13,7 @@ import {
   getFederalIncomeTaxFilingRequirements,
   getFederalAmtParameters,
   getFederalChildTaxCreditParameters,
+  getFederalRefundableCtcEarnedIncomeParameters,
   getFederalEitcParameters,
   getMarylandEitcParameters,
   getStateIncomeTaxBrackets,
@@ -219,6 +220,39 @@ test('federal CTC and EITC parameters match IRS tax-year tables', () => {
   assert.equal(getFederalEitcParameters(2024)[3].earnedIncomeLimit, 17400);
   assert.throws(
     () => getFederalEitcParameters(2023),
+    ManualReviewRequiredError,
+  );
+});
+
+test('refundable CTC earned-income limit is a sourced parameter that is marked unverified', () => {
+  for (const year of [2024, 2025]) {
+    const limit = getFederalRefundableCtcEarnedIncomeParameters(year);
+    assert.equal(limit.earnedIncomeThreshold, 2500);
+    assert.equal(limit.rate, 0.15);
+    assert.equal(limit.alternativeTestMinimumChildren, 3);
+    assert.equal(limit.reviewStatus, 'unverified');
+  }
+  assert.match(
+    getFederalRefundableCtcEarnedIncomeParameters(2025).sourceUrl,
+    /^https:\/\/www\.irs\.gov\/instructions\/i1040s8$/,
+  );
+  const record = incomeTaxParameterData.parameters.find(
+    p => p.key === 'federal.income_tax.ctc.refundable_earned_income.2025',
+  );
+  assert.match(record?.sourceEvidence?.documentSha256 ?? '', /^[a-f0-9]{64}$/);
+  assert.ok(
+    record?.sourceEvidence?.supportingQuotes.some(q => q.includes('15% (0.15)')),
+  );
+  assert.ok(
+    record?.sourceEvidence?.supportingQuotes.some(q => q.includes('$2,500')),
+  );
+  // No guessed values for years without a fetched IRS document.
+  assert.throws(
+    () => getFederalRefundableCtcEarnedIncomeParameters(2026),
+    ManualReviewRequiredError,
+  );
+  assert.throws(
+    () => getFederalRefundableCtcEarnedIncomeParameters(2023),
     ManualReviewRequiredError,
   );
 });

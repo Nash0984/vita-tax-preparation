@@ -72,3 +72,67 @@ describe('toReturnSummary', () => {
     expect(s).toMatchObject({ totalTax: null, refundAmount: null, filingStatus: null });
   });
 });
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { toReturnDetail } from '../../server/vita/tools/returnSummary';
+
+describe('toReturnDetail', () => {
+  const full = row({ efileStatus: 'ready' });
+  const BASE_KEYS = [
+    'id', 'intakeSessionId', 'taxYear', 'filingStatus', 'status', 'efileStatus', 'totalTax', 'refundAmount',
+    'rejectCode', 'rejectReason', 'retryCount', 'nextRetryAt', 'submissionId', 'efileSubmittedAt', 'efileAcceptedAt',
+    'isAmended', 'originalReturnId', 'createdAt', 'updatedAt', 'taxpayerUserId', 'adjustedGrossIncome',
+    'taxableIncome', 'form1040Data', 'validationErrors',
+  ];
+
+  it('keeps a closed list of fields for a taxpayer, with no XML', () => {
+    expect(Object.keys(toReturnDetail(full, 'taxpayer')).sort()).toEqual([...BASE_KEYS].sort());
+  });
+
+  it.each(['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin'])('adds the XML for %s only', (role) => {
+    expect(Object.keys(toReturnDetail(full, role)).sort()).toEqual([...BASE_KEYS, 'form1040Xml'].sort());
+  });
+
+  it.each([undefined, '', 'unknown_role'])('gives an unknown role %j no XML', (role) => {
+    expect(toReturnDetail(full, role)).not.toHaveProperty('form1040Xml');
+  });
+
+  it('never carries the tenant, the attempt id, the quality review or the amendment note', () => {
+    for (const role of ['taxpayer', 'admin']) {
+      const text = JSON.stringify(toReturnDetail(full, role));
+      for (const hidden of ['tenantId', 'efileTransmissionId', 'qualityReview', 'amendmentReason', 'preparerUserId']) {
+        expect(text).not.toContain(hidden);
+      }
+    }
+  });
+});
+
+describe('every route that returns a return uses a closed-field projection', () => {
+  const dir = join(import.meta.dirname, '../../server');
+  const files = ['filing/returns.routes.ts', 'filing/efile.routes.ts', 'filing/consent.routes.ts', 'intake/intake.routes.ts'];
+
+  it.each(files)('%s sends no raw return row', (file) => {
+    const src = readFileSync(join(dir, file), 'utf8');
+    // Every "return:" key in a response must be built by toReturnDetail (or be null).
+    const lines = src.split('\n').filter((l) => /\.json\(/.test(l) && /\breturn:\s/.test(l));
+    for (const line of lines) expect(line).toMatch(/return:\s*(\w+ \? )?toReturnDetail\(/);
+    expect(src).not.toMatch(/\.json\(\s*(ret|updated|amended|existing|returnRow)\s*\)/);
+  });
+
+  it('has no other route file that sends a federal return row', () => {
+    const offenders: string[] = [];
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const full2 = join(d, e.name);
+        if (e.isDirectory()) walk(full2);
+        else if (e.name.endsWith('.routes.ts') && /getFederalTaxReturn\(/.test(readFileSync(full2, 'utf8'))) {
+          const text = readFileSync(full2, 'utf8');
+          if (/\.json\(\s*(ret|updated|amended|existing)\s*\)|return:\s*(ret|updated|amended|existing)\b(?!\s*\?)/.test(text)) offenders.push(full2.replace(dir + '/', ''));
+        }
+      }
+    };
+    walk(dir);
+    expect(offenders).toEqual([]);
+  });
+});

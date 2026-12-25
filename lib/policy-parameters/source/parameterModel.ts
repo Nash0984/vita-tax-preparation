@@ -68,6 +68,10 @@ export const versionedPolicyParameterSchema = z
         documentSha256: z.string().regex(/^[a-f0-9]{64}$/),
         retrievedAt: z.string().datetime(),
         supportingQuotes: z.array(z.string().trim().min(1)).min(1),
+        /** 'unverified' until a person has compared the quotes with the official page. */
+        reviewStatus: z.enum(['unverified', 'verified']).optional(),
+        /** Where in the official document the quotes sit. */
+        sourceLocation: z.string().trim().min(1).optional(),
         corrections: z
           .array(
             z

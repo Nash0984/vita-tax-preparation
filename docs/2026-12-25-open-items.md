@@ -28,9 +28,18 @@ The owner chose a dedicated table pair, not `ero_attestations`. Migration `0008_
 
 The 2 skipped tests run only with a local copy of the IRS TY2025 schemas (README, "IRS schema tests"). An optional CI job that downloads them is planned for stage 5 and will not block merges.
 
-## 4. Refundable child tax credit earned-income limit
+## 4. Refundable child tax credit earned-income limit (in, unverified)
 
-`server/tax/authority/programs/maryland/income-tax/current/tax-rules-engine.ts` limits the refundable child tax credit by the per-child cap only. IRC 24(d) also limits it to a percentage of earned income over a threshold. The percentage and threshold are not in `@workspace/policy-parameters`. Decision: add them as a parameter with the IRS source, then apply them in the engine. Until then the estimate page warns when a refundable part is shown, and the engine can overstate the credit at low wages for any caller.
+Parameter `federal.income_tax.ctc.refundable_earned_income.{2024,2025}` holds the IRC 24(d) limit: 15% of earned income over $2,500. The engine applies it with fewer than 3 qualifying children. Source: Credit Limit Worksheet B, lines 2 to 5, in the Schedule 8812 instructions (2025: irs.gov/instructions/i1040s8, page reviewed 30-Apr-2026, SHA-256 `eef618e2...8630`; 2024: irs.gov/pub/irs-prior/i1040s8--2024.pdf, SHA-256 `90a5507b...8d60`). Quotes and hashes sit in `sourceEvidence`. `reviewStatus` is `unverified`.
+
+Open:
+
+- A person compares the stored quotes with the IRS page and sets `reviewStatus` to `verified`. The estimate page shows a notice until then.
+- The instructions carry no numeric worked examples. Tests follow the worksheet lines. HoH, 1 child, $10,000 wages gives $1,125 (was $1,700).
+- With 3 or more qualifying children the worksheet uses a payroll-tax test the engine does not model. The engine keeps the per-child cap and the estimate warns.
+- Earned income in the engine is wages plus positive Schedule C profit. The IRS worksheet also subtracts the deductible half of self-employment tax. Small overstatement for self-employed filers.
+- TY2026 has no instructions yet. The lookup raises manual review.
+- Schedule 8812 form lines 19 and 20 were not fetched. The worksheet text was.
 
 ## 5. Approved answers
 
@@ -39,3 +48,24 @@ The 2 skipped tests run only with a local copy of the IRS TY2025 schemas (README
 ## 6. Unconfirmed assumptions
 
 Target tax year TY2025, jurisdictions federal plus Maryland plus Pennsylvania, written training tracks in place of videos.
+
+## 7. Return data leak in the source app
+
+`GET /api/returns`, `GET /api/returns/:id` and the create and update responses sent the whole return row, including `form1040Data` and signed `form1040Xml`, to every signed-in role. The source app `jawnarch/artifacts/jawn-vita-efile-diy` does the same (`server/filing/returns.routes.ts`, lines 60, 206, 316, jawnarch commit 4c00ce6). This repository now returns a closed field list through `toReturnSummary` and `toReturnDetail`. XML goes only to preparer, quality reviewer, site coordinator and admin. A test scans the route source so a new raw return response fails the suite. The owner can port the fix to the source app.
+
+## 8. Backlog of questions that need an approved answer
+
+Only 4 answers are approved. Each topic below needs a reviewed answer before it appears in search:
+
+- Who must file a federal return, and the TY2025 income thresholds.
+- Which documents to bring (W-2, 1099, Social Security card or ITIN letter, photo ID, bank details).
+- Who qualifies for the Earned Income Tax Credit.
+- Who counts as a qualifying child for the child tax credit.
+- How filing status is chosen (single, head of household, married).
+- Education credits, student status and Form 1098-T.
+- Maryland county tax and the Maryland earned income credit.
+- Pennsylvania Tax Forgiveness (blocked by citation conflict in item 1).
+- Refund timing and direct deposit.
+- Fixing an error or amending a filed return.
+- What a rejected return means and the 24-hour notice.
+- Why identity verification is asked for.

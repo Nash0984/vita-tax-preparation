@@ -114,9 +114,49 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
     expect(r.citations.every((c) => c.approvalStatus === 'unapproved_reference_candidate')).toBe(true);
   });
 
-  it('warns when a refundable child credit is not limited by earned income', async () => {
-    expect((await run(10000)).warnings.join()).toMatch(/earned income/);
-    expect((await run(60000)).warnings).toEqual([]);
+  describe('refundable child tax credit earned income limit (IRC 24(d))', () => {
+    // Expected values follow Credit Limit Worksheet B, lines 2 to 5, in the
+    // 2025 Schedule 8812 instructions: the lesser of $1,700 per child and
+    // 15% of earned income over $2,500. The instructions carry no numeric example.
+    const hoh = (wages: number, kids: number) =>
+      estimateFederalTax(
+        parse({ wages, dependents: Array.from({ length: kids }, () => ({ age: 5, relationship: 'child' })) }),
+      );
+
+    it('limits head of household, 1 child, $10,000 wages to $1,125', async () => {
+      const r = await hoh(10000, 1);
+      expect(r.federal.incomeTaxBeforeCredits).toBe(0);
+      expect(r.federal.childTaxCredit).toBe(1125);
+    });
+
+    it.each([
+      [2000, 1, 0],
+      [2500, 1, 0],
+      [2501, 1, 0.15],
+      [10000, 2, 1125],
+      [20000, 1, 1700],
+      [23000, 2, 3075],
+    ])('wages %i with %i child(ren) give a child credit of %f', async (wages, kids, expected) => {
+      const r = await hoh(wages, kids);
+      expect(r.federal.incomeTaxBeforeCredits).toBe(0);
+      expect(r.federal.childTaxCredit).toBeCloseTo(expected, 2);
+    });
+
+    it('does not limit by the 15% test with 3 or more children, and says so', async () => {
+      const r = await hoh(10000, 3);
+      expect(r.federal.childTaxCredit).toBe(5100);
+      expect(r.warnings.join()).toMatch(/Credit Limit Worksheet B/);
+    });
+
+    it('says the rule has not been checked by a person while its review status is unverified', async () => {
+      const r = await hoh(10000, 1);
+      expect(r.warnings.join()).toMatch(/no person has checked it/);
+      expect(r.warnings.join()).toMatch(/irs\.gov\/instructions\/i1040s8/);
+    });
+
+    it('shows no credit warning when the child credit only offsets tax', async () => {
+      expect((await run(60000)).warnings).toEqual([]);
+    });
   });
 
   it('does not echo personal data and states it is only an estimate', async () => {
