@@ -28,6 +28,7 @@ import {
   setPasswordMinimumLength,
 } from './passwordPolicy.service';
 import {createPasswordPolicyHandlers} from './passwordPolicy.handlers';
+import demoRoutes from './demoMode';
 
 const router = Router();
 // The former public first-user endpoint is intentionally retired. Authority
@@ -319,6 +320,7 @@ router.put(
 router.post('/login', (req, res, next) => {
   void loginHandler(req, res).catch(next);
 });
+router.use('/demo', demoRoutes);
 router.post('/logout', requireAuth, (req, res, next) => {
   void logoutHandler(req, res).catch(next);
 });

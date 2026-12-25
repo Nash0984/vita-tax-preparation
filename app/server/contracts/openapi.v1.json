@@ -3170,6 +3170,51 @@
           }
         ]
       }
+    },
+    "/api/auth/demo/status": {
+      "get": {
+        "operationId": "getAuthDemoStatus",
+        "summary": "GET /api/auth/demo/status",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "404": {
+            "description": "Demo mode is off. The route does not exist for this deployment."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/demo/sign-in": {
+      "post": {
+        "operationId": "postAuthDemoSignIn",
+        "summary": "POST /api/auth/demo/sign-in",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "404": {
+            "description": "Demo mode is off. The route does not exist for this deployment."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          },
+          "400": {
+            "description": "Persona is not one of the listed demo personas."
+          }
+        }
+      }
     }
   },
   "components": {

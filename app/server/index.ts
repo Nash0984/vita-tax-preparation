@@ -25,6 +25,7 @@ import {
 import { createVitaPoolConfig } from './platform/databaseConfig';
 import { createApp } from './app';
 import { runStartupBoundaryChecks } from './platform/startupGate';
+import { assertDemoModeCompatible } from './identity/demoMode';
 import { assertAuditIntegrityConfigured } from './compliance/audit';
 import { startErrorReporting } from './platform/errorHandler';
 
@@ -45,6 +46,13 @@ try {
   logger.error(
     error instanceof Error ? error.message : 'Audit integrity key missing',
   );
+  process.exit(1);
+}
+
+try {
+  assertDemoModeCompatible(process.env);
+} catch (error) {
+  logger.error(error instanceof Error ? error.message : 'Demo mode check failed');
   process.exit(1);
 }
 
