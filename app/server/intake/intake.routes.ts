@@ -125,6 +125,9 @@ router.get('/', async (req, res, next) => {
         workflowState: vitaIntakeSessions.workflowState,
         createdAt: vitaIntakeSessions.createdAt,
         updatedAt: vitaIntakeSessions.updatedAt,
+        primaryFirstName: vitaIntakeSessions.primaryFirstName,
+        primaryLastName: vitaIntakeSessions.primaryLastName,
+        metadata: vitaIntakeSessions.metadata,
       })
       .from(vitaIntakeSessions)
       .where(
@@ -134,7 +137,17 @@ router.get('/', async (req, res, next) => {
         ),
       )
       .orderBy(desc(vitaIntakeSessions.createdAt));
-    res.json({ sessions });
+    // Household details stay behind the per-session read. The one exception is the made-up
+    // name of a practice household, so the five demo households can be told apart.
+    res.json({
+      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => ({
+        ...workflow,
+        label:
+          (metadata as { practice?: unknown } | null)?.practice === true
+            ? `${primaryFirstName ?? ''} ${primaryLastName ?? ''}`.trim() || null
+            : null,
+      })),
+    });
   } catch (err) {
     next(err);
   }

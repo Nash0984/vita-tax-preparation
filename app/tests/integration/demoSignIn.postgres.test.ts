@@ -172,6 +172,22 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     expect(own.body.sessions).toHaveLength(PRACTICE_HOUSEHOLDS.length);
   });
 
+  it('labels each practice intake with the made-up household name in the taxpayer\'s own list', async () => {
+    const taxpayer = await signIn('taxpayer');
+    const list = await taxpayer.agent.get('/api/intake');
+    expect(list.status).toBe(200);
+    const labels = (list.body.sessions as Array<{ id: string; label: string | null }>).map(session => session.label).sort();
+    expect(labels).toEqual(PRACTICE_HOUSEHOLDS.map(h => `${h.firstName} ${h.lastName}`).sort());
+    // A real (non-practice) intake carries no label.
+    adminSql(`UPDATE jawn_vita_efile_diy.vita_intake_sessions SET metadata = metadata - 'practice' WHERE id = 'practice-single-wages'`);
+    try {
+      const after = await taxpayer.agent.get('/api/intake');
+      expect((after.body.sessions as Array<{ id: string; label: string | null }>).find(session => session.id === 'practice-single-wages')?.label).toBeNull();
+    } finally {
+      adminSql(`UPDATE jawn_vita_efile_diy.vita_intake_sessions SET metadata = metadata || '{"practice": true}'::jsonb WHERE id = 'practice-single-wages'`);
+    }
+  });
+
   it('resets visitor data in the demo tenant only, restores the practice households, and keeps users and audit evidence', async () => {
     await signIn('taxpayer');
     const copy = (id: string, tenant: string) => adminSql(`INSERT INTO jawn_vita_efile_diy.vita_intake_sessions
