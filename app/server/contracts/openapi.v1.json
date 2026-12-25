@@ -1521,6 +1521,24 @@
         }
       }
     },
+    "/api/health/ready": {
+      "get": {
+        "operationId": "getHealthReady",
+        "summary": "GET /api/health/ready",
+        "tags": [
+          "health"
+        ],
+        "x-guard": "none",
+        "responses": {
+          "200": {
+            "description": "The database answered select 1 inside 3 seconds. Body {\"status\":\"ok\"}."
+          },
+          "503": {
+            "description": "Not ready. Body {\"status\":\"degraded\"} with no error text."
+          }
+        }
+      }
+    },
     "/api/intake": {
       "get": {
         "operationId": "getIntake",

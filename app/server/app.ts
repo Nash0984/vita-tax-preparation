@@ -27,6 +27,8 @@ import {
   notFoundHandler,
 } from './platform/errorHandler';
 import { logger } from './platform/logger.service';
+import { pool } from './platform/db';
+import { createReadinessHandler } from './platform/readiness';
 import authRoutes from './identity/auth.routes';
 import intakeRoutes from './intake/intake.routes';
 import returnsRoutes from './filing/returns.routes';
@@ -266,6 +268,9 @@ export function createApp(
       time: new Date().toISOString(),
     });
   });
+
+  // ---- Readiness (one select 1, 3 second limit; liveness stays /api/health) ----
+  app.get('/api/health/ready', createReadinessHandler(() => pool.query('select 1')));
 
   // ---- API routes ---------------------------------------------------------
   // Identity ceremonies include public-by-design paths and retain their

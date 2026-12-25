@@ -6,6 +6,8 @@ Origin: `docs/2026-12-25-open-items.md`, item 1. Nothing here changes a value. T
 
 Source labels: **Generator** is the header comment in `app/server/vita/pa40/formPA40Generator.ts` and `formPA40XmlGenerator.ts`. **Corpus** is the IEE citation corpus, ported as `app/server/tax/authority/citations/vita-statutory-sources.ts` and `app/server/vita/rules/citations.ts`.
 
+Machine-readable copy: `app/server/vita/rules/sourceConflicts.ts`. `app/tests/vita/sourceConflicts.test.ts` fails when a listed citation disappears from its file, when the registry stops showing the reading the app takes, or when this document stops listing a citation.
+
 ## C1. Pennsylvania flat income tax rate
 
 | Field | Entry |
