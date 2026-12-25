@@ -28,6 +28,14 @@ The owner chose a dedicated table pair, not `ero_attestations`. Migration `0008_
 
 The 2 skipped tests run only with a local copy of the IRS TY2025 schemas (README, "IRS schema tests"). An optional CI job that downloads them is planned for stage 5 and will not block merges.
 
-## 4. Unconfirmed assumptions
+## 4. Refundable child tax credit earned-income limit
+
+`server/tax/authority/programs/maryland/income-tax/current/tax-rules-engine.ts` limits the refundable child tax credit by the per-child cap only. IRC 24(d) also limits it to a percentage of earned income over a threshold. The percentage and threshold are not in `@workspace/policy-parameters`. Decision: add them as a parameter with the IRS source, then apply them in the engine. Until then the estimate page warns when a refundable part is shown, and the engine can overstate the credit at low wages for any caller.
+
+## 5. Approved answers
+
+`shared/helpQuestions.ts` holds 4 approved answers. The question page and counselor search return only those. Someone who can approve answers needs to supply more.
+
+## 6. Unconfirmed assumptions
 
 Target tax year TY2025, jurisdictions federal plus Maryland plus Pennsylvania, written training tracks in place of videos.
