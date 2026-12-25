@@ -39,6 +39,7 @@ import { federalTaxReturns, efileTransmissions } from '@shared/schema';
 import type { FederalTaxReturn } from '@shared/schema';
 import { recordRequiredAudit } from '../compliance/audit';
 import { createLogger } from '../platform/logger.service';
+import { rejectClockFields } from './rejectClock';
 import {
   createMefSubmissionId,
   isMefSubmissionId,
@@ -327,6 +328,7 @@ class MefTransmissionService {
         efileStatus: status,
         ...(httpStatus > 0 ? { efileSubmittedAt: now } : {}),
         ...(status === 'accepted' ? { efileAcceptedAt: now } : {}),
+        ...(status === 'rejected' ? rejectClockFields(now) : {}),
         rejectCode: rejectCode ?? null,
         rejectReason: rejectReason ?? null,
         efileRejectionReason: rejectReason ?? null,
@@ -455,6 +457,7 @@ class MefTransmissionService {
         { statusCode: 409, code: 'ACKNOWLEDGEMENT_NOT_EXPECTED', expose: true },
       );
     }
+    const settledAt = new Date();
     const settled = await db
       .update(federalTaxReturns)
       .set(
@@ -471,6 +474,7 @@ class MefTransmissionService {
           : {
               efileStatus: 'rejected',
               nextRetryAt: null,
+              ...rejectClockFields(settledAt),
               rejectCode: ack.rejectCode,
               rejectReason: ack.rejectReason,
               efileRejectionReason: ack.rejectReason,

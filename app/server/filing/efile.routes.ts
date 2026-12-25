@@ -17,6 +17,42 @@ const router = Router();
 
 router.use(requireAuth);
 
+const STAFF = ['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin'] as const;
+
+// GET /api/efile/rejected[?overdue=true]
+//   -> { returns: [{ id, rejectCode, rejectReason, rejectedAt, rejectNotice }] }
+// Rejected returns with the state of the 24 hour taxpayer notice (Pub 5838 chapter 6).
+router.get('/rejected', requireRole(...STAFF), async (req, res, next) => {
+  try {
+    const ctx = authContextFromRequest(req);
+    const overdueOnly = req.query.overdue === 'true';
+    res.json({ returns: await eFileQueueService.listRejected(ctx.tenantId, { overdueOnly }) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/efile/:returnId/reject-notice-advised
+// Staff record that the taxpayer was told about the rejection.
+router.post(
+  '/:returnId/reject-notice-advised',
+  requireRole(...STAFF),
+  audit('VITA_REJECT_NOTICE_ADVISED', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: false,
+        roles: [...STAFF],
+        action: 'efile_reject_notice',
+      });
+      res.json(await eFileQueueService.recordRejectNoticeAdvised(ret.id, ctx.tenantId, ctx.userId));
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 // POST /api/efile/:returnId/submit — queue for transmission.
 // Gated by centralized authorization + separation of duties + readiness.
 router.post(

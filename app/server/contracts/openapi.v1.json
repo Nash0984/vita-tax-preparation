@@ -3215,6 +3215,74 @@
           }
         }
       }
+    },
+    "/api/efile/rejected": {
+      "get": {
+        "operationId": "getEfileRejected",
+        "summary": "GET /api/efile/rejected",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "overdue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/efile/{returnId}/reject-notice-advised": {
+      "post": {
+        "operationId": "postEfileRejectNoticeAdvised",
+        "summary": "POST /api/efile/{returnId}/reject-notice-advised",
+        "tags": [
+          "efile"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          },
+          "409": {
+            "description": "The return is not rejected, or the notice was already recorded."
+          }
+        },
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {
