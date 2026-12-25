@@ -15,6 +15,7 @@ import { users } from '@shared/schema';
 import { recordRequiredAudit } from '../compliance/audit';
 import { withInitialAdminDatabaseContext, withTenantDatabaseContext } from '../platform/db';
 import { VITA_PRODUCT_ID } from '../platform/productRouteBinding';
+import { seedPracticeHouseholds } from '../vita/demo/practiceHouseholds';
 import { hashPassword, regenerateSession } from './auth';
 
 export const DEMO_FLAG = 'VITA_DEMO_MODE';
@@ -53,32 +54,43 @@ export type DemoUser = { id: string; username: string; role: string; tenantId: s
 
 export type DemoDeps = {
   ensureUser: (persona: DemoPersona) => Promise<DemoUser>;
+  /** Adds the practice households. Safe to run on every sign-in. */
+  seedPracticeData: () => Promise<void>;
   recordSignIn: (user: DemoUser) => Promise<void>;
   startSession: (req: Request, user: DemoUser) => Promise<void>;
 };
 
+async function ensureDemoUser(persona: DemoPersona): Promise<DemoUser> {
+  return withInitialAdminDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
+    const found = await tenantDb
+      .select()
+      .from(users)
+      .where(and(eq(users.tenantId, DEMO_TENANT_ID), eq(users.username, persona.username)))
+      .limit(1);
+    if (found[0]) return found[0] as DemoUser;
+    const created = await tenantDb
+      .insert(users)
+      .values({
+        username: persona.username,
+        passwordHash: hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
+        role: persona.role,
+        tenantId: DEMO_TENANT_ID,
+        active: true,
+        mfaEnrolledAt: new Date(),
+      })
+      .returning();
+    return created[0] as DemoUser;
+  });
+}
+
 const productionDeps: DemoDeps = {
-  async ensureUser(persona) {
-    return withInitialAdminDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
-      const found = await tenantDb
-        .select()
-        .from(users)
-        .where(and(eq(users.tenantId, DEMO_TENANT_ID), eq(users.username, persona.username)))
-        .limit(1);
-      if (found[0]) return found[0] as DemoUser;
-      const created = await tenantDb
-        .insert(users)
-        .values({
-          username: persona.username,
-          passwordHash: hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
-          role: persona.role,
-          tenantId: DEMO_TENANT_ID,
-          active: true,
-          mfaEnrolledAt: new Date(),
-        })
-        .returning();
-      return created[0] as DemoUser;
-    });
+  ensureUser: ensureDemoUser,
+  async seedPracticeData() {
+    const taxpayer = await ensureDemoUser(DEMO_PERSONAS.find(p => p.key === 'taxpayer')!);
+    const preparer = await ensureDemoUser(DEMO_PERSONAS.find(p => p.key === 'preparer')!);
+    await withInitialAdminDatabaseContext(DEMO_TENANT_ID, tenantDb =>
+      seedPracticeHouseholds(tenantDb as never, DEMO_TENANT_ID, taxpayer.id, preparer.id),
+    );
   },
   async recordSignIn(user) {
     await withTenantDatabaseContext(DEMO_TENANT_ID, () =>
@@ -126,6 +138,7 @@ export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?
       if (!user.active) {
         return void res.status(403).json({ error: { code: 'DEMO_ACCOUNT_INACTIVE', message: 'This demo account is switched off.' } });
       }
+      await deps.seedPracticeData();
       await deps.recordSignIn(user);
       await deps.startSession(req, user);
       res.json({ user: { id: user.id, username: user.username, role: user.role, tenantId: user.tenantId }, demo: true });
