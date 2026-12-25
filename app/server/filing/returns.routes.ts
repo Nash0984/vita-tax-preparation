@@ -1,3 +1,4 @@
+import { isUsStateCode } from '@shared/usStates';
 import { toReturnDetail, toReturnSummary } from '../vita/tools/returnSummary';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -412,10 +413,21 @@ router.post(
       // Maryland by itself: Montgomery is a county in Maryland, Pennsylvania and Ohio.
       //   MD address: Maryland tax, using address.county or the legacy marylandCounty. No county is refused.
       //   Blank state: the legacy marylandCounty field alone selects Maryland. Otherwise federal only.
+      //   A state that is not a 2 letter code ("Maryland"): refused, so it is never read as "not MD".
       //   Any other state: federal only. The legacy marylandCounty field there is a conflict and is refused.
       const state = String(data.address?.state ?? '').trim().toUpperCase();
       const legacyCounty = String(data.marylandCounty ?? '').trim();
       const addressCounty = String(data.address?.county ?? '').trim();
+      if (state !== '' && !isUsStateCode(state)) {
+        res.status(422).json({
+          error: {
+            code: 'STATE_NOT_RECOGNIZED',
+            message: `The address state "${String(data.address?.state ?? '').trim().slice(0, 40)}" is not a 2 letter state code. Use the code, for example MD or PA, so the right state tax runs.`,
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       if (state !== '' && state !== 'MD' && legacyCounty !== '') {
         res.status(422).json({
           error: {

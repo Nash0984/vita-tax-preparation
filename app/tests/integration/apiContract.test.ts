@@ -1742,7 +1742,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     name: string;
     address: Record<string, unknown>;
     marylandCounty?: string;
-    outcome: 'federal_only' | 'maryland' | 'MARYLAND_COUNTY_REQUIRED' | 'STATE_COUNTY_CONFLICT';
+    outcome: 'federal_only' | 'maryland' | 'MARYLAND_COUNTY_REQUIRED' | 'STATE_COUNTY_CONFLICT' | 'STATE_NOT_RECOGNIZED';
   }> = [
     { name: 'PA with county Montgomery', address: { state: 'PA', county: 'montgomery' }, outcome: 'federal_only' },
     { name: 'OH with county Montgomery', address: { state: 'OH', county: 'montgomery' }, outcome: 'federal_only' },
@@ -1754,6 +1754,8 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     { name: 'a blank state with no county', address: {}, outcome: 'federal_only' },
     { name: 'a blank state with only address.county', address: { county: 'montgomery' }, outcome: 'federal_only' },
     { name: 'PA with marylandCounty set', address: { state: 'PA' }, marylandCounty: 'montgomery', outcome: 'STATE_COUNTY_CONFLICT' },
+    { name: 'the full name Maryland typed as the state', address: { state: 'Maryland', county: 'montgomery' }, outcome: 'STATE_NOT_RECOGNIZED' },
+    { name: 'a made-up code', address: { state: 'ZZ' }, outcome: 'STATE_NOT_RECOGNIZED' },
     { name: 'a lower case md', address: { state: 'md', county: 'montgomery' }, outcome: 'maryland' },
   ];
   stateRows.forEach((row, index) => {
