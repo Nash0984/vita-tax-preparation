@@ -17,6 +17,8 @@ export const ReferralRequestSchema = z
     children: z.coerce.number().int().min(0).max(50).optional(),
     adults: z
       .array(z.object({ age: z.coerce.number().int().min(0).max(130) }))
+      // Same ceiling as householdSize. A request array has a length limit.
+      .max(50)
       .optional(),
     hasElderlyMember: z.boolean().optional(),
     expiresAt: z.string().datetime().optional(),

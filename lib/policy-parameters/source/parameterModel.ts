@@ -21,7 +21,7 @@ export const policyValueSchema = z.union([
   z.number().finite(),
   z.string().min(1),
   z.array(z.number().finite()),
-  z.record(z.unknown()),
+  z.record(z.string(), z.unknown()),
 ]);
 
 export const federalIncomeTaxFilingRequirementValueSchema = z
@@ -101,7 +101,7 @@ export const versionedPolicyParameterDocumentSchema = z
   .object({
     schemaVersion: z.literal(1),
     ownerApprovedTier: z.literal(0),
-    jurisdictionAliases: z.record(z.record(z.array(z.string()))).default({}),
+    jurisdictionAliases: z.record(z.string(), z.record(z.string(), z.array(z.string()))).default({}),
     parameters: z.array(versionedPolicyParameterSchema).min(1),
     taxYearParameters: z
       .array(federalIncomeTaxFilingRequirementParameterSchema)
