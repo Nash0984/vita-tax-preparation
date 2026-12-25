@@ -11,6 +11,7 @@
     "test": "pnpm -r --if-present run test",
     "build": "pnpm --filter ./app run build",
     "check:test-discovery": "node scripts/check-test-discovery.mjs",
-    "test:scripts": "node --test scripts/check-test-discovery.test.mjs"
+    "test:scripts": "node --test scripts/check-test-discovery.test.mjs scripts/check-audit-exceptions.test.mjs",
+    "check:audit-exceptions": "node scripts/check-audit-exceptions.mjs"
   }
 }

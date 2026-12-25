@@ -116,6 +116,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Every accepted advisory needs a reason and an unexpired date. This step fails after the date.
+      - run: pnpm check:audit-exceptions
       # Fails on any high or critical advisory except those in pnpm-workspace.yaml (auditConfig).
       - run: pnpm audit --audit-level=high
 
