@@ -158,6 +158,15 @@ function PathWithIdRoutes({ path }: { path: string }) {
       />
     );
   }
+  const paReturnMatch = matchPath('/pa-return/:id', path);
+  if (paReturnMatch) {
+    return (
+      <SignedInPage
+        roles={STAFF_ROLES}
+        page={() => <PaEstimate returnId={paReturnMatch.params.id} />}
+      />
+    );
+  }
   const reviewMatch = matchPath('/review/:id', path);
   if (reviewMatch) {
     return (

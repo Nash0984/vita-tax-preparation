@@ -191,6 +191,8 @@ describe('Prepare return', () => {
     expect(container.textContent).toContain('Total federal tax: $2,500.00');
     expect(container.textContent).toContain('The Form 1040 has not been built yet');
     expect(container.textContent).toContain('A quality reviewer has not reviewed the return.');
+    // A Pennsylvania household links to its stored PA-40 record.
+    expect(container.querySelector('a[href="#/pa-return/ret-1"]')).not.toBeNull();
   });
 
   it('refuses a bad SSN, shows the field error and sends nothing', async () => {
@@ -238,6 +240,7 @@ describe('Prepare return', () => {
     expect(input('Interest').value).toBe('120');
     expect(container.textContent).toContain('This is a joint return and no spouse account is linked.');
     expect(container.textContent).toContain('Not ready: future_code');
+    expect(container.querySelector('a[href^="#/pa-return/"]')).toBeNull();
     await click(button('Save the return')!);
     expect(patch).toHaveBeenCalledWith('/api/returns/ret-2', expect.objectContaining({ form1040Data: expect.any(Object) }));
     await click(button('Attest and build the Form 1040')!);

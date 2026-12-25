@@ -65,6 +65,13 @@ const fixtures = vi.hoisted(() => {
       note: 'Practice catalog.',
     },
     '/api/admin/rules/drafts': { items: [] },
+    '/api/pa-returns?federalReturnId=ret-1': {
+      paReturns: [{
+        id: 'pa-1', federalReturnId: 'ret-1', taxYear: 2025, status: 'draft',
+        input: { taxYear: 2025, compensationIncome: 38000, paWithholding: 1100, paResidentCredit: 0, federalEarnedIncomeCredit: 0, taxForgiveness: { eligibilityIncomeDollars: 38000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 } },
+        result: { estimateOnly: true, taxYear: 2025, pennsylvania: { income: { totalPAIncome: 38000 }, paStateTax: 1167, paFlatTaxRate: 0.0307, paResidentCredit: 0, credits: { paTaxForgiveness: 0, workingPennsylvaniansTaxCredit: 0, totalCredits: 0, forgivenessPct: 0 }, taxAfterCredits: 1167, paWithholding: 1100, estimatedPayments: 0, totalPayments: 1100, refund: -67 }, citations: [], notice: 'A draft for practice.' },
+      }],
+    },
     '/api/intake/queue': {
       sessions: [
         {
@@ -162,6 +169,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
   { path: '/prepare', role: 'vita_preparer' },
+  { path: '/pa-return/ret-1', role: 'vita_preparer' },
   { path: '/prepare/in-1', role: 'vita_preparer' },
   { path: '/prepare/in-2', role: 'vita_preparer' },
   { path: '/review/ret-1', role: 'vita_quality_reviewer' },

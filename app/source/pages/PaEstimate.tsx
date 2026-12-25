@@ -1,7 +1,8 @@
-import { Fragment, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner } from '../components/ui-lite';
 import { api, ApiError, errorMessage } from '../lib/api';
+import { emptyPaForm, paBodyFromForm, paFormFromInput, PA_MONEY_FIELDS as MONEY_FIELDS, type PaForm } from '../lib/paForm';
 
 interface PaEstimateResponse {
   taxYear: number;
@@ -41,82 +42,54 @@ const PHILLY_STATUS = [
 ];
 const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
-const wholeDollars = (v: string) => (v.trim() === '' ? 0 : Number(v));
 
-const MONEY_FIELDS = [
-  ['compensationIncome', 'Compensation (wages)'],
-  ['interestIncome', 'Interest income'],
-  ['dividendIncome', 'Dividend income'],
-  ['netBusinessProfit', 'Net business profit'],
-  ['netGainFromProperty', 'Net gain from sale of property'],
-  ['rentalRoyaltyIncome', 'Rents, royalties, patents'],
-  ['estateTrustIncome', 'Estate and trust income'],
-  ['gamblingWinnings', 'Gambling and lottery winnings'],
-] as const;
-
-export default function PaEstimate() {
-  const [form, setForm] = useState({
-    taxYear: '2025',
-    compensationIncome: '',
-    interestIncome: '',
-    dividendIncome: '',
-    netBusinessProfit: '',
-    netGainFromProperty: '',
-    rentalRoyaltyIncome: '',
-    estateTrustIncome: '',
-    gamblingWinnings: '',
-    paWithholding: '',
-    estimatedPayments: '',
-    paResidentCredit: '0',
-    federalEarnedIncomeCredit: '0',
-    eligibilityIncomeDollars: '',
-    filingCategory: '',
-    dependentChildren: '0',
-    includePhiladelphia: false,
-    phillyStatus: 'resident',
-    wagesBeforeJuly1: '',
-    wagesOnOrAfterJuly1: '',
-    wageTaxWithheld: '',
-  });
+export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
+  const [form, setForm] = useState<PaForm>(emptyPaForm());
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<PaEstimateResponse | null>(null);
+  // Stored mode (a return is given): the saved record's id, or null when none exists yet.
+  const [storedId, setStoredId] = useState<string | null>(null);
+  const [storedLoaded, setStoredLoaded] = useState(!returnId);
 
-  const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
+  useEffect(() => {
+    if (!returnId) return;
+    let active = true;
+    api
+      .get<{ paReturns: Array<{ id: string; input: unknown; result: PaEstimateResponse }> }>(
+        `/api/pa-returns?federalReturnId=${encodeURIComponent(returnId)}`,
+      )
+      .then((data) => {
+        if (!active) return;
+        const record = data.paReturns?.[0];
+        if (record) {
+          setStoredId(record.id);
+          setForm(paFormFromInput(record.input));
+          setResult(record.result);
+        }
+        setStoredLoaded(true);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(errorMessage(err));
+        setStoredLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [returnId]);
+
+  const set = (key: keyof PaForm) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
+  async function run(action: () => Promise<PaEstimateResponse>) {
     setLoading(true);
     setError(null);
     setFieldErrors({});
     setResult(null);
-    const body = {
-      taxYear: Number(form.taxYear),
-      ...Object.fromEntries(MONEY_FIELDS.map(([key]) => [key, wholeDollars(form[key])])),
-      paWithholding: wholeDollars(form.paWithholding),
-      estimatedPayments: wholeDollars(form.estimatedPayments),
-      paResidentCredit: wholeDollars(form.paResidentCredit),
-      federalEarnedIncomeCredit: wholeDollars(form.federalEarnedIncomeCredit),
-      taxForgiveness: {
-        eligibilityIncomeDollars: wholeDollars(form.eligibilityIncomeDollars),
-        filingCategory: form.filingCategory,
-        dependentChildren: Number(form.dependentChildren),
-      },
-      ...(form.includePhiladelphia
-        ? {
-            philadelphia: {
-              resident: form.phillyStatus === 'resident',
-              wagesBeforeJuly1: wholeDollars(form.wagesBeforeJuly1),
-              wagesOnOrAfterJuly1: wholeDollars(form.wagesOnOrAfterJuly1),
-              wageTaxWithheld: wholeDollars(form.wageTaxWithheld),
-            },
-          }
-        : {}),
-    };
     try {
-      setResult(await api.post<PaEstimateResponse>('/api/vita/pa-estimate', body));
+      setResult(await action());
     } catch (err) {
       if (err instanceof ApiError && err.fields.length > 0) {
         setFieldErrors(Object.fromEntries(err.fields.map((f) => [f.field, f.message])));
@@ -127,6 +100,23 @@ export default function PaEstimate() {
     } finally {
       setLoading(false);
     }
+  }
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    void run(() => api.post<PaEstimateResponse>('/api/vita/pa-estimate', paBodyFromForm(form)));
+  }
+
+  /** Saves the input on the return. The server computes the result again from it and stores both. */
+  function onSave() {
+    void run(async () => {
+      const input = paBodyFromForm(form);
+      const saved = storedId
+        ? await api.put<{ paReturn: { id: string; result: PaEstimateResponse } }>(`/api/pa-returns/${storedId}`, { input })
+        : await api.post<{ paReturn: { id: string; result: PaEstimateResponse } }>('/api/pa-returns', { federalReturnId: returnId, input });
+      setStoredId(saved.paReturn.id);
+      return saved.paReturn.result;
+    });
   }
 
   const money1 = (key: keyof typeof form, label: string, hint?: string, allowLoss = false) => (
@@ -150,13 +140,24 @@ export default function PaEstimate() {
         <meta name="description" content="A whole-dollar Pennsylvania tax estimate for practice and screening." />
       </Helmet>
       <h1 className="page-title">Pennsylvania tax estimate</h1>
-      <Alert tone="info" title="An estimate, not a return">
-        <p>
-          This tool estimates Pennsylvania income tax and, if you tick the box, the Philadelphia wage tax. It saves
-          nothing and sends nothing to the state or the IRS. Use practice numbers only. Do not type a Social Security
-          number or a name.
-        </p>
-      </Alert>
+      {returnId ? (
+        <Alert tone="info" title={storedId ? 'Saved on this return' : 'No Pennsylvania record is saved on this return yet'}>
+          <p>
+            Saving keeps these figures as a draft on the return, and the server works out the result again from them.
+            Nothing is sent to the state or the IRS. Use practice numbers only. Do not type a Social Security number
+            or a name.
+          </p>
+        </Alert>
+      ) : (
+        <Alert tone="info" title="An estimate, not a return">
+          <p>
+            This tool estimates Pennsylvania income tax and, if you tick the box, the Philadelphia wage tax. It saves
+            nothing and sends nothing to the state or the IRS. Use practice numbers only. Do not type a Social Security
+            number or a name.
+          </p>
+        </Alert>
+      )}
+      {!storedLoaded ? <Spinner label="Loading the saved Pennsylvania record" /> : null}
 
       <form onSubmit={onSubmit} noValidate aria-label="Pennsylvania tax estimate inputs">
         <Card title="Tax year">
@@ -240,9 +241,16 @@ export default function PaEstimate() {
             <p>{error}</p>
           </Alert>
         ) : null}
-        <Button type="submit" disabled={loading || !form.filingCategory}>
-          {loading ? 'Estimating…' : 'Estimate Pennsylvania tax'}
-        </Button>
+        <div className="row">
+          <Button type="submit" variant={returnId ? 'secondary' : undefined} disabled={loading || !storedLoaded || !form.filingCategory}>
+            {loading ? 'Working…' : 'Estimate Pennsylvania tax'}
+          </Button>
+          {returnId ? (
+            <Button type="button" onClick={onSave} disabled={loading || !storedLoaded || !form.filingCategory}>
+              Save to the return
+            </Button>
+          ) : null}
+        </div>
       </form>
 
       {loading ? <Spinner label="Estimating" /> : null}
