@@ -13,6 +13,7 @@ import {
   validateVitaMigrationUrl,
 } from './databaseUrlContract';
 import pg from 'pg';
+import { ownerConnection } from './platform/renderDatabase';
 import { assertMigrationOwnerAccess } from '../support/migrationOwnerRole';
 
 const { Pool } = pg;
@@ -178,7 +179,8 @@ async function run(): Promise<void> {
       'JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL is required for db:migrate',
     );
   }
-  const connectionString = validateVitaMigrationUrl(migrationUrl);
+  const owner = ownerConnection(migrationUrl);
+  const connectionString = validateVitaMigrationUrl(owner.connectionString);
   const expectedLogin = decodeURIComponent(new URL(connectionString).username);
 
   const migrations = discoverVitaMigrations();
@@ -195,6 +197,7 @@ async function run(): Promise<void> {
 
   const pool = new Pool({
     connectionString,
+    ssl: owner.ssl,
     max: 1,
     connectionTimeoutMillis: 30_000,
     application_name: 'jawn-vita-migrations',

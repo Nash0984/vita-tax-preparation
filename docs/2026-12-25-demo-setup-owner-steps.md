@@ -1,22 +1,21 @@
 # Demo setup: owner steps
 
-Practice data only. Cost: $0. Time: about 30 minutes, most of it waiting for the first build.
+Practice data only. Cost: $0. Time: about 10 minutes, most of it waiting for the first build.
 
-You do 5 steps in two web sites (Neon for data, Render for the site). No terminal. Nothing here was deployed or spent by the repository work.
-
-## Before you start
-
-You need a GitHub login that can see `Nash0984/vita-tax-preparation`. The Neon project (region us-east-1, Postgres 17, database `jawn_vita_efile_diy`) already exists.
+You do 4 steps, all in Render. Nothing is pasted: the site and its free database come from `render.yaml`, and Render passes the database address to the site by itself. No terminal.
 
 ## Steps
 
-1. In Neon, open the project, then "Connect". Pick the database `jawn_vita_efile_diy` and the role `neondb_owner`. Turn "Connection pooling" off, so the host has no `-pooler` in it. Copy the connection string. It starts with `postgresql://neondb_owner:` and ends with `/jawn_vita_efile_diy?sslmode=require`. Change `sslmode=require` to `sslmode=verify-full`.
-2. Sign up at https://render.com with the Free plan. Choose GitHub sign-in and allow access to only the `vita-tax-preparation` repository.
-3. Choose "New", then "Blueprint", then pick the repository and the `main` branch. Render reads `render.yaml` and lists one service, `vita-demo`, Free plan, Virginia. Render asks for one value, `JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL`. Paste the string from step 1. Choose "Apply". Render makes every other secret itself.
-4. Wait for the first build. It installs, builds, sets up the site's database login, applies the database changes, then starts. The log ends with `VITA e-file server listening`, and the service shows "Live" with its address, usually `https://vita-demo.onrender.com`.
-5. Open the address. Expect the sign-in page with a practice card. Choose a role and sign in. A first visit after 15 idle minutes takes about a minute.
+1. Sign up at https://render.com with the Free plan. Choose GitHub sign-in and allow access to only the `vita-tax-preparation` repository.
+2. Choose "New", then "Blueprint", then pick the repository and the `main` branch. Render lists two things: the web service `vita-demo` (Free, Virginia) and the database `vita-demo-db` (Free, Postgres 17, private network only). Choose "Apply". If the Blueprint already exists, open it and choose "Sync" instead.
+3. Wait for the first build. It installs, builds, sets up the site's database login, applies the database changes, then starts. The log ends with `VITA e-file server listening`, and the service shows "Live" with its address.
+4. Open the address. Expect the sign-in page with a practice card. Choose a role and sign in. A first visit after 15 idle minutes takes about a minute.
 
-If step 4 fails, the log names the cause. Fix the value in the service's "Environment" tab, then choose "Manual Deploy", then "Deploy latest commit".
+If step 3 fails, the log names the cause. Choose "Manual Deploy", then "Deploy latest commit" once the cause is fixed.
+
+## The free database expires
+
+A free Render Postgres database expires 30 days after it is created. The practice data in it is lost at that point, and the site stops working. To start over, delete the expired database in Render, choose "Sync" on the Blueprint (it creates a new free database), then "Manual Deploy" on `vita-demo`. The deploy steps rebuild the database; the practice households come back at the first sign-in. Re-check https://render.com/docs/free for the current expiry rule.
 
 ## What the demo does and does not do
 
@@ -33,50 +32,47 @@ A change merged to `main` goes live by itself only after all 6 CI checks pass (`
 
 Order of a deploy on the free plan:
 1. Install and build.
-2. `db:provision`: create or update the site's database login (`jawn_vita_efile_diy_runtime`) with the password Render generated, no superuser, no BYPASSRLS. Create the schema-owner role if missing. Safe to repeat. A changed generated password is applied on the next deploy.
+2. `db:provision`: create the product database if the address names another one, then create or update the site's database login (`jawn_vita_efile_diy_runtime`) with the password Render generated (no superuser, no BYPASSRLS), and create the schema-owner role if missing. Safe to repeat. It stops with a plain message when the database user cannot create roles (CREATEROLE) or, for a renamed database, cannot create databases (CREATEDB).
 3. `db:migrate`: apply new database changes.
 4. Start the new version. Render keeps the old version serving until the new one answers `/api/health`.
 
-If any of those fails, the last working version stays up (same page). The free plan has no pre-deploy command (https://render.com/docs/blueprint-spec, read 2026-12-25), so steps 2 and 3 run at the end of the build command. A failed build never reaches them. Rollback to the 2 most recent earlier deploys is possible on the free plan (https://render.com/docs/free).
+If any of those fails, the last working version stays up (https://render.com/docs/deploys). The free plan has no pre-deploy command (https://render.com/docs/blueprint-spec, read 2026-12-25), so steps 2 and 3 run at the end of the build command. A failed build never reaches them.
 
 Step 3 can succeed and step 4 can fail. The old version then keeps running against the new database. So each database change must work with the previous app version:
 - Allowed: new tables, new columns that are optional or have a default, new indexes, dropping a NOT NULL rule.
 - Not allowed in the same release: dropping or renaming tables or columns, changing a column's type, adding NOT NULL without a default, adding constraints or unique indexes, truncating.
 - To remove something, stop using it in one release, drop it in the next.
 
-A test enforces this for every migration after number 0013. It reads each new migration and fails on the statements above, unless the file carries a line `-- compat-ok: <reason of 10+ characters>`. Test: `app/tests/deploy/migrationCompat.test.ts`.
+A test enforces this for every migration after number 0013 (`app/tests/deploy/migrationCompat.test.ts`): it fails on the statements above unless the file carries `-- compat-ok: <reason of 10+ characters>`.
 
-## Where the Neon owner connection string is visible
+## Where the database owner address is visible
 
-The deploy steps run inside the build command, and the build sees the same settings as the running site. So the owner connection string is a setting on the `vita-demo` service. It is the `neondb_owner` login, which can change or drop anything in the Neon project. What this repository does about it:
+The deploy steps run inside the build command, and the build sees the same settings as the running site. So the database owner address is a setting on `vita-demo`, filled in by Render from the database. It is the owner login of that one database. What this repository does about it:
 - The start command reads the database host from it, then removes it from the web process environment (`env -u ...`). The site's code cannot read it.
 - The site signs in with a different login that cannot change the schema and sees only its own tenant's rows.
-- Anyone with access to the Render service settings can read it. Keep the Render workspace to one owner. Rotate the `neondb_owner` password in Neon when the demo ends.
+- The database accepts connections from inside Render only (`ipAllowList: []`).
 
-The alternative, a narrower owner login, needs a role created by hand in Neon's SQL editor first. It was weighed and not chosen, to keep the owner's part to one pasted value.
+## Encryption inside Render
+
+Render's private-network connections use self-signed certificates, so `verify-full` cannot work there (https://render.com/docs/postgresql-creating-connecting, read 2026-12-25). The site and the deploy steps use encrypted connections without a certificate check for a Render private-network host only (a bare name like `dpg-abc123-a`). Every other remote host keeps `verify-full`, and `require` is refused for any host that is not a Render private-network host. Tests: `app/tests/platform/renderDatabase.test.ts`.
 
 ## Tests
 
-`app/tests/integration/provisionRuntimeRole.postgres.test.ts` runs `db:provision` and `db:migrate` on a throwaway PostgreSQL with a limited owner (as Neon's is, no superuser), twice, resets the password, and runs the site's startup role checks. It also found that PostgreSQL 16 refuses `ALTER ROLE ... NOBYPASSRLS` from a role without BYPASSRLS, so repeat runs change only ordinary attributes and then check the rest. It was not run on Neon itself. `app/tests/deploy/renderBlueprint.test.ts` pins `render.yaml`.
-
-This replaces the role SQL in `docs/2026-12-25-demo-hosting.md`, which made the migration role a login.
+- `app/tests/integration/renderDatabase.postgres.test.ts` runs `db:provision` and `db:migrate` on a throwaway PostgreSQL as a Render-style user (creates roles and databases) against a suffixed database name. It checks the product database is created, nothing lands in the suffixed one, the runtime login passes the site's startup checks, and the two clear failure messages.
+- `app/tests/integration/provisionRuntimeRole.postgres.test.ts` covers the same steps on the product database name, with a password reset.
+- `app/tests/deploy/renderBlueprint.test.ts` pins `render.yaml`, including the database entry.
 
 ## Not verified
 
-- No account or deploy was made. Everything above comes from Render and Neon docs and from tests on a local PostgreSQL.
-- Render's docs read do not say in as many words that service settings are visible to the build command. The setup relies on it. If step 8 reports that the migration URL is missing, the free plan cannot run database changes in the build, and the fallback is a manual step.
-- Free-plan memory is 512 MB. Peak use of this app was not measured.
-- Neon's free plan suspends the database after 5 minutes idle. The first sign-in after that waits for it to wake.
-- Page addresses and plan limits change. Re-read https://render.com/docs/free and https://neon.com/pricing on the day.
-
-## Rehearsal
-
-A clean checkout of `main` was built with the `render.yaml` build command and started with its start command, using only the settings in `render.yaml`, against a throwaway PostgreSQL with a limited owner. Build, provision, migrate and start all passed, `/api/health` and `/api/health/ready` answered ok, and one single household went through the whole ceremony and produced its PDF. Peak memory of the web process was 207 MB, against the 512 MB free limit. Details and deviations: `docs/2026-12-25-demo-rehearsal.md`.
+- No Render deploy was made from this change. Everything above comes from Render docs and tests on a local PostgreSQL.
+- Render's docs read do not state which attributes the default database user has. The deploy step checks for CREATEROLE (and CREATEDB when the name differs) and stops with a message if they are missing. If Render's default user lacks CREATEROLE, the free Render database cannot be used with this design.
+- Render's docs say Render may add a suffix to `databaseName`. The step handles both.
+- Whether Render exposes service settings to the build command is not stated in the docs read. The setup relies on it.
+- Free-plan memory is 512 MB. Peak use measured in `docs/2026-12-25-demo-rehearsal.md`: 207 MB.
 
 ## Sources, read 2026-12-25
 
-- https://render.com/docs/blueprint-spec: `autoDeployTrigger` values `commit`, `checksPass`, `off`. `preDeployCommand` on paid services only. `healthCheckPath`.
-- https://render.com/docs/deploys: checksPass rules, failed command keeps the last deploy, build then pre-deploy then start.
-- https://render.com/docs/free: sleep after 15 minutes idle, 750 free hours a month, 2 deploy rollback.
-- https://render.com/docs/configure-environment-variables: `generateValue` and `sync: false`.
-- https://neon.com/docs/manage/roles and https://neon.com/docs/connect/connection-pooling: SQL-made roles, direct host.
+- https://render.com/docs/blueprint-spec: `databases` fields (`databaseName` may get a suffix, `user`, `ipAllowList`, `postgresMajorVersion`), `fromDatabase` `connectionString`, `autoDeployTrigger`, no `preDeployCommand` on free.
+- https://render.com/docs/postgresql-creating-connecting: internal URL, self-signed certificates, no `verify-ca` or `verify-full`, `sslmode=require`.
+- https://render.com/docs/deploys: checksPass rules, a failed command keeps the last deploy, build then pre-deploy then start.
+- https://render.com/docs/free: sleep after 15 minutes idle.
