@@ -2051,6 +2051,81 @@ describe('return changes after the taxpayer signs', () => {
 
     it('an anonymous caller is refused', async () => {
       expect((await request(app).get('/api/pa-returns/anything')).status).toBe(401);
+
+  describe('quality review failure returns the return to the preparer, Pub 5838 sections 5-2 and 5-4', () => {
+    const failChecklist = () =>
+      checklistWith({ credits: { itemId: 'credits', answer: 'fail', reason: 'EITC child does not qualify' } });
+    const review = async (returnId: string, checklist: unknown) => {
+      const reviewer = request.agent(app);
+      await login(reviewer, 'reviewer');
+      return reviewer.post('/api/quality-review').send({ returnId, checklist });
+    };
+    const row = (id: string) => fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
+
+    it('a failed review marks the return returned to the preparer and voids the XML and attestation', async () => {
+      const id = 'ret-loop-fail';
+      await signedReturn(id);
+      expect((await review(id, passingChecklist())).status).toBe(200);
+      const failed = await review(id, failChecklist());
+      expect(failed.status).toBe(422);
+      expect(row(id).quality_review.returnedToPreparer).toMatchObject({
+        byReviewerId: 'u-reviewer',
+        failedItems: ['credits'],
+      });
+      expect(row(id).quality_review.returnedToPreparer.resolvedAt ?? null).toBeNull();
+      expect(row(id).form1040_xml ?? null).toBeNull();
+      expect(row(id).efile_status).toBe('draft');
+      const readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.ready).toBe(false);
+      expect(readiness.missing).toEqual(expect.arrayContaining(['returned_to_preparer', 'preparer_attestation']));
+    });
+
+    it('the reviewer cannot review again until the preparer has corrected and attested again', async () => {
+      const id = 'ret-loop-no-reattest';
+      await signedReturn(id);
+      expect((await review(id, failChecklist())).status).toBe(422);
+      const again = await review(id, passingChecklist());
+      expect(again.status).toBe(422);
+      expect(again.body.error.code).toBe('NO_PREPARER');
+    });
+
+    it('after the preparer attests and the taxpayer signs again, a passing review clears the return', async () => {
+      const id = 'ret-loop-resolved';
+      const { attest, sign } = await signedReturn(id);
+      expect((await review(id, failChecklist())).status).toBe(422);
+      expect((await attest()).status).toBe(201);
+      expect((await sign()).status).toBe(201);
+      let readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.missing).toContain('returned_to_preparer');
+      expect((await review(id, passingChecklist())).status).toBe(200);
+      expect(row(id).quality_review.returnedToPreparer.resolvedAt).toEqual(expect.any(String));
+      readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.missing).not.toContain('returned_to_preparer');
+      expect(readiness.missing).not.toContain('quality_review_checklist');
+    });
+
+    it('removing the return marker does not unblock the queue, the failed checklist still does', async () => {
+      const id = 'ret-loop-marker-removed';
+      await signedReturn(id);
+      expect((await review(id, passingChecklist())).status).toBe(200);
+      expect((await review(id, failChecklist())).status).toBe(422);
+      const { returnedToPreparer: _removed, ...rest } = row(id).quality_review;
+      row(id).quality_review = rest;
+      const readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.ready).toBe(false);
+      expect(readiness.missing).toContain('quality_review_checklist');
+    });
+
+    it('a failed review is audited with the failed item ids only', async () => {
+      const id = 'ret-loop-audit';
+      await signedReturn(id);
+      expect((await review(id, failChecklist())).status).toBe(422);
+      const entry = fakeDb
+        .rows(auditLogs)
+        .find((r) => r.action === 'VITA_QUALITY_REVIEW_FAILED' && r.resource_id === id);
+      expect(entry).toBeDefined();
+      expect(JSON.stringify(entry)).toContain('credits');
+      expect(JSON.stringify(entry)).not.toContain('EITC child does not qualify');
     });
   });
 

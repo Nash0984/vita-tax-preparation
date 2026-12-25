@@ -518,13 +518,25 @@ export async function recordQualityReview(
       throw e;
     }
     const reviewedReturnHash = hashDocument(signedReturnContent(reviewedReturn));
+    const recordedAt = new Date().toISOString();
     const recordedChecklist = {
       outcome: checklist.status,
       reviewerUserId,
       reviewedReturnHash,
-      recordedAt: new Date().toISOString(),
+      recordedAt,
       answers: checklistAnswers,
     };
+    const priorReview = (reviewedReturn.qualityReview as Record<string, unknown> | null) ?? {};
+    const priorReturn = priorReview.returnedToPreparer as Record<string, unknown> | undefined;
+    // Pub 5838 sections 5-2 and 5-4: errors go back to the preparer, who
+    // corrects them, and the quality review is done again. A failed review
+    // opens the return-to-preparer record. A passing review closes it.
+    const returnedToPreparer =
+      checklist.status === 'failed'
+        ? { at: recordedAt, byReviewerId: reviewerUserId, failedItems: checklist.failed }
+        : priorReturn && !priorReturn.resolvedAt
+          ? { ...priorReturn, resolvedAt: recordedAt }
+          : priorReturn;
     // The answers sit beside the other review facts on the return. They are
     // bound to the reviewer and to the exact return content by the hash, so a
     // later edit leaves them stale and the queue refuses the return.
@@ -532,8 +544,9 @@ export async function recordQualityReview(
       .update(federalTaxReturns)
       .set({
         qualityReview: {
-          ...((reviewedReturn.qualityReview as Record<string, unknown> | null) ?? {}),
+          ...priorReview,
           checklist: recordedChecklist,
+          ...(returnedToPreparer ? { returnedToPreparer } : {}),
         },
         updatedAt: new Date(),
       })
@@ -554,6 +567,10 @@ export async function recordQualityReview(
         outcome: 'denied',
         details: { failedItems: checklist.failed },
       });
+      // The earlier approvals no longer describe the return the reviewer
+      // rejected: clear the XML and the preparer attestation so the preparer
+      // corrects it, attests again and the taxpayer signs again.
+      await voidFilingApprovals(returnId, tenant);
       const e = new Error(`Quality review failed on: ${checklist.failed.join(', ')}`);
       (e as Error & { code?: string; failedItems?: string[] }).code = 'CHECKLIST_FAILED';
       (e as Error & { failedItems?: string[] }).failedItems = checklist.failed;
@@ -735,6 +752,12 @@ export async function assertReadyForQueue(
       missing.push('quality_review_checklist');
     }
   }
+
+  // A return sent back by a failed quality review stays out of the queue until
+  // a later passing review closes the record.
+  const sentBack = (ret?.qualityReview as { returnedToPreparer?: { resolvedAt?: string } } | null)
+    ?.returnedToPreparer;
+  if (sentBack && !sentBack.resolvedAt) missing.push('returned_to_preparer');
 
   const ready = missing.length === 0;
   if (!ready) {
