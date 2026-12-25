@@ -61,6 +61,19 @@ describe('EFileDashboard page', () => {
     expect(container.textContent).toContain('R0000-902: Duplicate');
   });
 
+  it('shows the stored refund, which is in cents, as dollars', async () => {
+    await setup([ret('a', 'reviewed', { refundAmount: 492951 })]);
+    expect(container.textContent).toContain('$4,929.51');
+    expect(container.textContent).not.toContain('$492,951');
+  });
+
+  it('says the IRS system was never checked, not a 1970 date, when no check has run', async () => {
+    await setup([], mef({ lastCheckedAt: new Date(0).toISOString() }));
+    expect(container.textContent).toContain('not been checked');
+    expect(container.textContent).not.toContain('1970');
+    expect(container.textContent).not.toContain('no problem found');
+  });
+
   it('states that IRS transmission is off', async () => {
     await setup([]);
     expect(container.textContent).toContain('IRS transmission is off');

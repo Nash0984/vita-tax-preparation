@@ -5,7 +5,7 @@ import MefStatusBanner, { type MefStatusView } from '../components/MefStatusBann
 import { Link } from '../lib/router';
 import { api, errorMessage } from '../lib/api';
 import { statusMeta } from '../lib/returnStatus';
-import { formatCurrency, formatDate } from '../lib/format';
+import { formatCents, formatDate } from '../lib/format';
 import { toArray, type TaxReturn } from '../lib/types';
 
 const STEPS = [
@@ -117,7 +117,7 @@ export default function EFileDashboard() {
                           <td>
                             <Badge tone={meta.tone}>{meta.label}</Badge>
                           </td>
-                          <td>{formatCurrency(r.refundAmount)}</td>
+                          <td>{formatCents(r.refundAmount)}</td>
                           <td>
                             {r.status === 'rejected'
                               ? `${r.rejectCode ? `${r.rejectCode}: ` : ''}${r.rejectReason ?? 'Rejected'}`

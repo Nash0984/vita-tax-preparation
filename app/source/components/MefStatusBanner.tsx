@@ -32,7 +32,9 @@ export default function MefStatusBanner({ status }: { status: MefStatusView }) {
           </p>
         </Alert>
       )}
-      {status.status === 'online' ? (
+      {status.status === 'online' && new Date(status.lastCheckedAt).getTime() <= 0 ? (
+        <p className="muted">The IRS e-file system has not been checked yet.</p>
+      ) : status.status === 'online' ? (
         <p className="muted">IRS e-file system: no problem found at the last check ({when(status.lastCheckedAt)}).</p>
       ) : (
         <Alert tone="warning" title={status.status === 'offline' ? 'IRS e-file system looks unavailable' : 'IRS e-file system is slow or failing'}>

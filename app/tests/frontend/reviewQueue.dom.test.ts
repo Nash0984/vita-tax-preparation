@@ -160,6 +160,22 @@ describe('ReviewQueue page', () => {
     expect(text()).toContain('you cannot review or transmit a return you prepared');
   });
 
+  it('explains that nothing was sent when IRS transmission is off, without calling it a failure', async () => {
+    serve(returns);
+    post.mockRejectedValue(new ApiError('IRS transmission is off in this build. The return is signed and ready. Nothing was sent.', 'IRS_TRANSMISSION_OFF', 422));
+    await render();
+    await act(async () => button('Queue for e-file').click());
+    expect(text()).toContain('Nothing was sent');
+    expect(text()).toContain('The return is signed and ready');
+    expect(text()).not.toContain('That action did not work');
+  });
+
+  it('shows the stored refund, in cents, as dollars', async () => {
+    serve([{ id: 'r9', status: 'reviewed', taxYear: 2025, refundAmount: 492951 }]);
+    await render();
+    expect(text()).toContain('$4,929.51');
+  });
+
   it('shows another failure message as it came', async () => {
     serve(returns);
     post.mockRejectedValue(new Error('Return changed. Reload and try again.'));
