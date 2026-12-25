@@ -52,7 +52,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@types/supertest": "^6.0.3",
+    "@types/supertest": "^7.2.1",
     "@types/xml2js": "^0.4.14",
     "@vitejs/plugin-react": "catalog:",
     "esbuild": "^0.28.2",
