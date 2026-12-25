@@ -153,6 +153,62 @@ describe('Form 8879 ceremony on restricted PostgreSQL', () => {
     expect(sql(`SELECT status || ':' || preparer_attestation FROM jawn_vita_efile_diy.form8879_ceremonies WHERE federal_return_id='ret-a1'`)).toBe('complete:true');
   });
 
+  describe('joint return', () => {
+    const jointReturn = (id: string, tenant = 'tenant-a') =>
+      practiceReturn(id, tenant, { filingStatus: 'married_joint', spouseUserId: 'spouse-1' });
+    const sign = (signatures: ReturnType<typeof ceremony>['signatures'], requestId: string, signerId: string, typedName: string, consentText: string) =>
+      signatures.recordTaxpayerSignature({ requestId, signerId, typedName, consentText, consentAccepted: true });
+
+    it('needs both signatures before the ERO and before the gate opens, and stores the spouse columns', async () => {
+      returns.set('ret-j1', jointReturn('ret-j1'));
+      await withTenantDatabaseContext('tenant-a', async () => {
+        const { service, signatures } = ceremony('tenant-a');
+        const t = await service.createTaxpayerSignatureRequest('ret-j1', 'e', 'n', 'taxpayer-1', 'tenant-a');
+        expect((await sign(signatures, t.signatureRequestId, 'taxpayer-1', 'Practice Taxpayer', t.consentText)).signed).toBe(true);
+        const early = await service.recordEroAttestation({ returnId: 'ret-j1', eroPin: 54321, preparerUserId: 'ero-1', preparerName: 'Practice ERO' });
+        expect(early.success).toBe(false);
+        expect(early.error).toMatch(/spouse/i);
+        // The taxpayer cannot sign the spouse's request, and the spouse cannot open it for someone else.
+        await expect(service.createSpouseSignatureRequest('ret-j1', 'e', 'n', 'taxpayer-1', 'tenant-a')).rejects.toThrow(/spouse/i);
+        const s = await service.createSpouseSignatureRequest('ret-j1', 'e', 'n', 'spouse-1', 'tenant-a');
+        expect((await sign(signatures, s.signatureRequestId, 'taxpayer-1', 'Practice Taxpayer', s.consentText)).signed).toBe(false);
+        expect((await sign(signatures, s.signatureRequestId, 'spouse-1', 'Practice Spouse', s.consentText)).signed).toBe(true);
+        expect(await service.isForm8879Complete('ret-j1')).toBe(false);
+        const done = await service.recordEroAttestation({ returnId: 'ret-j1', eroPin: 54321, preparerUserId: 'ero-1', preparerName: 'Practice ERO' });
+        expect(done.success, done.error).toBe(true);
+        expect(await service.isForm8879Complete('ret-j1')).toBe(true);
+        expect((await service.getEroAttestationForXml('ret-j1'))?.spouseTypedName).toBe('Practice Spouse');
+      });
+      expect(sql(`SELECT spouse_typed_name || ':' || (spouse_signed_at IS NOT NULL)::text || ':' || (spouse_signature_request_id IS NOT NULL)::text FROM jawn_vita_efile_diy.form8879_ceremonies WHERE federal_return_id='ret-j1'`)).toBe('Practice Spouse:true:true');
+    });
+
+    it('fails the gate when the spouse signature row is edited after signing', async () => {
+      returns.set('ret-j2', jointReturn('ret-j2'));
+      await withTenantDatabaseContext('tenant-a', async () => {
+        const { service, signatures } = ceremony('tenant-a');
+        const t = await service.createTaxpayerSignatureRequest('ret-j2', 'e', 'n', 'taxpayer-1', 'tenant-a');
+        await sign(signatures, t.signatureRequestId, 'taxpayer-1', 'Practice Taxpayer', t.consentText);
+        const s = await service.createSpouseSignatureRequest('ret-j2', 'e', 'n', 'spouse-1', 'tenant-a');
+        await sign(signatures, s.signatureRequestId, 'spouse-1', 'Practice Spouse', s.consentText);
+        await service.recordEroAttestation({ returnId: 'ret-j2', eroPin: 54321, preparerUserId: 'ero-1', preparerName: 'Practice ERO' });
+        expect(await service.isForm8879Complete('ret-j2')).toBe(true);
+      });
+      sql(`UPDATE jawn_vita_efile_diy.form8879_signature_requests SET typed_name='Someone Else' WHERE id = (SELECT spouse_signature_request_id FROM jawn_vita_efile_diy.form8879_ceremonies WHERE federal_return_id='ret-j2')`);
+      await withTenantDatabaseContext('tenant-a', async () => {
+        expect(await ceremony('tenant-a').service.isForm8879Complete('ret-j2')).toBe(false);
+      });
+    });
+
+    it('purges the spouse signature request together with the ceremony', async () => {
+      sql(`UPDATE jawn_vita_efile_diy.form8879_ceremonies SET retain_until = '2026-06-01' WHERE federal_return_id='ret-j2'`);
+      sql(`UPDATE jawn_vita_efile_diy.form8879_signature_requests SET retain_until = '2026-06-01' WHERE federal_return_id='ret-j2'`);
+      const result = await withTenantDatabaseContext('tenant-a', () => purgeExpiredCeremonies(new Date('2026-07-01T00:00:00Z')));
+      expect(result.ceremonies).toBe(1);
+      expect(result.signatureRequests).toBe(2);
+      expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.form8879_signature_requests WHERE federal_return_id='ret-j2'`)).toBe('0');
+    });
+  });
+
   it('sets retain_until to the end of the next year', () => {
     expect(sql(`SELECT retain_until::date FROM jawn_vita_efile_diy.form8879_ceremonies WHERE federal_return_id='ret-a1'`)).toBe('2027-12-31');
   });
@@ -208,6 +264,9 @@ describe('Form 8879 ceremony on restricted PostgreSQL', () => {
           taxpayerSignatureRequestId: null,
           taxpayerSignedAt: null,
           taxpayerTypedName: null,
+          spouseSignatureRequestId: null,
+          spouseSignedAt: null,
+          spouseTypedName: null,
           eroPinEncrypted: null,
           preparerAttestation: false,
           preparerUserId: null,

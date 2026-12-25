@@ -331,6 +331,8 @@ describe('getForm8879Status', () => {
       status: 'not_started',
       taxpayerSigned: false,
       eroAttested: false,
+      spouseRequired: false,
+      spouseSigned: false,
     });
   });
 

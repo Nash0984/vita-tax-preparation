@@ -58,6 +58,10 @@ const fixtures = vi.hoisted(() => {
       note: 'Practice catalog.',
     },
     '/api/admin/rules/drafts': { items: [] },
+    '/api/form8879/ret-1': {
+      viewer: 'taxpayer',
+      form8879: { status: 'pending_taxpayer', taxpayerSigned: false, spouseRequired: true, spouseSigned: false, eroAttested: false },
+    },
   };
   return byUrl;
 });
@@ -116,6 +120,8 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/eitc-reference', role: 'taxpayer' },
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
+  { path: '/form8879/ret-1', role: 'taxpayer' },
+  { path: '/form8879/ret-1', role: 'vita_site_coordinator' },
 ];
 
 let container: HTMLDivElement;
