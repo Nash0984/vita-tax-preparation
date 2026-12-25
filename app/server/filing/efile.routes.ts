@@ -1,3 +1,4 @@
+import { efileResultBody } from './efileResponse';
 import { toReturnDetail } from '../vita/tools/returnSummary';
 import { Router } from 'express';
 import { z } from 'zod';
@@ -79,7 +80,7 @@ router.post(
         req.params.returnId as string,
         authContextFromRequest(req).tenantId,
       );
-      res.status(result.success ? 202 : 422).json(result);
+      res.status(result.success ? 202 : 422).json(efileResultBody(result, req.requestId));
     } catch (err) {
       next(err);
     }
@@ -179,7 +180,7 @@ router.post(
         return;
       }
       const result = await eFileQueueService.queueForTransmission(ret.id, ret.tenantId);
-      res.status(result.success ? 202 : 422).json(result);
+      res.status(result.success ? 202 : 422).json(efileResultBody(result, req.requestId));
     } catch (err) {
       next(err);
     }

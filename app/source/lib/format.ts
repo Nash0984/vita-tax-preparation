@@ -21,6 +21,16 @@ export function formatCurrency(
   return num.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 }
 
+/** Whole cents (how returns store money) shown as dollars. */
+export function formatCents(
+  value: number | string | null | undefined,
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const num = typeof value === 'string' ? Number(value) : value;
+  if (Number.isNaN(num)) return '—';
+  return formatCurrency(num / 100);
+}
+
 /** Format an ISO date/time for display; falls back gracefully. */
 export function formatDate(
   value: string | number | Date | null | undefined,

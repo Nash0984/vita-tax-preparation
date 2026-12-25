@@ -10,15 +10,17 @@ import type { FederalTaxReturn } from '@shared/schema';
 /**
  * The screens speak in plain steps (prepared, reviewed, transmitted...). The
  * database stores e-file lifecycle values. "ready" means the Form 1040 XML was
- * generated, so the return is ready for review and queueing; the queue itself
- * rechecks consent, signature, attestation and review before it sends.
+ * generated. It reads "reviewed" only once a quality review passed; before that
+ * it is still "prepared". The queue rechecks consent, signature, attestation and
+ * review before it sends.
  */
-export function uiStatusFor(efileStatus: string): string {
+export function uiStatusFor(efileStatus: string, reviewPassed = false): string {
   switch (efileStatus) {
     case 'draft':
       return 'prepared';
     case 'ready':
-      return 'reviewed';
+      // Built, but "reviewed" is true only after a quality reviewer passed it.
+      return reviewPassed ? 'reviewed' : 'prepared';
     default:
       return efileStatus; // queued, transmitted, accepted, rejected
   }
@@ -56,7 +58,10 @@ export function toReturnSummary(row: FederalTaxReturn, viewerUserId?: string): R
     intakeSessionId: row.intakeSessionId ?? null,
     taxYear: row.taxYear,
     filingStatus: row.filingStatus ?? null,
-    status: uiStatusFor(row.efileStatus),
+    status: uiStatusFor(
+      row.efileStatus,
+      (row.qualityReview as { outcome?: unknown } | null | undefined)?.outcome === 'passed',
+    ),
     efileStatus: row.efileStatus,
     signerRole:
       viewerUserId && row.taxpayerUserId === viewerUserId

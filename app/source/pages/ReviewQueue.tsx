@@ -19,7 +19,7 @@ import {
   type CorrectResponse,
 } from '../lib/types';
 import { statusMeta } from '../lib/returnStatus';
-import { formatCurrency, formatDate } from '../lib/format';
+import { formatCents, formatDate } from '../lib/format';
 import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import { QUEUE_FILTERS, countByFilter, matchesFilter } from '../lib/queueFilters';
 import MefStatusBanner, { type MefStatusView } from '../components/MefStatusBanner';
@@ -114,6 +114,7 @@ export default function ReviewQueue() {
   // Errors stay on the page until the next action; a toast would vanish
   // after 6 seconds (WCAG 2.2.1).
   const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNote, setActionNote] = useState<string | null>(null);
 
   const allowed = hasRole(user, [
     'vita_preparer',
@@ -160,11 +161,16 @@ export default function ReviewQueue() {
   ) {
     setBusyId(String(ret.id));
     setActionError(null);
+    setActionNote(null);
     try {
       await action();
       toast.success(successMsg);
       await load();
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'IRS_TRANSMISSION_OFF') {
+        setActionNote(err.message);
+        return;
+      }
       setActionError(
         isSodError(err)
           ? 'Separation of duties: you cannot review or transmit a return you prepared. Ask another volunteer.'
@@ -288,6 +294,11 @@ export default function ReviewQueue() {
       ) : null}
 
       <ActionError message={actionError} />
+      {actionNote ? (
+        <Alert tone="info" title="Nothing was sent">
+          {actionNote}
+        </Alert>
+      ) : null}
 
       {loading ? <Spinner label="Loading the queue" /> : null}
 
@@ -359,7 +370,7 @@ export default function ReviewQueue() {
                   <div>
                     <dt className="muted">Refund</dt>
                     <dd style={{ margin: 0 }}>
-                      {formatCurrency(ret.refundAmount)}
+                      {formatCents(ret.refundAmount)}
                     </dd>
                   </div>
                   <div>

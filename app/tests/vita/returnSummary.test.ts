@@ -65,9 +65,18 @@ describe('toReturnSummary', () => {
 
   it('maps the lifecycle to the plain step the screens use', () => {
     expect(uiStatusFor('draft')).toBe('prepared');
-    expect(uiStatusFor('ready')).toBe('reviewed');
+    // Built but not yet passed by a quality reviewer: still "prepared".
+    expect(uiStatusFor('ready')).toBe('prepared');
+    expect(uiStatusFor('ready', true)).toBe('reviewed');
     for (const same of ['queued', 'transmitted', 'accepted', 'rejected']) expect(uiStatusFor(same)).toBe(same);
     expect(toReturnSummary(row({ efileStatus: 'ready' })).efileStatus).toBe('ready');
+  });
+
+  it('says "reviewed" only after a quality review passed', () => {
+    const ready = { efileStatus: 'ready' } as const;
+    expect(toReturnSummary(row(ready)).status).toBe('prepared');
+    expect(toReturnSummary(row({ ...ready, qualityReview: { outcome: 'failed' } as never })).status).toBe('prepared');
+    expect(toReturnSummary(row({ ...ready, qualityReview: { outcome: 'passed' } as never })).status).toBe('reviewed');
   });
 
   it('prefers the reject reason and falls back to the stored rejection reason', () => {

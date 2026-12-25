@@ -10,7 +10,7 @@ import {
   type EfileStatus,
 } from '../lib/types';
 import { statusMeta, explainRejection } from '../lib/returnStatus';
-import { formatCurrency, formatDate, maskSsn } from '../lib/format';
+import { formatCents, formatCurrency, formatDate, maskSsn } from '../lib/format';
 import { Link } from '../lib/router';
 
 function StatusBadge({ status }: { status?: string }) {
@@ -159,7 +159,7 @@ function ReturnCard({
         {refund !== undefined && refund !== null && refund !== '' ? (
           <div>
             <dt className="muted">Expected refund</dt>
-            <dd style={{ margin: 0 }}>{formatCurrency(refund)}</dd>
+            <dd style={{ margin: 0 }}>{formatCents(refund)}</dd>
           </div>
         ) : null}
         {owed !== undefined && owed !== null && owed !== '' ? (
