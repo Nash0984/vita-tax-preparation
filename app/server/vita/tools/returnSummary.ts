@@ -33,6 +33,8 @@ export interface ReturnSummary {
   status: string;
   /** Stored e-file lifecycle value. */
   efileStatus: string;
+  /** The caller's part on this return: the filer, the linked spouse, or neither (staff). */
+  signerRole: 'taxpayer' | 'spouse' | null;
   totalTax: number | null;
   refundAmount: number | null;
   rejectCode: string | null;
@@ -48,7 +50,7 @@ export interface ReturnSummary {
   updatedAt: Date;
 }
 
-export function toReturnSummary(row: FederalTaxReturn): ReturnSummary {
+export function toReturnSummary(row: FederalTaxReturn, viewerUserId?: string): ReturnSummary {
   return {
     id: row.id,
     intakeSessionId: row.intakeSessionId ?? null,
@@ -56,6 +58,12 @@ export function toReturnSummary(row: FederalTaxReturn): ReturnSummary {
     filingStatus: row.filingStatus ?? null,
     status: uiStatusFor(row.efileStatus),
     efileStatus: row.efileStatus,
+    signerRole:
+      viewerUserId && row.taxpayerUserId === viewerUserId
+        ? 'taxpayer'
+        : viewerUserId && row.spouseUserId === viewerUserId
+          ? 'spouse'
+          : null,
     totalTax: row.totalTax ?? null,
     refundAmount: row.refundAmount ?? null,
     rejectCode: row.rejectCode ?? null,
@@ -90,9 +98,9 @@ export interface ReturnDetail extends ReturnSummary {
  * A closed list of fields: no tenant id, no transmission attempt id, no quality
  * review record and no amendment notes. The signed XML goes to staff only.
  */
-export function toReturnDetail(row: FederalTaxReturn, role: string | undefined): ReturnDetail {
+export function toReturnDetail(row: FederalTaxReturn, role: string | undefined, viewerUserId?: string): ReturnDetail {
   return {
-    ...toReturnSummary(row),
+    ...toReturnSummary(row, viewerUserId),
     taxpayerUserId: row.taxpayerUserId ?? null,
     adjustedGrossIncome: row.adjustedGrossIncome ?? null,
     taxableIncome: row.taxableIncome ?? null,

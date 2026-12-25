@@ -1,10 +1,81 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button, Card, Input, Alert } from '../components/ui-lite';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
-import { errorMessage } from '../lib/api';
+import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
+
+interface DemoPersona {
+  key: string;
+  label: string;
+  role: string;
+}
+
+/** Where each practice persona starts. */
+const DEMO_START: Record<string, string> = { taxpayer: '/dashboard' };
+
+/**
+ * Practice sign-in. The server answers 404 unless the deployment turned the demo switch on, and a
+ * deployment that can send returns to the IRS refuses to turn it on. Anything but a clear "enabled"
+ * hides the section.
+ */
+function DemoSignIn() {
+  const { refresh } = useAuth();
+  const { navigate } = useRouter();
+  const [personas, setPersonas] = useState<DemoPersona[]>([]);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get<{ enabled?: boolean; personas?: DemoPersona[] }>('/api/auth/demo/status')
+      .then((data) => {
+        if (active && data.enabled === true && Array.isArray(data.personas)) setPersonas(data.personas);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (personas.length === 0) return null;
+
+  async function signIn(persona: DemoPersona) {
+    setError(null);
+    setBusyKey(persona.key);
+    try {
+      await api.post('/api/auth/demo/sign-in', { persona: persona.key });
+      await refresh();
+      navigate(DEMO_START[persona.key] ?? '/prepare');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusyKey(null);
+    }
+  }
+
+  return (
+    <Card title="Practice sign-in">
+      <p>
+        This is a practice site with made-up households. Pick a role to try it. No real taxpayer data goes here, and nothing is sent to the IRS.
+      </p>
+      {error ? (
+        <Alert tone="danger" title="We could not start the practice session">
+          {error}
+        </Alert>
+      ) : null}
+      <div className="row">
+        {personas.map((persona) => (
+          <Button key={persona.key} variant="secondary" loading={busyKey === persona.key} onClick={() => signIn(persona)}>
+            {`Sign in as ${persona.label.toLowerCase()}`}
+          </Button>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 export default function Login() {
   const { login } = useAuth();
@@ -77,6 +148,7 @@ export default function Login() {
             </div>
           </form>
         </Card>
+        <DemoSignIn />
         <p className="muted" style={{ marginTop: '1rem' }}>
           Need help signing in? Ask a VITA volunteer at your site.
         </p>
