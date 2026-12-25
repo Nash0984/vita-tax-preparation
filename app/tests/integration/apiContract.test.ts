@@ -2051,6 +2051,8 @@ describe('return changes after the taxpayer signs', () => {
 
     it('an anonymous caller is refused', async () => {
       expect((await request(app).get('/api/pa-returns/anything')).status).toBe(401);
+    });
+  });
 
   describe('quality review failure returns the return to the preparer, Pub 5838 sections 5-2 and 5-4', () => {
     const failChecklist = () =>
