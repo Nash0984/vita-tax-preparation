@@ -1,3 +1,4 @@
+import { isUsStateCode } from '@shared/usStates';
 /**
  * The preparer's return form. Stored returns hold money in cents, so the form takes dollars and
  * converts. Everything here is plain functions so the rules can be tested without a screen.
@@ -136,7 +137,7 @@ export function validateForm(form: ReturnForm, filingStatus: string | null): For
   if (isJoint(filingStatus)) person('spouse', form.spouse, "the spouse's");
   if (!form.address.street.trim()) errors['address.street'] = 'Enter the street address.';
   if (!form.address.city.trim()) errors['address.city'] = 'Enter the city.';
-  if (!STATE_PATTERN.test(form.address.state.trim().toUpperCase())) errors['address.state'] = 'Enter the 2 letter state, for example PA.';
+  if (!STATE_PATTERN.test(form.address.state.trim().toUpperCase()) || !isUsStateCode(form.address.state)) errors['address.state'] = 'Choose the state from the list.';
   if (!ZIP_PATTERN.test(form.address.zipCode.trim())) errors['address.zipCode'] = 'Enter a 5 digit ZIP code.';
   if (form.address.state.trim().toUpperCase() === 'MD' && !form.address.county.trim()) {
     errors['address.county'] = 'Maryland tax needs the county.';
