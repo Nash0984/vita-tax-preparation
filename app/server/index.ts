@@ -25,7 +25,7 @@ import {
 import { createVitaPoolConfig } from './platform/databaseConfig';
 import { createApp } from './app';
 import { runStartupBoundaryChecks } from './platform/startupGate';
-import { assertDemoModeCompatible } from './identity/demoMode';
+import { assertDemoModeCompatible, demoModeStatus, resetDemoData } from './identity/demoMode';
 import { assertAuditIntegrityConfigured } from './compliance/audit';
 import { startErrorReporting } from './platform/errorHandler';
 
@@ -101,3 +101,13 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
 export { app, server };
+
+// A wake from sleep restores the demo data before anyone arrives. Sign-in resets again after 6 hours awake.
+if (demoModeStatus(process.env).enabled) {
+  try {
+    await resetDemoData();
+    logger.info('Demo data restored');
+  } catch (error) {
+    logger.error('Demo data reset failed', { message: error instanceof Error ? error.message : 'unknown' });
+  }
+}

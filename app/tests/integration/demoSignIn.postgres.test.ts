@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../server/app';
 import { discoverVitaMigrations } from '../../server/migrationLedger';
 import { closeDatabase } from '../../server/platform/db';
-import { DEMO_PERSONAS, DEMO_TENANT_ID } from '../../server/identity/demoMode';
+import { resetDemoData, DEMO_PERSONAS, DEMO_TENANT_ID } from '../../server/identity/demoMode';
 import { PRACTICE_HOUSEHOLDS } from '../../server/vita/demo/practiceHouseholds';
 
 const migrationFiles = discoverVitaMigrations();
@@ -170,6 +170,34 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     const own = await taxpayer.agent.get('/api/intake');
     expect(own.status, JSON.stringify(own.body)).toBe(200);
     expect(own.body.sessions).toHaveLength(PRACTICE_HOUSEHOLDS.length);
+  });
+
+  it('resets visitor data in the demo tenant only, restores the practice households, and keeps users and audit evidence', async () => {
+    await signIn('taxpayer');
+    const copy = (id: string, tenant: string) => adminSql(`INSERT INTO jawn_vita_efile_diy.vita_intake_sessions
+      SELECT (jsonb_populate_record(null::jawn_vita_efile_diy.vita_intake_sessions, to_jsonb(r) || jsonb_build_object('id', '${id}', 'tenant_id', '${tenant}'))).*
+      FROM jawn_vita_efile_diy.vita_intake_sessions r WHERE r.id = 'practice-single-wages'`);
+    copy('visitor-intake', DEMO_TENANT_ID);
+    copy('other-tenant-intake', 'other-tenant');
+    adminSql(`UPDATE jawn_vita_efile_diy.vita_intake_sessions SET primary_first_name = 'Typed by a visitor' WHERE id = 'practice-single-wages'`);
+    const audit = adminSql('SELECT count(*) FROM jawn_vita_efile_diy.audit_logs');
+    const users = adminSql('SELECT count(*) FROM jawn_vita_efile_diy.users');
+
+    await resetDemoData({ VITA_DEMO_MODE: 'on' } as NodeJS.ProcessEnv);
+    await signIn('taxpayer');
+
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'visitor-intake'`)).toBe('0');
+    expect(adminSql(`SELECT primary_first_name FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'practice-single-wages'`)).toBe('Pat');
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions WHERE tenant_id = '${DEMO_TENANT_ID}'`)).toBe(String(PRACTICE_HOUSEHOLDS.length));
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'other-tenant-intake' AND tenant_id = 'other-tenant'`)).toBe('1');
+    expect(Number(adminSql('SELECT count(*) FROM jawn_vita_efile_diy.audit_logs'))).toBeGreaterThanOrEqual(Number(audit));
+    expect(adminSql('SELECT count(*) FROM jawn_vita_efile_diy.users')).toBe(users);
+    adminSql(`DELETE FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'other-tenant-intake'`);
+  });
+
+  it('refuses to reset when demo mode is not on', async () => {
+    await expect(resetDemoData({} as NodeJS.ProcessEnv)).rejects.toThrow(/demo mode/i);
+    await expect(resetDemoData({ VITA_DEMO_MODE: 'on', jawn_vita_efile_diy_mef_efin: '123456' } as NodeJS.ProcessEnv)).rejects.toThrow(/demo mode/i);
   });
 
   it('answers 404 once the switch is off', async () => {
