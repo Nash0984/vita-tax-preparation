@@ -45,9 +45,7 @@ describe('render.yaml', () => {
   });
 
   it('removes the migration login from the environment of the running web process', () => {
-    expect(String(service.startCommand)).toMatch(
-      /^env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL /,
-    );
+    expect(String(service.startCommand)).toContain('env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL pnpm');
     expect(String(service.startCommand)).toContain('pnpm --filter ./app run start');
   });
 
@@ -82,13 +80,25 @@ describe('render.yaml', () => {
     }
   });
 
-  it('asks the owner for the two Neon login passwords and the Neon host only', () => {
-    const typedByOwner = service.envVars.filter(entry => entry.sync === false).map(entry => entry.key).sort();
-    expect(typedByOwner).toEqual([
-      'JAWN_VITA_EFILE_DIY_DB_HOST',
-      'JAWN_VITA_EFILE_DIY_DB_PASSWORD',
-      'JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL',
-    ]);
+  it('asks the owner for the Neon owner connection string only', () => {
+    const typedByOwner = service.envVars.filter(entry => entry.sync === false).map(entry => entry.key);
+    expect(typedByOwner).toEqual(['JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL']);
+  });
+
+  it('runs in Virginia, next to a Neon us-east-1 project', () => {
+    expect(service.region).toBe('virginia');
+  });
+
+  it('sets up the runtime role, then migrates, after the build', () => {
+    const build = String(service.buildCommand);
+    expect(build.indexOf('pnpm build')).toBeLessThan(build.indexOf('db:provision'));
+    expect(build.indexOf('db:provision')).toBeLessThan(build.indexOf('db:migrate'));
+  });
+
+  it('takes the database host from the owner string and hides that string from the web process', () => {
+    const start = String(service.startCommand);
+    expect(start).toContain('new URL(process.env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL).hostname');
+    expect(start.indexOf('JAWN_VITA_EFILE_DIY_DB_HOST=')).toBeLessThan(start.indexOf('env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL'));
   });
 
   it('puts no URL with a password in the file', () => {
