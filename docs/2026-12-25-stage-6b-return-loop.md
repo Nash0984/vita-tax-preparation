@@ -2,7 +2,7 @@
 
 Source: IRS Publication 5838 (Rev. 10-2026), sections 5-2 and 5-4: "If any errors are found or if the Form 13614-C is incomplete, the quality reviewer must discuss the errors with the original preparer, return the tax return to the original preparer for correction, and then complete a quality review again."
 
-Builds on 6a (PR 37). This PR is based on the 6a branch so the diff shows only 6b. When 6a merges, retarget this PR to main.
+Builds on 6a (PR 37, merged).
 
 ## What changed
 
