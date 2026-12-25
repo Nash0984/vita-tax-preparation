@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Alert, Button, Card, Input, Spinner } from './ui-lite';
 import { api, errorMessage } from '../lib/api';
+import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import { HELP_SEARCH_MAX_LENGTH, type HelpQuestion } from '@shared/helpQuestions';
 
 export interface Exchange {
@@ -32,6 +33,10 @@ export default function ApprovedAnswerSearch({
     const q = query.trim();
     if (!q) {
       setFieldError('Type a question first.');
+      return;
+    }
+    if (containsPersonalDetails(q)) {
+      setFieldError(PERSONAL_DETAILS_MESSAGE);
       return;
     }
     setFieldError(undefined);

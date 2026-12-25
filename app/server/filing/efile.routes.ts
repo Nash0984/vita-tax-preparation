@@ -1,6 +1,7 @@
 import { toReturnDetail } from '../vita/tools/returnSummary';
 import { Router } from 'express';
 import { z } from 'zod';
+import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { enforceSeparationOfDuties } from '../compliance/sod';
@@ -149,6 +150,18 @@ router.post(
   },
 );
 
+const correctionBody = z
+  .object({
+    reason: z
+      .string()
+      .trim()
+      .min(1)
+      .max(1000)
+      .refine((value) => !containsPersonalDetails(value), { error: PERSONAL_DETAILS_MESSAGE })
+      .optional(),
+  })
+  .passthrough();
+
 // POST /api/efile/:returnId/correct { reason } -> { amendedReturnId }
 router.post(
   '/:returnId/correct',
@@ -162,9 +175,20 @@ router.post(
         roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
         action: 'efile_correct',
       });
+      const parsedReason = correctionBody.safeParse(req.body ?? {});
+      if (!parsedReason.success) {
+        const personal = parsedReason.error.issues.some((i) => i.message === PERSONAL_DETAILS_MESSAGE);
+        res.status(400).json({
+          error: {
+            code: personal ? 'PERSONAL_DETAILS' : 'INVALID_INPUT',
+            message: personal ? PERSONAL_DETAILS_MESSAGE : 'Describe the correction in 1,000 characters or fewer.',
+          },
+        });
+        return;
+      }
       const amended = await mefTransmissionService.createCorrection(
         ret.id,
-        req.body?.reason ?? 'Correction requested',
+        parsedReason.data.reason ?? 'Correction requested',
         ret.tenantId,
       );
       res.status(201).json({ amendedReturnId: amended.id, return: toReturnDetail(amended, ctx.role) });

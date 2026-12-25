@@ -1,3 +1,4 @@
+import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import { useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Button, Card, Input, Spinner } from '../components/ui-lite';
@@ -25,6 +26,10 @@ export default function VitaKnowledgeBase() {
     const q = query.trim();
     if (!q) {
       setQueryError('Type a question to search.');
+      return;
+    }
+    if (containsPersonalDetails(q)) {
+      setQueryError(PERSONAL_DETAILS_MESSAGE);
       return;
     }
     setQueryError(null);

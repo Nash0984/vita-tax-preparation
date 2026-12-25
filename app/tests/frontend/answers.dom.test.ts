@@ -128,3 +128,27 @@ describe('VitaCounselorAssistant page', () => {
     expect(container.textContent).not.toMatch(/\$\d/);
   });
 });
+
+describe('personal details in a search', () => {
+  it('refuses a Social Security number before any request and shows the message', async () => {
+    await act(async () => {
+      root.render(React.createElement(VitaChat));
+    });
+    await ask('my number is 900-70-1234');
+    expect(get).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Remove Social Security numbers');
+    expect(container.textContent).not.toContain('900-70-1234 ');
+    const input = container.querySelector('input[type="text"], input:not([type])') as HTMLInputElement;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('still sends an ordinary question', async () => {
+    get.mockResolvedValue({ results: [] });
+    await act(async () => {
+      root.render(React.createElement(VitaCounselorAssistant));
+    });
+    await ask('earned income credit');
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+});
+
