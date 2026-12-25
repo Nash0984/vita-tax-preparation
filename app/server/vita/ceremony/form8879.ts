@@ -62,6 +62,8 @@ export interface Form8879Status {
   attestedAt?: Date;
   preparerUserId?: string;
   attestationId?: string;
+  /** The current taxpayer signature request, for the signing step. Never the PIN. */
+  signatureRequestId?: string;
 }
 
 export interface CreateTaxpayerSignatureResult {
@@ -418,6 +420,7 @@ export function createForm8879Service(deps: Form8879Deps) {
         attestedAt: att.attestedAt ?? undefined,
         preparerUserId: att.preparerUserId ?? undefined,
         attestationId: att.id,
+        signatureRequestId: att.taxpayerSignatureRequestId ?? undefined,
       };
     },
 

@@ -1506,6 +1506,166 @@
         ]
       }
     },
+    "/api/form8879/{returnId}": {
+      "get": {
+        "operationId": "getForm8879ByReturnId",
+        "summary": "GET /api/form8879/{returnId}",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ceremony status. Never the PIN."
+          },
+          "403": {
+            "description": "Not staff or the owning taxpayer."
+          },
+          "404": {
+            "description": "Return not found."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          }
+        }
+      }
+    },
+    "/api/form8879/{returnId}/ero-attest": {
+      "post": {
+        "operationId": "postForm8879EroAttest",
+        "summary": "POST /api/form8879/{returnId}/ero-attest",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "ERO attestation recorded. The PIN is stored encrypted and never returned."
+          },
+          "400": {
+            "description": "PIN is not a 5-digit integer."
+          },
+          "403": {
+            "description": "Not a site coordinator or admin."
+          },
+          "404": {
+            "description": "Return not found."
+          },
+          "422": {
+            "description": "FORM_8879_REFUSED with the reason."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/form8879/{returnId}/sign": {
+      "post": {
+        "operationId": "postForm8879Sign",
+        "summary": "POST /api/form8879/{returnId}/sign",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Taxpayer signature recorded."
+          },
+          "400": {
+            "description": "Typed name or consent missing."
+          },
+          "403": {
+            "description": "Not a taxpayer."
+          },
+          "404": {
+            "description": "Return not found or not the owner."
+          },
+          "422": {
+            "description": "FORM_8879_REFUSED with the reason."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/form8879/{returnId}/signature-request": {
+      "post": {
+        "operationId": "postForm8879SignatureRequest",
+        "summary": "POST /api/form8879/{returnId}/signature-request",
+        "tags": [
+          "form8879"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "returnId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Taxpayer signing step opened."
+          },
+          "404": {
+            "description": "Return not found."
+          },
+          "422": {
+            "description": "FORM_8879_REFUSED with the reason."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "getHealth",

@@ -93,6 +93,18 @@ function auditIntegrityKey(): string {
   return key;
 }
 
+/**
+ * A key for another purpose, derived from the audit integrity key with a
+ * label, so two uses never share one key. HMAC-SHA-256 keyed with the audit
+ * key over the label.
+ */
+export function deriveIntegrityKey(label: string): Buffer {
+  return crypto
+    .createHmac('sha256', auditIntegrityKey())
+    .update(`vita-derived-key:${label}`, 'utf8')
+    .digest();
+}
+
 /** Fail startup before serving requests when authenticated audit evidence cannot
  * be produced. */
 export function assertAuditIntegrityConfigured(): void {
