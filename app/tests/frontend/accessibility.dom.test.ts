@@ -65,6 +65,10 @@ const fixtures = vi.hoisted(() => {
       note: 'Practice catalog.',
     },
     '/api/admin/rules/drafts': { items: [] },
+    '/api/efile/rejected': { returns: [
+      { id: 'ret-9', rejectCode: 'R0000-902', rejectReason: 'Duplicate', rejectedAt: '2025-02-01T09:00:00Z', rejectNotice: { state: 'overdue', dueAt: '2025-02-02T09:00:00Z', overdueMinutes: 195 } },
+      { id: 'ret-8', rejectCode: null, rejectReason: null, rejectedAt: '2099-02-01T09:00:00Z', rejectNotice: { state: 'due', dueAt: '2099-02-02T09:00:00Z' } },
+    ] },
     '/api/intake/volunteers': { volunteers: [{ id: 'v1', username: 'demo.preparer', qualified: true }, { id: 'v2', username: 'lapsed.preparer', qualified: false }] },
     '/api/intake/queue': {
       sessions: [
