@@ -61,8 +61,8 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "IRS Revenue Procedure 2023-34; tax year 2024 federal income tax brackets",
+      "publishedOn": "2023-11-27",
+      "citation": "IRS Revenue Procedure 2023-34, section 3.01; tax year 2024 federal income tax brackets",
       "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
     },
     {
@@ -73,8 +73,8 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "IRS Revenue Procedure 2023-34; tax year 2024 standard deduction",
+      "publishedOn": "2023-11-27",
+      "citation": "IRS Revenue Procedure 2023-34, section 3.15; tax year 2024 standard deduction",
       "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
     },
     {
@@ -148,7 +148,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2025-11-03",
       "citation": "IRS Revenue Procedure 2025-32, section 4.01",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -160,7 +160,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2025-11-03",
       "citation": "IRS Revenue Procedure 2025-32, section 3.01",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -172,7 +172,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2025-11-03",
       "citation": "IRS Revenue Procedure 2025-32, section 4.14",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -191,7 +191,7 @@
       "effectiveThrough": "2025-12-31",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "IRS Revenue Procedure 2024-40, section 3.11; 2025 Instructions for Form 6251",
+      "citation": "IRS Revenue Procedure 2024-40, section 2.11; 2025 Instructions for Form 6251",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
     },
     {
@@ -202,8 +202,8 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
+      "publishedOn": "2025-07-04",
+      "citation": "IRS Revenue Procedure 2025-32, section 2.03 (maximum $2,200) and Revenue Procedure 2024-40, section 2.05 (refundable $1,700); Public Law 119-21 (July 4, 2025), section 70104(a)(2), amending 26 U.S.C. § 24(h)(2) to $2,200 per child (perChild only); IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
       "sourceUrl": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
     },
     {
@@ -268,7 +268,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2025-11-03",
       "citation": "IRS Revenue Procedure 2025-32, section 4.05; IRC 24",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -280,7 +280,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2024-11-04",
       "citation": "IRS Revenue Procedure 2024-40, section 2.06(2)",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
     },
@@ -297,7 +297,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2024-11-04",
       "citation": "IRS Revenue Procedure 2024-40, section 2.06",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
       "sourceEvidence": {
@@ -342,7 +342,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
+      "publishedOn": "2025-11-03",
       "citation": "IRS Revenue Procedure 2025-32, section 4.06",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -571,8 +571,8 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
-      "publishedOnStatus": "unknown",
-      "citation": "Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
+      "publishedOn": "2025-11-12",
+      "citation": "Act of Nov. 12, 2025, P.L. 156, No. 45, Fiscal Code Article XVI-W.2, Section 1603-W.2(c); Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
       "sourceUrl": "https://www.pa.gov/wptc"
     },
     {
@@ -584,7 +584,7 @@
       "effectiveThrough": "2025-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2024",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -596,7 +596,7 @@
       "effectiveThrough": "2026-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2025",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -608,7 +608,7 @@
       "effectiveThrough": "2025-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2024",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
@@ -620,7 +620,7 @@
       "effectiveThrough": "2026-06-30",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2025",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     }
   ],
