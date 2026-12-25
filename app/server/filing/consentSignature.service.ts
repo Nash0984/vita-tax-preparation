@@ -639,6 +639,31 @@ export interface QueueReadiness {
  * taxpayer signature must be signed by that same owning taxpayer. This defends
  * against forged/legacy artifacts whose userIds do not match the return owner.
  */
+/**
+ * The Form 8879 ceremony check. The default builds the production ceremony
+ * service and asks whether both signatures are present and bound to the
+ * current return. Any failure, including a missing PIN key, counts as not
+ * complete, so the gate fails closed.
+ */
+export type Form8879Gate = (returnId: string, tenantId: string) => Promise<boolean>;
+
+const productionForm8879Gate: Form8879Gate = async (returnId) => {
+  try {
+    const { buildProductionRuntime } = await import('../vita/ceremony/form8879.routes');
+    const runtime = await buildProductionRuntime();
+    return await runtime.service.isForm8879Complete(returnId);
+  } catch {
+    return false;
+  }
+};
+
+let form8879Gate: Form8879Gate = productionForm8879Gate;
+
+/** Replace the ceremony check. Pass nothing to restore the production check. */
+export function setForm8879Gate(gate?: Form8879Gate): void {
+  form8879Gate = gate ?? productionForm8879Gate;
+}
+
 export async function assertReadyForQueue(
   returnId: string,
   tenantId: string,
@@ -752,6 +777,8 @@ export async function assertReadyForQueue(
       missing.push('quality_review_checklist');
     }
   }
+
+  if (ret && !(await form8879Gate(returnId, tenant))) missing.push('form_8879_ceremony');
 
   // A return sent back by a failed quality review stays out of the queue until
   // a later passing review closes the record.

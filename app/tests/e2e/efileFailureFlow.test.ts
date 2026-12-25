@@ -69,6 +69,7 @@ import {
   recordPreparerAttestation,
   recordQualityReview,
   assertReadyForQueue,
+  setForm8879Gate,
 } from '../../server/filing/consentSignature.service';
 import {
   federalTaxReturns,
@@ -154,6 +155,8 @@ beforeEach(() => {
   process.env.jawn_vita_efile_diy_signature_key = 'test-sig-key';
   delete process.env.jawn_vita_efile_diy_mef_endpoint;
   vi.stubEnv('jawn_vita_efile_diy_mef_efin', '123456');
+  // This file covers queueing and sending. The Form 8879 gate has its own tests.
+  setForm8879Gate(async () => true);
 });
 
 afterEach(() => {

@@ -282,6 +282,9 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       jawn_vita_efile_diy_base_path: '',
       jawn_vita_efile_diy_webauthn_rp_id: webauthnRpId,
       jawn_vita_efile_diy_webauthn_origin: webauthnOrigin,
+      // Synthetic key for the Form 8879 ERO PIN. Not a secret.
+      VITA_PIN_KEY_ID: 'synthetic-pin-key-1',
+      VITA_PIN_KEY: Buffer.alloc(32, 7).toString('base64'),
     };
     const migrate = () => execFileSync(path.join(cwd, 'node_modules/.bin/tsx'), ['server/migrate.ts'], {
       cwd, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000,
@@ -296,7 +299,8 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     sql(`INSERT INTO jawn_vita_efile_diy.users (id, username, password_hash, role, tenant_id)
       VALUES ('payer', 'payer', '${hash}', 'taxpayer', 'smoke'),
         ('preparer', 'preparer', '${hash}', 'vita_preparer', 'smoke'),
-        ('reviewer', 'reviewer', '${hash}', 'vita_quality_reviewer', 'smoke');
+        ('reviewer', 'reviewer', '${hash}', 'vita_quality_reviewer', 'smoke'),
+        ('coordinator', 'coordinator', '${hash}', 'vita_site_coordinator', 'smoke');
       INSERT INTO jawn_vita_efile_diy.volunteer_certifications
         (id, tenant_id, volunteer_user_id, level, certification_number, issued_at,
          expires_at, verification_status, verified_by_user_id, verified_at)
@@ -335,10 +339,24 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const payerCookie = await login('payer');
     const preparerCookie = await staffLogin('preparer', 'preparer');
     const reviewerCookie = await staffLogin('reviewer', 'reviewer');
+    const coordinatorCookie = await staffLogin('coordinator', 'coordinator');
     const payer = api(payerCookie);
     const preparer = api(preparerCookie);
     const reviewer = api(reviewerCookie);
-    expect(Number(sql('SELECT count(*) FROM jawn_vita_efile_diy.session'))).toBe(3);
+    const coordinator = api(coordinatorCookie);
+    expect(Number(sql('SELECT count(*) FROM jawn_vita_efile_diy.session'))).toBe(4);
+
+    // Form 8879: the taxpayer signs the declaration, then the ERO (site coordinator) attests with a PIN.
+    const completeCeremony = async (id: string) => {
+      const opened = await payer.post(`/api/form8879/${id}/signature-request`).send({});
+      expect(opened.status, JSON.stringify(opened.body)).toBe(201);
+      const signed = await payer.post(`/api/form8879/${id}/sign`).send({ typedName: 'Synthetic Filer', consentAccepted: true });
+      expect(signed.status, JSON.stringify(signed.body)).toBe(200);
+      const attested = await coordinator.post(`/api/form8879/${id}/ero-attest`).send({ eroPin: 54321 });
+      expect(attested.status, JSON.stringify(attested.body)).toBe(201);
+      expect(attested.body.form8879.status).toBe('complete');
+      expect(JSON.stringify(attested.body)).not.toContain('54321');
+    };
 
     const intake = await payer.post('/api/intake').send({
       taxYear: 2025,
@@ -417,6 +435,10 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       WHERE return_id = '${returnId}'`)).toBe(
       createHash('sha256').update(xml).digest('hex'),
     );
+    // Without the ceremony the return is not ready, with a readiness code that names it.
+    const beforeCeremony = await reviewer.get(`/api/${returnId}/readiness`);
+    expect(beforeCeremony.body.missing).toContain('form_8879_ceremony');
+    await completeCeremony(returnId);
     const review = await reviewer.post('/api/quality-review').send({ returnId, checklist: passingChecklist() });
     expect(review.status, JSON.stringify(review.body)).toBe(200);
     const readiness = await reviewer.get(`/api/${returnId}/readiness`);
@@ -560,6 +582,7 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       expect((await payer.post('/api/signature').send({
         returnId: correctionId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Synthetic Filer',
       })).status).toBe(201);
+      await completeCeremony(correctionId);
 
       const unreviewed = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
       expect(unreviewed.status).toBe(422);
@@ -587,6 +610,6 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     }
     expect((await payer.post('/api/auth/logout').send({})).status).toBe(200);
     expect((await payer.get('/api/auth/me')).status).toBe(401);
-    expect(Number(sql('SELECT count(*) FROM jawn_vita_efile_diy.session'))).toBe(2);
+    expect(Number(sql('SELECT count(*) FROM jawn_vita_efile_diy.session'))).toBe(3);
   }, 60_000);
 });

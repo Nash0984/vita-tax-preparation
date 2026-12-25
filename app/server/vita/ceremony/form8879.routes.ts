@@ -71,7 +71,7 @@ async function loadReturn(returnId: string): Promise<Form8879ReturnRecord | null
 
 let productionRuntime: Form8879Runtime | undefined;
 
-async function buildProductionRuntime(): Promise<Form8879Runtime> {
+export async function buildProductionRuntime(): Promise<Form8879Runtime> {
   if (productionRuntime) return productionRuntime;
   let secretBox;
   try {
