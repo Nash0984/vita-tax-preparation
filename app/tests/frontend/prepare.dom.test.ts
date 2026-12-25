@@ -106,6 +106,12 @@ const type = async (el: Element, value: string) => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 };
+const choose = async (el: Element, value: string) => {
+  await act(async () => {
+    (el as HTMLSelectElement).value = value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+};
 const input = (labelStart: string) => {
   const label = Array.from(container.querySelectorAll('label')).find(l => l.textContent?.replace(/\s*\*$/, '').trim().startsWith(labelStart));
   if (!label) throw new Error(`No label "${labelStart}". Labels: ${Array.from(container.querySelectorAll('label')).map(l => l.textContent).join(' | ')}`);
@@ -203,6 +209,19 @@ describe('Prepare return', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('offers the state as a fixed list of 2 letter codes, so a full name cannot be typed', async () => {
+    queue([single]);
+    await render(React.createElement(PrepareReturn, { intakeId: 'in-1' }));
+    const state = input('State') as unknown as HTMLSelectElement;
+    expect(state.tagName).toBe('SELECT');
+    expect(state.value).toBe('PA');
+    const values = Array.from(state.options).map(o => o.value);
+    expect(values).toContain('MD');
+    expect(values).toContain('OH');
+    expect(values).not.toContain('Maryland');
+    expect(Array.from(state.options).find(o => o.value === 'MD')?.textContent).toBe('MD, Maryland');
+  });
+
   it('shows the spouse and dependent fields on a joint return, and asks for the county only for Maryland', async () => {
     queue([joint]);
     await render(React.createElement(PrepareReturn, { intakeId: 'in-2' }));
@@ -210,7 +229,7 @@ describe('Prepare return', () => {
     expect(input('Dependent first name').value).toBe('Robin');
     expect(container.textContent).toContain('Dependents (1)');
     expect(() => input('Maryland county')).toThrow();
-    await type(input('State'), 'MD');
+    await choose(input('State'), 'MD');
     expect(input('Maryland county')).toBeTruthy();
   });
 

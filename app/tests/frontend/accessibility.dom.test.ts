@@ -65,6 +65,7 @@ const fixtures = vi.hoisted(() => {
       note: 'Practice catalog.',
     },
     '/api/admin/rules/drafts': { items: [] },
+    '/api/intake/volunteers': { volunteers: [{ id: 'v1', username: 'demo.preparer', qualified: true }, { id: 'v2', username: 'lapsed.preparer', qualified: false }] },
     '/api/intake/queue': {
       sessions: [
         {
@@ -163,6 +164,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
   { path: '/prepare', role: 'vita_preparer' },
+  { path: '/assign', role: 'vita_site_coordinator' },
   { path: '/prepare/in-1', role: 'vita_preparer' },
   { path: '/prepare/in-2', role: 'vita_preparer' },
   { path: '/review/ret-1', role: 'vita_quality_reviewer' },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Alert, Badge, Button, Card, Input, Spinner, useToast } from '../components/ui-lite';
+import { Alert, Badge, Button, Card, Input, Select, Spinner, useToast } from '../components/ui-lite';
+import { US_STATES } from '@shared/usStates';
 import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
 import { formatCurrency } from '../lib/format';
@@ -237,7 +238,14 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
           <div className="row">
             <Input label="Street address" value={form.address.street} error={errors['address.street']} autoComplete="off" onChange={(e) => update((f) => ({ ...f, address: { ...f.address, street: e.target.value } }))} />
             <Input label="City" value={form.address.city} error={errors['address.city']} autoComplete="off" onChange={(e) => update((f) => ({ ...f, address: { ...f.address, city: e.target.value } }))} />
-            <Input label="State" hint="2 letters, for example PA." value={form.address.state} error={errors['address.state']} maxLength={2} autoComplete="off" onChange={(e) => update((f) => ({ ...f, address: { ...f.address, state: e.target.value.toUpperCase() } }))} />
+            <Select
+              label="State"
+              placeholder="Choose a state"
+              options={US_STATES.map((st) => ({ value: st.code, label: `${st.code}, ${st.name}` }))}
+              value={form.address.state.trim().toUpperCase()}
+              error={errors['address.state']}
+              onChange={(e) => update((f) => ({ ...f, address: { ...f.address, state: e.target.value } }))}
+            />
             <Input label="ZIP code" value={form.address.zipCode} error={errors['address.zipCode']} inputMode="numeric" maxLength={5} autoComplete="off" onChange={(e) => update((f) => ({ ...f, address: { ...f.address, zipCode: e.target.value } }))} />
             {form.address.state.trim().toUpperCase() === 'MD' ? (
               <Input label="Maryland county" hint="For example baltimore_city. Maryland tax needs it." value={form.address.county} error={errors['address.county']} onChange={(e) => update((f) => ({ ...f, address: { ...f.address, county: e.target.value } }))} />
