@@ -20,6 +20,7 @@ import {
 } from '../lib/types';
 import { statusMeta } from '../lib/returnStatus';
 import { formatCurrency, formatDate } from '../lib/format';
+import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import { QUEUE_FILTERS, countByFilter, matchesFilter } from '../lib/queueFilters';
 import MefStatusBanner, { type MefStatusView } from '../components/MefStatusBanner';
 
@@ -210,6 +211,10 @@ export default function ReviewQueue() {
     if (!correcting) return;
     if (!correctionNote.trim()) {
       setCorrectionError('Describe the fix before you send the correction.');
+      return;
+    }
+    if (containsPersonalDetails(correctionNote)) {
+      setCorrectionError(PERSONAL_DETAILS_MESSAGE);
       return;
     }
     setCorrectionError(undefined);

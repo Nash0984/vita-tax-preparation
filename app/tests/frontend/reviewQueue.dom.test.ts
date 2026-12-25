@@ -168,3 +168,21 @@ describe('ReviewQueue page', () => {
     expect(text()).toContain('Return changed. Reload and try again.');
   });
 });
+
+describe('correction note personal details', () => {
+  it('refuses a taxpayer ID in the correction note and sends nothing', async () => {
+    currentUser = { role: 'vita_preparer', username: 'prep' };
+    serve([{ id: 'r3', status: 'rejected', taxYear: 2025 }]);
+    await render();
+    await act(async () => button('Send a correction').click());
+    const box = document.querySelector('textarea') as HTMLTextAreaElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(box, 'SSN was 900-70-1234');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button('Send correction').click());
+    expect(post).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('Remove Social Security numbers');
+  });
+});
+

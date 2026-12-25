@@ -100,6 +100,11 @@ describe('post-filing aggregate on restricted disposable PostgreSQL', () => {
     expect((await taxpayer.get('/api/post-filing/cases')).body).toMatchObject({cases:expect.any(Array),summary:expect.any(Object)});
     expect((await taxpayer.get(`/api/post-filing/cases/${created.body.id}`)).body).toMatchObject({case:expect.objectContaining({returnId:'return-a',summary:'Refund delayed'}),events:expect.any(Array),assignees:[]});
     expect((await taxpayer.post(`/api/post-filing/cases/${created.body.id}/notes`).send({note:'Please check',visibility:'public'})).status).toBe(201);
+    // Free text refuses taxpayer IDs, email and phone, and never echoes the text.
+    const refusedNote=await taxpayer.post(`/api/post-filing/cases/${created.body.id}/notes`).send({note:'My SSN is 900-70-1234',visibility:'public'});
+    expect(refusedNote.status).toBe(400); expect(refusedNote.body.error.code).toBe('PERSONAL_DETAILS'); expect(JSON.stringify(refusedNote.body)).not.toContain('900-70-1234');
+    expect((await taxpayer.post('/api/post-filing/cases').send({category:'other',summary:'Call me at (555) 123-4567'})).body.error.code).toBe('PERSONAL_DETAILS');
+    expect((await taxpayer.post('/api/post-filing/cases').send({category:'other',summary:'Fine summary',description:'email me at pat@example.org'})).body.error.code).toBe('PERSONAL_DETAILS');
     expect((await taxpayer.patch(`/api/post-filing/cases/${created.body.id}`).send({status:'resolved'})).body.error.code).toBe('FORBIDDEN');
     const preparer=await verifiedStaff(app,psql,url,'pre-a','pre-a','tenant-a','vita_preparer');
     // The return exists, but is not assigned to this preparer: do not disclose it.
