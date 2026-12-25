@@ -20,6 +20,8 @@ import {
 } from '../lib/types';
 import { statusMeta } from '../lib/returnStatus';
 import { formatCurrency, formatDate } from '../lib/format';
+import { QUEUE_FILTERS, countByFilter, matchesFilter } from '../lib/queueFilters';
+import MefStatusBanner, { type MefStatusView } from '../components/MefStatusBanner';
 
 /**
  * Preparer / Reviewer queue.
@@ -100,6 +102,9 @@ export default function ReviewQueue() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [filterId, setFilterId] = useState('all');
+  const [mef, setMef] = useState<MefStatusView | null>(null);
+  const [mefError, setMefError] = useState<string | null>(null);
 
   // Correction modal state.
   const [correcting, setCorrecting] = useState<TaxReturn | null>(null);
@@ -129,8 +134,21 @@ export default function ReviewQueue() {
     }
   }
 
+  async function loadMef() {
+    setMefError(null);
+    try {
+      setMef(await api.get<MefStatusView>('/api/vita/mef-status'));
+    } catch (err) {
+      setMef(null);
+      setMefError(errorMessage(err));
+    }
+  }
+
   useEffect(() => {
-    if (allowed) void load();
+    if (allowed) {
+      void load();
+      void loadMef();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed]);
 
@@ -160,7 +178,7 @@ export default function ReviewQueue() {
     void runAction(
       ret,
       () => api.post(`/api/efile/${ret.id}/submit`),
-      'Return queued for e-file to the IRS.',
+      'Return queued for e-file. IRS transmission may be off in this build.',
     );
   }
 
@@ -168,7 +186,7 @@ export default function ReviewQueue() {
     void runAction(
       ret,
       () => api.post(`/api/efile/${ret.id}/retry`),
-      'Return queued again for e-file to the IRS.',
+      'Return queued again for e-file. IRS transmission may be off in this build.',
     );
   }
 
@@ -213,6 +231,10 @@ export default function ReviewQueue() {
 
   if (authLoading) return <Spinner label="Checking your access" />;
 
+  const activeFilter = QUEUE_FILTERS.find((f) => f.id === filterId) ?? QUEUE_FILTERS[0]!;
+  const visible = (returns ?? []).filter((r) => matchesFilter(r.status, activeFilter));
+  const counts = countByFilter(returns ?? []);
+
   const pageHeading = <h1 className="page-title">Quality review and e-file</h1>;
 
   if (!allowed) {
@@ -247,9 +269,18 @@ export default function ReviewQueue() {
       </div>
       <p className="muted">
         Do the quality review, sign as preparer, and queue each return for
-        e-file to the IRS. You cannot review or queue a return you prepared
-        yourself.
+        e-file. You cannot review or queue a return you prepared yourself.
       </p>
+
+      {mef ? <MefStatusBanner status={mef} /> : null}
+      {mefError ? (
+        <Alert tone="warning" title="We could not check the IRS status">
+          {mefError} Do not assume returns can be sent.{' '}
+          <Button variant="secondary" onClick={() => void loadMef()}>
+            Check again
+          </Button>
+        </Alert>
+      ) : null}
 
       <ActionError message={actionError} />
 
@@ -261,6 +292,33 @@ export default function ReviewQueue() {
         </Alert>
       ) : null}
 
+      {!loading && !error && returns && returns.length > 0 ? (
+        <fieldset style={{ border: 0, padding: 0, margin: '1rem 0' }}>
+          <legend>Show returns</legend>
+          <div className="row" role="group" aria-label="Filter returns by status">
+            {QUEUE_FILTERS.map((f) => (
+              <Button
+                key={f.id}
+                variant={filterId === f.id ? 'primary' : 'secondary'}
+                aria-pressed={filterId === f.id}
+                onClick={() => setFilterId(f.id)}
+              >
+                {f.label} ({counts[f.id]})
+              </Button>
+            ))}
+          </div>
+          <p className="muted" aria-live="polite">
+            Showing {visible.length} of {returns.length}.
+          </p>
+        </fieldset>
+      ) : null}
+
+      {!loading && !error && returns && returns.length > 0 && visible.length === 0 ? (
+        <Card title="No returns in this view">
+          <p>No returns match this filter. Choose another one to see the rest.</p>
+        </Card>
+      ) : null}
+
       {!loading && !error && returns && returns.length === 0 ? (
         <Card title="Nothing in the queue">
           <p>There are no returns to review right now.</p>
@@ -268,7 +326,7 @@ export default function ReviewQueue() {
       ) : null}
 
       {!loading && !error && returns
-        ? returns.map((ret) => {
+        ? visible.map((ret) => {
             const meta = statusMeta(ret.status || '');
             const busy = busyId === String(ret.id);
             const status = ret.status || '';
