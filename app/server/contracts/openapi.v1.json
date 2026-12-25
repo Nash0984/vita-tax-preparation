@@ -3215,6 +3215,40 @@
           }
         }
       }
+    },
+    "/api/returns/{id}/spouse": {
+      "post": {
+        "operationId": "postReturnsSpouse",
+        "summary": "POST /api/returns/{id}/spouse",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "422": {
+            "description": "The return is not a joint return, or the spouse account is not usable."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {

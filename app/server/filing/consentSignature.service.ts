@@ -251,6 +251,68 @@ export async function recordSignature(
 }
 
 /**
+ * Pub 5838 5-5: on a joint return both spouses sign before the return is
+ * e-filed or a copy is given. Returns the readiness codes still missing for
+ * the spouse: no linked spouse account, no signature by that account, or a
+ * signature that no longer matches the stored XML. A return that is not joint
+ * has none.
+ */
+export async function jointSignatureMissing(
+  ret: FederalTaxReturn,
+  tenantId: string,
+): Promise<string[]> {
+  if (ret.filingStatus !== 'married_joint') return [];
+  if (!ret.spouseUserId) return ['spouse_not_linked'];
+  const tenant = requireProductTenantId(tenantId);
+  const rows = await db
+    .select()
+    .from(signatureRecords)
+    .where(
+      and(
+        eq(signatureRecords.returnId, ret.id),
+        eq(signatureRecords.tenantId, tenant),
+        eq(signatureRecords.signerRole, 'spouse'),
+      ),
+    );
+  const own = rows.filter((row) => row.signerUserId === ret.spouseUserId);
+  if (own.length === 0) return ['spouse_signature'];
+  const document = filingDocumentFor(ret);
+  if (!document || !own.some((row) => verifySignature(row, document))) {
+    return ['spouse_signature_matches_return'];
+  }
+  return [];
+}
+
+/**
+ * True when a copy of the return may be given to the taxpayers. A joint return
+ * needs the owner's and the spouse's signatures, both matching the stored XML.
+ * A return that is not joint has no such hold.
+ */
+export async function jointCopyMayBeGiven(
+  ret: FederalTaxReturn,
+  tenantId: string,
+): Promise<boolean> {
+  if (ret.filingStatus !== 'married_joint') return true;
+  const tenant = requireProductTenantId(tenantId);
+  const document = filingDocumentFor(ret);
+  if (!document || !ret.taxpayerUserId) return false;
+  const rows = await db
+    .select()
+    .from(signatureRecords)
+    .where(
+      and(
+        eq(signatureRecords.returnId, ret.id),
+        eq(signatureRecords.tenantId, tenant),
+        eq(signatureRecords.signerRole, 'taxpayer'),
+      ),
+    );
+  const ownerSigned = rows.some(
+    (row) => row.signerUserId === ret.taxpayerUserId && verifySignature(row, document),
+  );
+  return ownerSigned && (await jointSignatureMissing(ret, tenant)).length === 0;
+}
+
+/**
  * The document a taxpayer signs and the IRS receives: the stored Form 1040
  * XML. There is no fallback; a return without XML cannot be signed or sent.
  */
@@ -726,6 +788,7 @@ export async function assertReadyForQueue(
     // The XML changed or was voided after the taxpayer signed.
     missing.push('taxpayer_signature_matches_return');
   }
+  if (ret) missing.push(...(await jointSignatureMissing(ret, tenant)));
 
   const attestations = await db
     .select()

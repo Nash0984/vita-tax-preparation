@@ -26,6 +26,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0008_form8879_ceremony.sql',
       '0009_ssn_blind_index.sql',
       '0010_pa_tax_returns.sql',
+      '0012_return_spouse_user.sql',
     ]);
     expect(
       migration.indexOf(

@@ -491,14 +491,14 @@ router.post('/signature', async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
     const returnId = req.body?.returnId as string;
-    const signerRole = req.body?.signerRole as 'taxpayer' | 'preparer';
-    if (signerRole !== 'taxpayer' && signerRole !== 'preparer') {
+    const signerRole = req.body?.signerRole as 'taxpayer' | 'spouse' | 'preparer';
+    if (signerRole !== 'taxpayer' && signerRole !== 'spouse' && signerRole !== 'preparer') {
       sendError(
         req,
         res,
         HTTP_BAD_REQUEST,
         'INVALID_INPUT',
-        "signerRole must be 'taxpayer' or 'preparer'",
+        "signerRole must be 'taxpayer', 'spouse' or 'preparer'",
       );
       return;
     }
@@ -517,9 +517,31 @@ router.post('/signature', async (req, res, next) => {
         : STAFF_ROLES;
     const ret = await authorizeReturn(ctx, returnId, {
       allowTaxpayerOwner: signerRole === 'taxpayer',
+      allowSpouse: signerRole === 'spouse',
       roles: [...roles],
       action: 'signature_capture',
     });
+
+    if (signerRole === 'spouse') {
+      // Only the taxpayer account linked as the spouse, on a joint return.
+      if (ret.filingStatus !== 'married_joint') {
+        sendError(req, res, 422, 'NOT_JOINT_RETURN', 'Only a married filing jointly return has a spouse signature');
+        return;
+      }
+      if (ctx.role !== 'taxpayer' || !ret.spouseUserId || ret.spouseUserId !== ctx.userId) {
+        await recordAudit({
+          tenantId: ret.tenantId,
+          userId: ctx.userId,
+          action: 'VITA_SIGNATURE_FORGERY_DENIED',
+          resourceType: 'return',
+          resourceId: ret.id,
+          outcome: 'denied',
+          details: { reason: 'not_linked_spouse', role: ctx.role, attemptedSignerRole: 'spouse' },
+        });
+        sendError(req, res, 403, 'FORBIDDEN', 'Only the spouse linked to this return may create the spouse signature');
+        return;
+      }
+    }
 
     // Signer-identity enforcement.
     if (signerRole === 'taxpayer') {
@@ -549,7 +571,7 @@ router.post('/signature', async (req, res, next) => {
         );
         return;
       }
-    } else {
+    } else if (signerRole === 'preparer') {
       // 'preparer' signatures are staff-only; taxpayers cannot self-elevate.
       if (ctx.role === 'taxpayer') {
         sendError(

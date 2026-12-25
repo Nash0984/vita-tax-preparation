@@ -5,7 +5,10 @@ import { storage } from '../intake/storage';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { audit, recordRequiredDenialAudit } from '../compliance/audit';
-import { voidFilingApprovals } from '../filing/consentSignature.service';
+import { voidFilingApprovals, jointCopyMayBeGiven } from '../filing/consentSignature.service';
+import { db } from '../platform/db';
+import { users } from '@shared/schema';
+import { and, eq } from 'drizzle-orm';
 import {
   authorizeReturn,
   authContextFromRequest,
@@ -77,10 +80,26 @@ router.get(
         req.params.id as string,
         {
           allowTaxpayerOwner: true,
+          allowSpouse: true,
           roles: [...STAFF_ROLES],
           action: 'return_pdf_export',
         },
       );
+      // Pub 5838 5-5: on a joint return both spouses sign before a copy is given.
+      // Staff print drafts for review and are not held back.
+      if (
+        ctx.role === 'taxpayer' &&
+        !(await jointCopyMayBeGiven(federalReturn, federalReturn.tenantId))
+      ) {
+        res.status(409).json({
+          error: {
+            code: 'SPOUSE_SIGNATURE_REQUIRED',
+            message: 'Both spouses must sign before a copy of a joint return is given.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       if (
         !federalReturn.form1040Data ||
         typeof federalReturn.form1040Data !== 'object'
@@ -126,6 +145,54 @@ router.get(
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.send(combined);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// POST /api/returns/:id/spouse { spouseUsername } -> { return }
+// Staff link the spouse's own taxpayer account to a married filing jointly return.
+// That account gives the spouse signature (Pub 5838 5-5). Linking changes who
+// signs, so earlier XML, review and signatures lapse.
+const spouseLinkBody = z.object({ spouseUsername: z.string().trim().min(1).max(255) }).strict();
+
+router.post(
+  '/:id/spouse',
+  requireRole('vita_preparer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_RETURN_SPOUSE_LINKED', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.id as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
+        action: 'return_link_spouse',
+      });
+      const parsed = spouseLinkBody.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'spouseUsername is required', requestId: req.requestId } });
+        return;
+      }
+      if (refuseLockedReturn(req, res, ret.efileStatus)) return;
+      if (ret.filingStatus !== 'married_joint') {
+        res.status(422).json({ error: { code: 'NOT_JOINT_RETURN', message: 'Only a married filing jointly return has a spouse.', requestId: req.requestId } });
+        return;
+      }
+      const [account] = await db
+        .select()
+        .from(users)
+        .where(and(eq(users.tenantId, ret.tenantId), eq(users.username, parsed.data.spouseUsername)))
+        .limit(1);
+      // One answer for every unusable account, so the reply does not show which names exist.
+      if (!account || account.role !== 'taxpayer' || !account.active || account.id === ret.taxpayerUserId) {
+        res.status(422).json({ error: { code: 'SPOUSE_ACCOUNT_INVALID', message: 'The spouse needs their own active taxpayer account, different from the filer.', requestId: req.requestId } });
+        return;
+      }
+      await storage.updateFederalTaxReturn(ret.id, { spouseUserId: account.id });
+      await voidFilingApprovals(ret.id, ret.tenantId);
+      const updated = await storage.getFederalTaxReturn(ret.id);
+      res.json({ return: updated ? toReturnDetail(updated, ctx.role) : null });
     } catch (err) {
       next(err);
     }

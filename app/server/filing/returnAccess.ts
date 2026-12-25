@@ -42,6 +42,8 @@ export interface AuthContext {
 export interface AuthorizeReturnOptions {
   /** When true, a taxpayer who OWNS the return is allowed. Default: true. */
   allowTaxpayerOwner?: boolean;
+  /** When true, the taxpayer linked as the spouse on a joint return is allowed too. Default: false. */
+  allowSpouse?: boolean;
   /** Roles (besides an allowed owning taxpayer) permitted to act. */
   roles?: VitaRole[];
   /** Action label for audit records. */
@@ -102,7 +104,8 @@ export async function authorizeReturn(
   const isTaxpayer = ctx.role === 'taxpayer';
   if (isTaxpayer) {
     // Taxpayers may only ever touch their OWN returns, and only when allowed.
-    if (!allowTaxpayerOwner || ret.taxpayerUserId !== ctx.userId) {
+    const isLinkedSpouse = opts.allowSpouse === true && !!ret.spouseUserId && ret.spouseUserId === ctx.userId;
+    if (!isLinkedSpouse && (!allowTaxpayerOwner || ret.taxpayerUserId !== ctx.userId)) {
       await recordRequiredDenialAudit(ctx.request, {
         tenantId: ctx.tenantId,
         userId: ctx.userId,
