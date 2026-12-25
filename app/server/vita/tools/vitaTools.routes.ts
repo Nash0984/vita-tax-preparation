@@ -5,12 +5,17 @@
  *   GET  /eitc-atlas        any signed-in user: published EITC parameters
  *   POST /eitc              any signed-in user: credit for one scenario
  *   GET  /mef-status        staff: IRS MeF availability and the transmission setting
+ *   GET  /policy-parameters any signed-in user: one parameter value and its source, by date
  *
  * Nothing here stores data. No request body is logged.
  */
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
-import { ManualReviewRequiredError } from '@workspace/policy-parameters';
+import {
+  ManualReviewRequiredError,
+  describePolicyParameterSource,
+  getIncomeTaxPolicyRecordAsOfDate,
+} from '@workspace/policy-parameters';
 import { requireRole } from '../../identity/rbac';
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
@@ -19,7 +24,17 @@ import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from '.
 
 const STAFF = ['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin'] as const;
 
+// Accepts "2025-06-01". Rejects "2025-6-1". The lookup then rejects dates that do not exist.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 const yearQuery = z.object({ taxYear: z.coerce.number().int().min(2024).max(2026).default(2025) });
+const policyParameterQuery = z
+  .object({
+    key: z.string().trim().min(1).max(200),
+    jurisdiction: z.string().trim().min(1).max(20),
+    asOf: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.'),
+  })
+  .strict();
 const eitcBody = z
   .object({
     taxYear: z.number().int().min(2024).max(2026).default(2025),
@@ -96,6 +111,27 @@ export function createVitaToolsRouter(): Router {
       });
     } catch (error) {
       if (error instanceof ManualReviewRequiredError) return manualReview(res, parsed.data.taxYear);
+      next(error);
+    }
+  });
+
+  router.get('/policy-parameters', (req: Request, res: Response, next: NextFunction) => {
+    const parsed = policyParameterQuery.safeParse(req.query);
+    if (!parsed.success) return badRequest(res, parsed.error);
+    try {
+      const record = getIncomeTaxPolicyRecordAsOfDate(parsed.data.key, parsed.data.jurisdiction, parsed.data.asOf);
+      res.json({ asOf: parsed.data.asOf, source: describePolicyParameterSource(record), value: record.value });
+    } catch (error) {
+      if (error instanceof ManualReviewRequiredError) {
+        res.status(422).json({
+          error: {
+            code: 'MANUAL_REVIEW_REQUIRED',
+            reason: error.reason,
+            message: 'No approved value applies on that date. A person must review the rules first.',
+          },
+        });
+        return;
+      }
       next(error);
     }
   });
