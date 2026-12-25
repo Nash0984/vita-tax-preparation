@@ -20,10 +20,12 @@ If step 4 fails, the log names the cause. Fix the value in the service's "Enviro
 
 ## What the demo does and does not do
 
-- Sign-in uses a demo card with four made-up roles: taxpayer, preparer, reviewer, coordinator. No passwords, no real people.
+- Sign-in uses a demo card with five made-up roles: taxpayer, spouse, preparer, reviewer, coordinator. No passwords, no real people. Staff roles hold made-up practice certifications.
 - No IRS connection. The last step stays switched off. No IRS identifiers are set.
 - Document upload is switched off.
-- Do not type real taxpayer data into it.
+- Do not type real taxpayer data into it. Every page carries a "Practice site. Do not enter real information" banner. Search engines are told to skip the site. A number that looks like an SSN but is not in the made-up range 900-70-xxxx is refused.
+- Everyone who has the address shares one practice tenant. The practice households are restored every time the free site wakes, and again at the first sign-in after 6 hours awake (`docs/2026-12-25-demo-reset.md`).
+- Sign-in attempts are limited per address: 10 failed password attempts in 15 minutes, 60 practice sign-ins a minute (`docs/2026-12-25-sign-in-rate-limits.md`).
 
 ## Updates and the database
 
@@ -66,6 +68,10 @@ This replaces the role SQL in `docs/2026-12-25-demo-hosting.md`, which made the 
 - Free-plan memory is 512 MB. Peak use of this app was not measured.
 - Neon's free plan suspends the database after 5 minutes idle. The first sign-in after that waits for it to wake.
 - Page addresses and plan limits change. Re-read https://render.com/docs/free and https://neon.com/pricing on the day.
+
+## Rehearsal
+
+A clean checkout of `main` was built with the `render.yaml` build command and started with its start command, using only the settings in `render.yaml`, against a throwaway PostgreSQL with a limited owner. Build, provision, migrate and start all passed, `/api/health` and `/api/health/ready` answered ok, and one single household went through the whole ceremony and produced its PDF. Peak memory of the web process was 207 MB, against the 512 MB free limit. Details and deviations: `docs/2026-12-25-demo-rehearsal.md`.
 
 ## Sources, read 2026-12-25
 
