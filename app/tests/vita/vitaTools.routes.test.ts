@@ -146,3 +146,42 @@ describe('GET /api/vita/maryland-counties', () => {
     expect(res.body.counties).toEqual([...res.body.counties].sort());
   });
 });
+
+const POLICY_URL = '/api/vita/policy-parameters';
+const PA_FLAT_RATE = 0.0307;
+
+describe('GET /api/vita/policy-parameters', () => {
+  const rows: ReadonlyArray<{ name: string; query: Record<string, string>; status: number; reason?: string }> = [
+    { name: 'first day of the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-01-01' }, status: 200 },
+    { name: 'last day of the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-12-31' }, status: 200 },
+    { name: 'day before the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2024-12-31' }, status: 422, reason: 'missing' },
+    { name: 'day after the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2026-01-01' }, status: 422, reason: 'missing' },
+    { name: 'a date that does not exist', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-02-30' }, status: 422, reason: 'invalid' },
+    { name: 'a date in the wrong format', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-1-1' }, status: 400 },
+    { name: 'no key', query: { jurisdiction: 'PA', asOf: '2025-06-01' }, status: 400 },
+    { name: 'an extra field', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-06-01', ssn: '900-70-0001' }, status: 400 },
+    { name: 'an unknown key', query: { key: 'no.such.key', jurisdiction: 'PA', asOf: '2025-06-01' }, status: 422, reason: 'missing' },
+  ];
+
+  rows.forEach(row => {
+    it(`${row.name} returns ${row.status}`, async () => {
+      const res = await request(app).get(POLICY_URL).query(row.query);
+      expect(res.status).toBe(row.status);
+      if (row.reason) expect(res.body.error.reason).toBe(row.reason);
+      expect(JSON.stringify(res.body)).not.toContain('900-70-0001');
+    });
+  });
+
+  it('returns the value with its citation, source URL, effective dates and publication date', async () => {
+    const res = await request(app).get(POLICY_URL).query({ key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-06-01' });
+    expect(res.body.value).toBe(PA_FLAT_RATE);
+    expect(res.body.source).toMatchObject({
+      key: 'pa.income_tax.flat_rate',
+      effectiveFrom: '2025-01-01',
+      effectiveThrough: '2025-12-31',
+      publishedOn: null,
+    });
+    expect(res.body.source.citation).toEqual(expect.any(String));
+    expect(res.body.source.sourceUrl).toMatch(/^https:\/\//);
+  });
+});
