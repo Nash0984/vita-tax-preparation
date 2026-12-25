@@ -1516,6 +1516,58 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
   });
 });
 
+describe('calculating a stored return without a state (Maryland is one jurisdiction, not the default)', () => {
+  const calc = async (id: string) => {
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    return preparer.post(`/api/returns/${id}/calculate`).send({});
+  };
+  const row = (id: string) => fakeDb.rows(federalTaxReturns).find(r => r.id === id)!;
+
+  it('calculates a Pennsylvania household with no Maryland county, federal tax only', async () => {
+    seedReturn({ id: 'ret-pa-calc', taxpayerUserId: 'u-taxpayer' });
+    row('ret-pa-calc').form1040_data = {
+      taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0001', age: 40 },
+      address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+      income: { w2Income: 3800000 },
+    };
+    const res = await calc('ret-pa-calc');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.calculation.federalTax.totalFederalTax).toBeGreaterThan(0);
+    expect(res.body.calculation.stateSupport).toBe('federal_only');
+    expect(res.body.calculation).not.toHaveProperty('marylandTax');
+    expect(row('ret-pa-calc').adjusted_gross_income).toBeGreaterThan(0);
+    expect(row('ret-pa-calc').total_tax).toBe(res.body.calculation.federalTax.totalFederalTax);
+  });
+
+  it('still adds Maryland tax when the household names a Maryland county', async () => {
+    seedReturn({ id: 'ret-md-calc', taxpayerUserId: 'u-taxpayer' });
+    const res = await calc('ret-md-calc');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.calculation).toHaveProperty('marylandTax');
+    expect(res.body.calculation.stateSupport).toBe('maryland');
+  });
+
+  it('refuses a Maryland address with no county instead of treating it as federal only', async () => {
+    seedReturn({ id: 'ret-md-nocounty', taxpayerUserId: 'u-taxpayer' });
+    row('ret-md-nocounty').form1040_data = {
+      ...row('ret-md-nocounty').form1040_data,
+      address: { street: '1 Main', city: 'Baltimore', state: 'MD', zipCode: '21201' },
+    };
+    const res = await calc('ret-md-nocounty');
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('MARYLAND_COUNTY_REQUIRED');
+    expect(row('ret-md-nocounty').total_tax ?? null).toBeNull();
+  });
+
+  it('refuses a Maryland county that does not exist instead of falling back silently', async () => {
+    seedReturn({ id: 'ret-md-bad', taxpayerUserId: 'u-taxpayer' });
+    row('ret-md-bad').form1040_data = { ...row('ret-md-bad').form1040_data, address: { street: '1 Main', city: 'Nowhere', state: 'MD', zipCode: '21201', county: 'atlantis' } };
+    const res = await calc('ret-md-bad');
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+});
+
 describe('taxpayer-artifact forgery (signer identity, not role labels)', () => {
   function auditActions(): string[] {
     return fakeDb.rows(auditLogs).map((r) => r.action);

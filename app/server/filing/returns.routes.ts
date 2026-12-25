@@ -408,6 +408,20 @@ router.post(
       const income = data.income || {};
       const investmentIncome =
         Number(income.interest ?? 0) + Number(income.dividends ?? 0);
+      // A named Maryland county selects the Maryland calculation. A household with no county gets
+      // federal tax only, so a Pennsylvania or Ohio household is not forced through Maryland rules.
+      // A Maryland address with no county is refused, not silently treated as federal only.
+      const county = String(data.address?.county || data.marylandCounty || '').trim();
+      if (!county && String(data.address?.state || '').toUpperCase() === 'MD') {
+        res.status(422).json({
+          error: {
+            code: 'MARYLAND_COUNTY_REQUIRED',
+            message: 'A Maryland address needs its county before Maryland tax can be calculated.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       const input: VITATaxInput = {
         filingStatus: (ret.filingStatus ||
           'single') as VITATaxInput['filingStatus'],
@@ -429,11 +443,22 @@ router.post(
             ? data.dependents.length
             : (data.dependents ?? 0),
         ),
-        marylandCounty: data.address?.county || data.marylandCounty || '',
+        marylandCounty: county,
         marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
       };
 
-      const calc = await vitaTaxRulesEngine.calculateTax(input);
+      const calc = county
+        ? { ...(await vitaTaxRulesEngine.calculateTax(input)), stateSupport: 'maryland' as const }
+        : await (async () => {
+            const { marylandCounty: _county, marylandResidentMonths: _months, ...federalInput } = input;
+            const federalTax = await vitaTaxRulesEngine.calculateFederalOnly(federalInput);
+            // totalFederalTax is negative when the household gets money back.
+            return {
+              federalTax,
+              totalRefund: federalTax.totalFederalTax < 0 ? Math.abs(federalTax.totalFederalTax) : 0,
+              stateSupport: 'federal_only' as const,
+            };
+          })();
 
       await storage.updateFederalTaxReturn(ret.id, {
         adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
