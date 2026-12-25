@@ -25,7 +25,8 @@ export const estimateRequestSchema = z
   .object({
     taxYear: z.number().int().min(2024).max(2026).default(2025),
     filingStatus: z.enum(['single', 'married_joint', 'married_separate', 'head_of_household']),
-    marylandCounty: z.string().trim().min(1).max(40),
+    /** Optional and ignored by the federal figures. If given, it must be a known Maryland county. */
+    marylandCounty: z.string().trim().min(1).max(40).optional(),
     taxpayerAge: z.number().int().min(0).max(120).default(40),
     spouseAge: z.number().int().min(0).max(120).optional(),
     dependents: z
@@ -58,7 +59,7 @@ export const estimateRequestSchema = z
     if (value.selfEmploymentExpenses > value.selfEmploymentGross) {
       ctx.addIssue({ code: 'custom', path: ['selfEmploymentExpenses'], message: 'Expenses cannot exceed gross self-employment income in this estimate.' });
     }
-    if (!MARYLAND_COUNTY_CODES.has(value.marylandCounty.toLowerCase())) {
+    if (value.marylandCounty !== undefined && !MARYLAND_COUNTY_CODES.has(value.marylandCounty.toLowerCase())) {
       ctx.addIssue({ code: 'custom', path: ['marylandCounty'], message: 'Choose a Maryland county from the list.' });
     }
   });
@@ -98,8 +99,8 @@ export function toHouseholdInput(request: EstimateRequest): TaxHouseholdInput {
   return {
     taxYear: request.taxYear,
     filingStatus: request.filingStatus,
-    jurisdictionCode: 'MD',
-    marylandCounty: request.marylandCounty.toLowerCase(),
+    // The federal estimate reads no state. A county, if sent, does not change the figures.
+    jurisdictionCode: 'US',
     taxpayer: { age: request.taxpayerAge },
     spouse: request.spouseAge === undefined ? undefined : { age: request.spouseAge },
     dependents: request.dependents.map((d) => ({
@@ -128,7 +129,7 @@ export function toHouseholdInput(request: EstimateRequest): TaxHouseholdInput {
 export async function estimateFederalTax(request: EstimateRequest): Promise<EstimateResult> {
   let result: TaxCalculationResult;
   try {
-    result = await policyEngineTaxCalculationService.calculateTax(toHouseholdInput(request));
+    result = await policyEngineTaxCalculationService.calculateFederalTax(toHouseholdInput(request));
   } catch (error) {
     if (error instanceof ManualReviewRequiredError) {
       throw new EstimateInputError(

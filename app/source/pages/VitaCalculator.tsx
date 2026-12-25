@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Input, Select, Spinner } from '../components/ui-lite';
 import { api, ApiError, errorMessage } from '../lib/api';
@@ -39,17 +39,12 @@ const YEARS = [
 ];
 const money = (n: number) =>
   n.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 });
-const countyLabel = (code: string) =>
-  code.split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const wholeDollars = (v: string) => (v.trim() === '' ? 0 : Number(v));
 
 export default function VitaCalculator() {
-  const [counties, setCounties] = useState<string[]>([]);
-  const [countiesError, setCountiesError] = useState<string | null>(null);
   const [form, setForm] = useState({
     taxYear: '2025',
     filingStatus: 'single',
-    marylandCounty: '',
     taxpayerAge: '40',
     spouseAge: '',
     wages: '',
@@ -67,13 +62,6 @@ export default function VitaCalculator() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<EstimateResponse | null>(null);
 
-  useEffect(() => {
-    api
-      .get<{ counties: string[] }>('/api/vita/maryland-counties')
-      .then((r) => setCounties(r.counties))
-      .catch((e) => setCountiesError(errorMessage(e)));
-  }, []);
-
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -87,7 +75,6 @@ export default function VitaCalculator() {
     const body = {
       taxYear: Number(form.taxYear),
       filingStatus: form.filingStatus,
-      marylandCounty: form.marylandCounty,
       taxpayerAge: wholeDollars(form.taxpayerAge),
       ...(joint ? { spouseAge: wholeDollars(form.spouseAge) } : {}),
       dependents: dependents.map((d) => ({ age: wholeDollars(d.age), relationship: d.relationship })),
@@ -148,19 +135,10 @@ export default function VitaCalculator() {
           <div className="row">
             <Select label="Tax year" required options={YEARS} value={form.taxYear} error={fieldErrors.taxYear} onChange={set('taxYear')} />
             <Select label="Filing status" required options={FILING_STATUS} value={form.filingStatus} error={fieldErrors.filingStatus} onChange={set('filingStatus')} />
-            <Select
-              label="Maryland county"
-              required
-              placeholder="Choose a county"
-              options={counties.map((c) => ({ value: c, label: countyLabel(c) }))}
-              value={form.marylandCounty}
-              error={fieldErrors.marylandCounty ?? countiesError ?? undefined}
-              onChange={set('marylandCounty')}
-            />
           </div>
           <p className="ui-hint" data-testid="state-support-note">
-            The state part of this estimate supports Maryland counties only for now. Pennsylvania and other states are
-            not available in this estimate yet. The federal figures do not depend on the county you choose.
+            This estimate is federal only. It needs no state or county, and the federal figures do not change with
+            either. A Pennsylvania estimate is on its own page. Other states are not available yet.
           </p>
           <div className="row">
             <Input label="Your age" type="number" min="0" max="120" value={form.taxpayerAge} error={fieldErrors.taxpayerAge} onChange={set('taxpayerAge')} />
@@ -226,7 +204,7 @@ export default function VitaCalculator() {
             <p>{error}</p>
           </Alert>
         ) : null}
-        <Button type="submit" disabled={loading || !form.marylandCounty}>
+        <Button type="submit" disabled={loading}>
           {loading ? 'Estimating…' : 'Estimate tax'}
         </Button>
       </form>
