@@ -153,11 +153,10 @@ describe('OpenAPI contract shape', () => {
 });
 
 describe('OpenAPI contract guards match the composition root', () => {
-  const PUBLIC_BY_DESIGN = ['GET /api/health', 'GET /api/vita/search'];
+  const PUBLIC_BY_DESIGN = ['/api/health', '/api/health/ready', '/api/vita/search'];
   const ROUTE_LOCAL_PREFIX = '/api/auth/';
   const guardOf = (path: string): 'none' | 'session' | 'route' => {
-    const key = `GET ${path}`;
-    if (PUBLIC_BY_DESIGN.includes(key) || path === '/api/health') return 'none';
+    if (PUBLIC_BY_DESIGN.includes(path)) return 'none';
     if (path.startsWith(ROUTE_LOCAL_PREFIX)) return 'route';
     return 'session';
   };
