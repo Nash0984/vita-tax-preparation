@@ -22,6 +22,34 @@ const client = new Storage({
 });
 
 export class InvalidObjectPathError extends Error {}
+
+/**
+ * Where documents live. The Replit sidecar exists only on Replit, so a
+ * deployment elsewhere runs with uploads disabled. The switch is
+ * VITA_DOCUMENT_STORAGE: "replit" or "disabled". Unset, a configured private
+ * directory means replit and nothing means disabled. Any other value is
+ * disabled.
+ */
+export type DocumentStorageMode = 'replit' | 'disabled';
+
+export function documentStorageMode(env: NodeJS.ProcessEnv = process.env): DocumentStorageMode {
+  const value = env.VITA_DOCUMENT_STORAGE;
+  if (value === undefined) return (env.PRIVATE_OBJECT_DIR ?? '').trim() ? 'replit' : 'disabled';
+  return value === 'replit' ? 'replit' : 'disabled';
+}
+
+export class DocumentStorageUnavailableError extends Error {
+  readonly status = 503;
+  readonly code = 'DOCUMENT_STORAGE_UNAVAILABLE';
+  readonly expose = true;
+  constructor() {
+    super('Document upload is not available in this deployment.');
+  }
+}
+
+function requireDocumentStorage(): void {
+  if (documentStorageMode() !== 'replit') throw new DocumentStorageUnavailableError();
+}
 export class ObjectNotFoundError extends Error {}
 
 function capabilityKey(): string {
@@ -62,6 +90,7 @@ export function normalizePrivateObjectPath(raw: string): string {
 }
 
 export async function requestUploadURL(tenantId: string, userId: string, metadata: { name: string; size: number; contentType: string }): Promise<{ uploadURL: string; objectPath: string; uploadCapability: string }> {
+  requireDocumentStorage();
   normalizeFilename(metadata.name);
   const objectName = `uploads/${randomUUID()}`;
   const nonce = randomUUID();
@@ -131,6 +160,7 @@ export async function consumeIssuedObjectCapability(
 }
 
 export async function getPrivateObject(path: string): Promise<File> {
+  requireDocumentStorage();
   const normalized = normalizePrivateObjectPath(path);
   const { bucket, name } = bucketPath(`${privateDir()}/${normalized.slice('/objects/'.length)}`);
   const file = client.bucket(bucket).file(name);
