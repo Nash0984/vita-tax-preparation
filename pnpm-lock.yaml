@@ -145,7 +145,7 @@ importers:
         version: 0.4.14
       '@vitejs/plugin-react':
         specifier: 'catalog:'
-        version: 5.2.0(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16))
+        version: 5.2.0(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1))
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1
@@ -166,10 +166,13 @@ importers:
         version: 5.9.3
       vite:
         specifier: 'catalog:'
-        version: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)
+        version: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   lib/document-security:
     devDependencies:
@@ -178,7 +181,7 @@ importers:
         version: 25.9.13
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16))
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1))
 
   lib/policy-parameters:
     dependencies:
@@ -2298,6 +2301,11 @@ packages:
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
 
+  yaml@2.9.1:
+    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
+    engines: {node: '>= 14.6'}
+    hasBin: true
+
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
@@ -3061,7 +3069,7 @@ snapshots:
     dependencies:
       '@types/node': 22.20.8
 
-  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16))':
+  '@vitejs/plugin-react@5.2.0(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@babel/core': 7.29.21
       '@babel/plugin-transform-react-jsx-self': 7.29.7(@babel/core@7.29.21)
@@ -3069,7 +3077,7 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1)
     transitivePeerDependencies:
       - supports-color
 
@@ -3082,21 +3090,21 @@ snapshots:
       chai: 6.3.0
       tinyrainbow: 3.2.1
 
-  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1)
 
-  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16))':
+  '@vitest/mocker@4.1.12(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
       '@vitest/spy': 4.1.12
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@25.9.13)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1)
 
   '@vitest/pretty-format@4.1.12':
     dependencies:
@@ -4246,7 +4254,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16):
+  vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -4258,8 +4266,9 @@ snapshots:
       '@types/node': 22.20.8
       fsevents: 2.3.3
       tsx: 4.23.16
+      yaml: 2.9.1
 
-  vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16):
+  vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -4271,11 +4280,12 @@ snapshots:
       '@types/node': 25.9.13
       fsevents: 2.3.3
       tsx: 4.23.16
+      yaml: 2.9.1
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -4292,7 +4302,7 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@22.20.8)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
@@ -4301,10 +4311,10 @@ snapshots:
     transitivePeerDependencies:
       - msw
 
-  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)):
+  vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@25.9.13)(jsdom@29.1.1(@noble/hashes@1.8.2))(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
       '@vitest/expect': 4.1.12
-      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16))
+      '@vitest/mocker': 4.1.12(vite@7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1))
       '@vitest/pretty-format': 4.1.12
       '@vitest/runner': 4.1.12
       '@vitest/snapshot': 4.1.12
@@ -4321,7 +4331,7 @@ snapshots:
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       tinyrainbow: 3.2.1
-      vite: 7.3.8(@types/node@25.9.13)(tsx@4.23.16)
+      vite: 7.3.8(@types/node@25.9.13)(tsx@4.23.16)(yaml@2.9.1)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@opentelemetry/api': 1.10.0
@@ -4375,6 +4385,8 @@ snapshots:
   xtend@4.0.2: {}
 
   yallist@3.1.1: {}
+
+  yaml@2.9.1: {}
 
   yocto-queue@0.1.0: {}
 

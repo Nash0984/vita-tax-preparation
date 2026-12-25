@@ -1,5 +1,8 @@
 # Demo hosting plan (2026-12-25)
 
+> Update 2026-12-25: the role SQL and the deploy steps below are replaced by `docs/2026-12-25-demo-setup-owner-steps.md`, `deploy/neon-roles.sql` and `render.yaml`. The migration role must not be a login.
+
+
 Recommendation: Render free web service for the app, Neon free plan for the database. Cost: $0 per month. Nothing was created, deployed or spent for this note.
 
 Limits set by the brief: no new monthly cost, Neon for databases, no Replit, no Vercel.
