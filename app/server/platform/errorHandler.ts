@@ -25,6 +25,10 @@ import * as Sentry from '@sentry/node';
 import type { Express, Request, Response, NextFunction } from 'express';
 import { createLogger, redact } from '../platform/logger.service';
 import { requestTransactionFailed } from './requestTransactionState';
+import { isDatabaseUnavailableError } from './databaseUnavailable';
+
+const DATABASE_UNAVAILABLE_STATUS = 503;
+const RETRY_AFTER_SECONDS = '30';
 
 const log = createLogger('error');
 
@@ -64,6 +68,7 @@ interface ErrorBody {
 
 /** HTTP status for an error: a unique violation with no status is a 409. */
 function statusFor(err: HttpError): { status: number; conflict: boolean } {
+  if (isDatabaseUnavailableError(err)) return { status: DATABASE_UNAVAILABLE_STATUS, conflict: false };
   const explicit = err.status || err.statusCode;
   if (explicit) return { status: explicit, conflict: false };
   if (isUniqueViolation(err)) return { status: 409, conflict: true };
@@ -72,6 +77,9 @@ function statusFor(err: HttpError): { status: number; conflict: boolean } {
 
 /** The response body for a status. Server errors never echo internals or FTI. */
 function bodyFor(err: HttpError, status: number, conflict: boolean): ErrorBody {
+  if (isDatabaseUnavailableError(err)) {
+    return { code: 'DATABASE_UNAVAILABLE', message: 'The database is not available. Try again shortly.' };
+  }
   if (status >= 500) {
     return {
       code: err.code || 'INTERNAL_ERROR',
@@ -122,6 +130,9 @@ export function errorHandler(
   });
 
   if (res.headersSent) return;
+  if (status === DATABASE_UNAVAILABLE_STATUS && isDatabaseUnavailableError(err)) {
+    res.setHeader('Retry-After', RETRY_AFTER_SECONDS);
+  }
   res
     .status(status)
     .json({ error: { ...bodyFor(err, status, conflict), requestId } });
