@@ -20,6 +20,16 @@ The two dates are enactment dates of statutes, which the statute text states. Th
 
 The CTC quote covers the $2,200 amount. The refundable $1,700 cap and the phase-out thresholds in the same record keep their existing citation and are not covered by this quote.
 
+## Federal Revenue Procedures: checked, not filled
+
+Official PDFs at irs.gov/pub/irs-drop were fetched for Rev. Proc. 2023-34, 2024-40 and 2025-32. Each states an "as in effect on" date in section 1, not a publication date:
+
+- Rev. Proc. 2023-34: "inflation-adjusted items for 2024 ... as in effect on November 9, 2023".
+- Rev. Proc. 2024-40: "inflation-adjusted items for 2025 ... as in effect on October 22, 2024".
+- Rev. Proc. 2025-32: "inflation-adjusted items for 2026 ... as in effect on October 9, 2025".
+
+The fetch tool also returned a `publish_date` for each PDF (2023-11-14, 2024-10-22, 2025-10-17). That is web metadata, not a date in the document, so it is not used. The Internal Revenue Bulletin issue date is the official publication date and was not fetched. These records stay `unknown`.
+
 ## Still unknown
 
 - `md.income_tax.brackets.2025`: the Maryland Comptroller page returned "Loading..." to the fetch tool, and rules-jawn carries the same citation with no locator. Left in the gap list.
