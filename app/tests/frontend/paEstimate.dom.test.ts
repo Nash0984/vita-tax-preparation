@@ -1,0 +1,160 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+
+const post = vi.fn();
+vi.mock('../../source/lib/api', () => {
+  class ApiError extends Error {
+    code: string;
+    status: number;
+    fields: Array<{ field: string; message: string }>;
+    constructor(message: string, code = 'x', status = 400, fields: Array<{ field: string; message: string }> = []) {
+      super(message);
+      this.code = code;
+      this.status = status;
+      this.fields = fields;
+    }
+  }
+  return {
+    api: { get: vi.fn(), post: (...a: unknown[]) => post(...a) },
+    ApiError,
+    errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
+  };
+});
+
+import PaEstimate from '../../source/pages/PaEstimate';
+import { ApiError } from '../../source/lib/api';
+
+const response = {
+  estimateOnly: true,
+  taxYear: 2025,
+  pennsylvania: {
+    income: { totalPAIncome: 30000 },
+    paStateTax: 921,
+    paFlatTaxRate: 0.0307,
+    paResidentCredit: 0,
+    credits: { paTaxForgiveness: 0, workingPennsylvaniansTaxCredit: 0, totalCredits: 0, forgivenessPct: 0 },
+    taxAfterCredits: 921,
+    paWithholding: 1000,
+    estimatedPayments: 0,
+    totalPayments: 1000,
+    refund: 79,
+  },
+  citations: [
+    { id: 'pa-23', jurisdictionCode: 'PA', citation: '72 P.S. § 7302', title: 'Pennsylvania Personal Income Tax Rate', sourceUrl: 'https://example.gov/x', approvalStatus: 'unapproved_reference_candidate' },
+  ],
+  notice: 'An estimate for practice and screening. It is not a return.',
+};
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  post.mockReset();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const render = async (el: React.ReactElement) => {
+  await act(async () => {
+    root.render(el);
+  });
+};
+const change = async (el: Element, value: string) => {
+  await act(async () => {
+    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, value);
+    el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+  });
+};
+const byLabel = (text: string) => {
+  const label = Array.from(container.querySelectorAll('label')).find((l) => l.textContent?.replace(/\s*\*$/, '').trim() === text);
+  if (!label) throw new Error(`No label "${text}". Labels: ${Array.from(container.querySelectorAll('label')).map((l) => l.textContent).join(' | ')}`);
+  return document.getElementById(label.getAttribute('for')!) as HTMLInputElement;
+};
+const button = (text: string) => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === text) as HTMLButtonElement;
+const submit = async () => {
+  await act(async () => {
+    container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+};
+
+describe('PaEstimate page', () => {
+  it('says it is an estimate, asks for no SSN or name, and starts with nothing chosen', async () => {
+    await render(React.createElement(PaEstimate));
+    expect(container.textContent).toContain('An estimate, not a return');
+    expect(container.textContent).toMatch(/Do not type a Social Security number/);
+    expect(container.querySelector('input[name*="ssn" i]')).toBeNull();
+    expect(byLabel('Schedule SP filing category').value).toBe('');
+  });
+
+  it('keeps submit disabled until the filing category is chosen', async () => {
+    await render(React.createElement(PaEstimate));
+    expect(button('Estimate Pennsylvania tax').disabled).toBe(true);
+    await change(byLabel('Schedule SP filing category'), 'unmarried_separated_deceased');
+    expect(button('Estimate Pennsylvania tax').disabled).toBe(false);
+  });
+
+  it('posts whole-dollar numbers with the stated credits and shows the result and unapproved citations', async () => {
+    post.mockResolvedValue(response);
+    await render(React.createElement(PaEstimate));
+    await change(byLabel('Schedule SP filing category'), 'unmarried_separated_deceased');
+    await change(byLabel('Compensation (wages)'), '30000');
+    await change(byLabel('PA tax withheld'), '1000');
+    await change(byLabel('Schedule SP eligibility income'), '30000');
+    await submit();
+    expect(post).toHaveBeenCalledTimes(1);
+    const [url, body] = post.mock.calls[0] as [string, Record<string, unknown>];
+    expect(url).toBe('/api/vita/pa-estimate');
+    expect(body).toMatchObject({
+      taxYear: 2025,
+      compensationIncome: 30000,
+      paWithholding: 1000,
+      paResidentCredit: 0,
+      federalEarnedIncomeCredit: 0,
+      taxForgiveness: { eligibilityIncomeDollars: 30000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 },
+    });
+    expect(body).not.toHaveProperty('philadelphia');
+    expect(container.textContent).toContain('$921');
+    expect(container.textContent).toContain('Estimated refund');
+    expect(container.textContent).toContain('$79');
+    expect(container.textContent).toContain('72 P.S. § 7302');
+    expect(container.textContent).toContain('Not yet checked');
+  });
+
+  it('sends the Philadelphia block only when the box is ticked, with both halves of the year', async () => {
+    post.mockResolvedValue(response);
+    await render(React.createElement(PaEstimate));
+    await change(byLabel('Schedule SP filing category'), 'married');
+    await act(async () => {
+      (byLabel('Include Philadelphia wage tax') as HTMLInputElement).click();
+    });
+    await change(byLabel('Philadelphia wages before July 1'), '10000');
+    await change(byLabel('Philadelphia wages from July 1'), '10000');
+    await submit();
+    const body = (post.mock.calls[0] as [string, Record<string, unknown>])[1];
+    expect(body.philadelphia).toMatchObject({ resident: true, wagesBeforeJuly1: 10000, wagesOnOrAfterJuly1: 10000 });
+  });
+
+  it('shows a refused year as plain words, not a code', async () => {
+    post.mockRejectedValue(new ApiError('The tax rules for 2024 are not approved yet. A person must review them first.', 'MANUAL_REVIEW_REQUIRED', 422));
+    await render(React.createElement(PaEstimate));
+    await change(byLabel('Schedule SP filing category'), 'married');
+    await submit();
+    expect(container.textContent).toContain('not approved yet');
+    expect(container.textContent).not.toContain('MANUAL_REVIEW_REQUIRED');
+  });
+
+  it('shows field errors beside the fields', async () => {
+    post.mockRejectedValue(new ApiError('Check the highlighted fields.', 'INVALID_INPUT', 400, [{ field: 'compensationIncome', message: 'Too small' }]));
+    await render(React.createElement(PaEstimate));
+    await change(byLabel('Schedule SP filing category'), 'married');
+    await submit();
+    expect(container.textContent).toContain('Too small');
+  });
+});

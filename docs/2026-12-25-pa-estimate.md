@@ -13,3 +13,7 @@
 ## Next steps for Pennsylvania
 
 2: a screen for the estimate. 3: a PA-40 return record (table, storage, routes). 4: generate the PA-40 PDF and XML from a stored record. The e-file path for Pennsylvania is not in scope until the owner enables IRS and state transmission.
+
+## Step 2 (this PR): the screen
+
+`/pa-estimate` (staff roles, same as `/calculator`) posts to the route and shows the result, the Philadelphia part when ticked, and the citations with a "Not yet checked" badge. The filing category starts empty and the button stays disabled until one is chosen, so Schedule SP is never assumed. Only 2025 is offered because only 2025 has approved Pennsylvania parameters. There is no navigation link yet, matching `/calculator`.
