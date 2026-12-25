@@ -251,6 +251,27 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     expect((await coordinator.agent.post('/api/intake/no-such-intake/assign').send({ volunteerUserId: id('demo.preparer') })).status).toBe(404);
     expect((await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({})).status).toBe(400);
 
+    // Once a return exists for the intake, the preparer who started it keeps it.
+    const started = await preparer.agent.post('/api/returns').send({
+      intakeSessionId: 'practice-single-wages',
+      taxYear: 2025,
+      filingStatus: 'single',
+      form1040Data: {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+        income: { w2Income: 3800000, federalWithholding: 0, interest: 0, otherIncome: 0 },
+        dependents: [],
+      },
+    });
+    expect(started.status, JSON.stringify(started.body)).toBe(201);
+    for (const target of [id('demo.preparer'), null]) {
+      const refused = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: target });
+      expect(refused.status, JSON.stringify(refused.body)).toBe(409);
+      expect(refused.body.error.code).toBe('RETURN_STARTED');
+    }
+    expect(adminSql(`SELECT assigned_volunteer_id FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'practice-single-wages'`)).toBe(id('demo.preparer'));
+    adminSql(`DELETE FROM jawn_vita_efile_diy.federal_tax_returns WHERE intake_session_id = 'practice-single-wages' AND tenant_id = '${DEMO_TENANT_ID}'`);
+
     // A preparer without an active certification cannot take one.
     adminSql(`UPDATE jawn_vita_efile_diy.volunteer_certifications SET expires_at = now() - interval '1 day', issued_at = now() - interval '400 days'
       WHERE volunteer_user_id = '${id('demo.preparer')}'`);

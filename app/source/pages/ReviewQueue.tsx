@@ -1,3 +1,4 @@
+import { Link } from '../lib/router';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
@@ -392,6 +393,9 @@ export default function ReviewQueue() {
                 ) : null}
 
                 <div className="row" style={{ marginTop: '1rem' }}>
+                  <Link to={`/form8879/${String(ret.id)}`}>
+                    Form 8879<span className="visually-hidden"> for return {String(ret.id)}</span>
+                  </Link>
                   {canSign(user, status) && (
                     <Button
                       variant="secondary"

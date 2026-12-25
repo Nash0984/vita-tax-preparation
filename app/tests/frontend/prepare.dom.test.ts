@@ -197,6 +197,8 @@ describe('Prepare return', () => {
     expect(container.textContent).toContain('Total federal tax: $2,500.00');
     expect(container.textContent).toContain('The Form 1040 has not been built yet');
     expect(container.textContent).toContain('A quality reviewer has not reviewed the return.');
+    // Staff reach the Form 8879 page from here: the signatures and the ERO PIN are done there.
+    expect(container.querySelector('a[href="#/form8879/ret-1"]')?.textContent).toContain('Form 8879');
   });
 
   it('refuses a bad SSN, shows the field error and sends nothing', async () => {
