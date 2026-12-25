@@ -58,6 +58,27 @@ const fixtures = vi.hoisted(() => {
       note: 'Practice catalog.',
     },
     '/api/admin/rules/drafts': { items: [] },
+    '/api/intake/queue': {
+      sessions: [
+        {
+          id: 'in-1', taxYear: 2025, primaryFirstName: 'Pat', primaryLastName: 'Practice-Single', filingStatus: 'single', state: 'PA',
+          practice: true, scenario: 'Single filer in Pennsylvania.', income: { wages: 38000, interest: 0, otherIncome: 0 },
+          prefill: { taxpayer: { ssn: '900-70-0101', age: 40 }, spouse: null, dependents: [], address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' } },
+          returnId: null, returnStatus: null,
+        },
+        {
+          id: 'in-2', taxYear: 2025, primaryFirstName: 'Jordan', primaryLastName: 'Practice-Family', filingStatus: 'married_joint', state: 'OH',
+          practice: true, scenario: 'Married couple with two children in Ohio.', income: { wages: 52000, interest: 120, otherIncome: 0 },
+          prefill: {
+            taxpayer: { ssn: '900-70-0201', age: 34 },
+            spouse: { firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 33 },
+            dependents: [{ firstName: 'Robin', lastName: 'Practice-Family', ssn: '900-70-0203', age: 8, relationship: 'child' }],
+            address: { street: '2 Practice Lane', city: 'Columbus', state: 'OH', zipCode: '43215' },
+          },
+          returnId: null, returnStatus: null,
+        },
+      ],
+    },
     '/api/form8879/ret-1': {
       viewer: 'taxpayer',
       form8879: { status: 'pending_taxpayer', taxpayerSigned: false, spouseRequired: true, spouseSigned: false, eroAttested: false },
@@ -120,6 +141,9 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/eitc-reference', role: 'taxpayer' },
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
+  { path: '/prepare', role: 'vita_preparer' },
+  { path: '/prepare/in-1', role: 'vita_preparer' },
+  { path: '/prepare/in-2', role: 'vita_preparer' },
   { path: '/form8879/ret-1', role: 'taxpayer' },
   { path: '/form8879/ret-1', role: 'vita_site_coordinator' },
 ];

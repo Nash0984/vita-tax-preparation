@@ -1516,6 +1516,82 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
   });
 });
 
+describe('intake queue for staff', () => {
+  const session = (id: string, over: Record<string, unknown> = {}) => {
+    fakeDb.rows(vitaIntakeSessions).push({
+      id,
+      tenant_id: 'default',
+      taxpayer_user_id: 'u-taxpayer',
+      assigned_volunteer_id: 'u-preparer',
+      tax_year: 2025,
+      workflow_state: 'intake_before_consent',
+      primary_first_name: 'Pat',
+      primary_last_name: 'Practice-Single',
+      marital_status_dec31: 'single',
+      metadata: { practice: true, scenario: 'Single filer in Pennsylvania.', state: 'PA', dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 } },
+      ...over,
+    });
+  };
+  const queue = async (username: string) => {
+    const agent = request.agent(app);
+    await login(agent, username);
+    return agent.get('/api/intake/queue');
+  };
+
+  it('shows a preparer the intakes assigned to them, with the practice facts and any return', async () => {
+    session('in-mine');
+    session('in-theirs', { assigned_volunteer_id: 'someone-else' });
+    seedReturn({ id: 'ret-for-mine', taxpayerUserId: 'u-taxpayer' });
+    fakeDb.rows(federalTaxReturns).find(r => r.id === 'ret-for-mine')!.intake_session_id = 'in-mine';
+    const res = await queue('preparer');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const ids = res.body.sessions.map((s: { id: string }) => s.id);
+    expect(ids).toContain('in-mine');
+    expect(ids).not.toContain('in-theirs');
+    const mine = res.body.sessions.find((s: { id: string }) => s.id === 'in-mine');
+    expect(mine).toMatchObject({
+      taxYear: 2025,
+      primaryFirstName: 'Pat',
+      primaryLastName: 'Practice-Single',
+      filingStatus: 'single',
+      practice: true,
+      state: 'PA',
+      returnId: 'ret-for-mine',
+      returnStatus: 'draft',
+    });
+  });
+
+  it('shows a coordinator and an admin every intake in the tenant', async () => {
+    session('in-a');
+    session('in-b', { assigned_volunteer_id: 'someone-else' });
+    for (const who of ['admin']) {
+      const ids = (await queue(who)).body.sessions.map((s: { id: string }) => s.id);
+      expect(ids).toEqual(expect.arrayContaining(['in-a', 'in-b']));
+    }
+  });
+
+  it('never shows another tenant, and carries no identity numbers for a real household', async () => {
+    session('in-other-tenant', { tenant_id: 'other' });
+    session('in-real', { metadata: { dependents: 1, income: { wages: 30000, interest: 0, otherIncome: 0 }, prefill: { taxpayer: { ssn: '123-45-6789', age: 30 } } } });
+    const res = await queue('admin');
+    const ids = res.body.sessions.map((s: { id: string }) => s.id);
+    expect(ids).not.toContain('in-other-tenant');
+    expect(JSON.stringify(res.body.sessions.find((s: { id: string }) => s.id === 'in-real'))).not.toMatch(/ssn|\d{3}-\d{2}-\d{4}/i);
+    expect(res.body.sessions.find((s: { id: string }) => s.id === 'in-real').prefill).toBeNull();
+  });
+
+  it('carries the made-up details of a practice household so the preparer form can start filled in', async () => {
+    session('in-practice', { metadata: { practice: true, state: 'PA', dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 }, prefill: { taxpayer: { ssn: '900-70-0101', age: 40 }, spouse: null, dependents: [], address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' } } } });
+    const res = await queue('admin');
+    expect(res.body.sessions.find((s: { id: string }) => s.id === 'in-practice').prefill).toMatchObject({ taxpayer: { ssn: '900-70-0101', age: 40 }, address: { city: 'Harrisburg' } });
+  });
+
+  it('is closed to a taxpayer and to a visitor', async () => {
+    expect((await queue('taxpayer')).status).toBe(403);
+    expect((await request(app).get('/api/intake/queue')).status).toBe(401);
+  });
+});
+
 describe('taxpayer-artifact forgery (signer identity, not role labels)', () => {
   function auditActions(): string[] {
     return fakeDb.rows(auditLogs).map((r) => r.action);

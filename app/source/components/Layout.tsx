@@ -47,6 +47,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <>
                 <NavLink to="/dashboard">My taxes</NavLink>
                 <NavLink to="/intake">Start return</NavLink>
+                {isStaff ? <NavLink to="/prepare">Prepare returns</NavLink> : null}
                 {isStaff ? (
                   <NavLink to="/quality-review">
                     Quality review and e-file
