@@ -10,6 +10,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "2024 Maryland Resident Booklet, Maryland Tax Table (printed pages 26–32), including the owner-approved upper-bound correction at taxable income $35,950",
       "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2024/Resident-Booklet.pdf",
       "sourceEvidence": {
@@ -2042,6 +2043,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "2025 Maryland Resident Booklet, Maryland Tax Table (printed pages 26–32), including the owner-approved upper-bound correction at taxable income $35,950",
       "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf",
       "sourceEvidence": {

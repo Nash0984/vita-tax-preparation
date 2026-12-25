@@ -18,6 +18,7 @@ import {
 import { incomeTaxPolicyDocument } from './parameterAuthority';
 import marylandIncomeTaxParameterData from './data/maryland-income-tax-parameters.json';
 import marylandStateTaxTableData from './data/maryland-state-tax-tables.json';
+import sourceGapsData from './data/source-gaps.json';
 
 const record = (overrides: Partial<VersionedPolicyParameter>): VersionedPolicyParameter => ({
   key: 'test.rate',
@@ -191,6 +192,7 @@ test('source description carries citation, dates and review state, and null when
     citation: '26 U.S.C. § 1(j)',
     sourceUrl: 'https://example.gov/policy',
     publishedOn: '2024-10-22',
+    publishedOnStatus: 'recorded',
     effectiveFrom: '2025-07-01',
     effectiveThrough: '2025-12-31',
     evidenceReview: 'none',
@@ -224,33 +226,56 @@ const incomeTaxRecords: VersionedPolicyParameter[] = [
 const SPECIFIC_LOCATOR =
   /§|\bsections? \d|\bIRC \d|Instructions? \d|Instructions for|Worksheet|\bTables?\b|pages? \d|Schedules? [A-Z0-9]|\bRev\. Proc\. \d|Revenue Procedure \d|Publication \d|Form [A-Z0-9-]+ Instructions|PA-40 Instructions|Form FTB \d+|Form \d+/i;
 
-/**
- * Records whose citation names a source but not a place in it. The list may only shrink.
- * A new record must carry a specific locator or the test fails.
- */
-const CITATION_LOCATOR_GAPS = new Set<string>([
-  'federal.income_tax.ctc.2025',
-  'md.income_tax.brackets.2025',
-  'philadelphia.wage_tax.nonresident_rate',
-  'philadelphia.wage_tax.resident_rate',
-  'pa.working_pennsylvanians_tax_credit.federal_eitc_percent',
-]);
+interface SourceGaps {
+  publishedOnMissing: Array<{ jurisdiction: string; parameter: string; effectiveFrom: string }>;
+  citationLocatorMissing: string[];
+}
 
-test('every approved income-tax record names a specific place in its source, apart from the listed gaps', () => {
-  const unlisted = incomeTaxRecords
-    .filter(r => r.status === 'approved')
-    .filter(r => !SPECIFIC_LOCATOR.test(r.citation))
-    .map(r => r.key)
-    .filter(key => !CITATION_LOCATOR_GAPS.has(key));
-  assert.deepEqual(unlisted, []);
+/** The ratchet. Both lists in this file must equal what the records show today. */
+const gaps = sourceGapsData as SourceGaps;
+
+const gapId = (jurisdiction: string, parameter: string, effectiveFrom: string): string =>
+  `${jurisdiction}|${parameter}|${effectiveFrom}`;
+
+test('source-gaps.json lists exactly the records that have no publication date', () => {
+  const actual = incomeTaxRecords
+    .filter(r => !r.publishedOn)
+    .map(r => gapId(r.jurisdictionCode, r.key, r.effectiveFrom))
+    .sort();
+  const listed = gaps.publishedOnMissing.map(g => gapId(g.jurisdiction, g.parameter, g.effectiveFrom)).sort();
+  assert.deepEqual(listed, actual);
 });
 
-test('the listed citation gaps are still gaps, so the list only shrinks', () => {
-  const stillGaps = new Set(
-    incomeTaxRecords.filter(r => !SPECIFIC_LOCATOR.test(r.citation)).map(r => r.key),
-  );
-  const fixed = [...CITATION_LOCATOR_GAPS].filter(key => !stillGaps.has(key));
-  assert.deepEqual(fixed, [], 'Remove these keys from CITATION_LOCATOR_GAPS.');
+test('source-gaps.json lists exactly the approved records whose citation names no place in its source', () => {
+  const actual = [
+    ...new Set(
+      incomeTaxRecords
+        .filter(r => r.status === 'approved' && !SPECIFIC_LOCATOR.test(r.citation))
+        .map(r => r.key),
+    ),
+  ].sort();
+  assert.deepEqual([...gaps.citationLocatorMissing].sort(), actual);
+});
+
+test('every income-tax record carries a publication date or says the date is unknown', () => {
+  const neither = incomeTaxRecords
+    .filter(r => !r.publishedOn && r.publishedOnStatus !== 'unknown')
+    .map(r => r.key);
+  assert.deepEqual(neither, []);
+});
+
+test('a record cannot carry both a publication date and the unknown status', () => {
+  const both = versionedPolicyParameterSchema.safeParse({
+    ...record({}),
+    publishedOn: '2024-10-22',
+    publishedOnStatus: 'unknown',
+  });
+  assert.equal(both.success, false);
+});
+
+test('the description reports unknown when no date is recorded and recorded when one is', () => {
+  assert.equal(describePolicyParameterSource(record({ publishedOnStatus: 'unknown' })).publishedOnStatus, 'unknown');
+  assert.equal(describePolicyParameterSource(record({ publishedOn: '2024-10-22' })).publishedOnStatus, 'recorded');
 });
 
 // Accepts "https://www.irs.gov/pub/irs-prior/p970--2024.pdf". Rejects "http://example.gov".
@@ -261,19 +286,4 @@ test('every income-tax record has an https source URL and a date range that does
     assert.match(r.sourceUrl, HTTPS_URL, r.key);
     assert.ok(r.effectiveThrough === null || r.effectiveThrough >= r.effectiveFrom, r.key);
   });
-});
-
-/**
- * Publication dates are not guessed. Each record gets one only when a person has read
- * the date from the source. The count of records without one may only go down.
- */
-const RECORDS_WITHOUT_PUBLICATION_DATE_CEILING = 43;
-
-test('records without a recorded publication date stay at or under the ceiling', () => {
-  const without = incomeTaxRecords.filter(r => !r.publishedOn).length;
-  assert.ok(
-    without <= RECORDS_WITHOUT_PUBLICATION_DATE_CEILING,
-    `${without} records lack publishedOn; the ceiling is ${RECORDS_WITHOUT_PUBLICATION_DATE_CEILING}. Lower the ceiling when you add dates.`,
-  );
-  assert.equal(incomeTaxRecords.length, RECORDS_WITHOUT_PUBLICATION_DATE_CEILING + incomeTaxRecords.filter(r => r.publishedOn).length);
 });
