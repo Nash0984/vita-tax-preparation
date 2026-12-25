@@ -12,7 +12,7 @@ import path from 'node:path';
 import { once } from 'node:events';
 import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseStringPromise } from 'xml2js';
 import { hashPassword } from '../../server/identity/auth';
 import { discoverVitaMigrations } from '../../server/migrationLedger';
@@ -95,21 +95,54 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   }
 
+  /**
+   * Starts the production bundle and resolves only when THIS child says it is
+   * listening ('api-ready' over IPC). A health probe alone could be answered by
+   * another process that took the port after freePort() released it.
+   */
   async function start(): Promise<void> {
     serverOutput = '';
-    server = spawn(process.execPath, ['dist/server/index.js'], {
-      cwd, env, stdio: ['ignore', 'pipe', 'pipe'],
+    const child = spawn(process.execPath, ['dist/server/index.js'], {
+      cwd, env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
     });
-    server.stdout!.on('data', chunk => { serverOutput += chunk; });
-    server.stderr!.on('data', chunk => { serverOutput += chunk; });
-    for (let attempt = 0; attempt < 150; attempt++) {
-      if (server.exitCode !== null) throw new Error(`Production boot failed: ${serverOutput}`);
-      try {
-        if ((await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(1000) })).ok) return;
-      } catch { /* listener not open yet */ }
-      await new Promise(resolve => setTimeout(resolve, 100));
+    server = child;
+    child.stdout!.on('data', chunk => { serverOutput += chunk; });
+    child.stderr!.on('data', chunk => { serverOutput += chunk; });
+    child.on('exit', (code, signal) => {
+      serverOutput += `\n[server exited code=${code} signal=${signal}]\n`;
+    });
+    const ready = new Promise<void>((resolve, reject) => {
+      child.once('message', message => message === 'api-ready'
+        ? resolve()
+        : reject(new Error(`Unexpected boot message: ${String(message)}`)));
+      child.once('exit', () => reject(new Error(`Production boot failed: ${serverOutput}`)));
+    });
+    const timedOut = new Promise<never>((_resolve, reject) => {
+      setTimeout(() => reject(new Error(`Production boot timed out: ${serverOutput}`)), 15_000).unref();
+    });
+    await Promise.race([ready, timedOut]);
+    const health = await fetch(`${baseUrl}/api/health`, { signal: AbortSignal.timeout(2000) });
+    if (!health.ok || child.exitCode !== null) {
+      throw new Error(`Production server not healthy after boot: ${serverOutput}`);
     }
-    throw new Error(`Production boot timed out: ${serverOutput}`);
+  }
+
+  /** Starts the server on a fresh port, retrying when another process took the port first. */
+  async function startOnFreshPort(): Promise<void> {
+    const attempts = 3;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      const appPort = await freePort();
+      env.jawn_vita_efile_diy_port = String(appPort);
+      baseUrl = `http://127.0.0.1:${appPort}`;
+      try {
+        await start();
+        return;
+      } catch (error) {
+        const portTaken = /EADDRINUSE/.test(serverOutput);
+        await stop();
+        if (!portTaken || attempt === attempts) throw error;
+      }
+    }
   }
 
   async function stop(): Promise<void> {
@@ -277,11 +310,16 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     env.jawn_vita_efile_diy_mef_endpoint = `https://127.0.0.1:${address.port}/mef`;
     env.jawn_vita_efile_diy_mef_efin = '123456';
     env.NODE_EXTRA_CA_CERTS = tlsCert;
-    const appPort = await freePort();
-    env.jawn_vita_efile_diy_port = String(appPort);
-    baseUrl = `http://127.0.0.1:${appPort}`;
-    await start();
+    await startOnFreshPort();
   }, 90_000);
+
+  // A failed test prints what the server process said, so a refused connection
+  // shows whether the server crashed, never started, or was replaced.
+  afterEach(({ task }) => {
+    if (task.result?.state === 'fail') {
+      console.error(`[filing lifecycle ${reply}] server running=${server?.exitCode === null}\n${serverOutput}`);
+    }
+  });
 
   afterAll(async () => {
     await stop();
