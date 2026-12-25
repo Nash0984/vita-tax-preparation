@@ -101,6 +101,7 @@ import { hashPassword } from '../../server/identity/auth';
 import {
   assertReadyForQueue,
   setForm8879Gate,
+  recordSignature,
   captureConsent,
 } from '../../server/filing/consentSignature.service';
 import { IRC_7216_FORM_VERSIONS } from '../../server/filing/taxpayerConsent.service';
@@ -218,6 +219,17 @@ function seedReturn(r: {
     },
     form1040_xml: '<Return><Doc/></Return>',
   });
+}
+
+/**
+ * Pub 5838 5-2 and 5-3: after a passing review the reviewer re-checks the photo ID and contacts
+ * the taxpayer, and only then does the taxpayer sign.
+ */
+async function advise(reviewer: ReturnType<typeof request.agent>, returnId: string) {
+  const res = await reviewer
+    .post('/api/quality-review/advice')
+    .send({ returnId, idRechecked: true, contactMethod: 'in_person' });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
 }
 
 const STAFF_ROLES = [
@@ -527,6 +539,23 @@ describe('full canonical lifecycle', () => {
     expect(consent.status).toBe(201);
     expect(consent.body.consent.id).toBeTruthy();
 
+    // Quality review by a DIFFERENT user, then the reviewer advises the taxpayer.
+    const review = await reviewer
+      .post('/api/quality-review')
+      .send({ returnId, checklist: passingChecklist() });
+    expect(review.status).toBe(200);
+
+    // The taxpayer cannot sign until the reviewer has advised them.
+    const unadvised = await taxpayer.post('/api/signature').send({
+      returnId,
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Ada Filer',
+    });
+    expect(unadvised.status).toBe(409);
+    expect(unadvised.body.error.code).toBe('ADVICE_REQUIRED');
+    await advise(reviewer, returnId);
+
     // Taxpayer signature by the OWNING taxpayer — server computes the hash itself.
     const sig = await taxpayer.post('/api/signature').send({
       returnId,
@@ -536,12 +565,6 @@ describe('full canonical lifecycle', () => {
     });
     expect(sig.status, JSON.stringify(sig.body)).toBe(201);
     expect(sig.body.signature.id).toBeTruthy();
-
-    // Quality review by a DIFFERENT user.
-    const review = await reviewer
-      .post('/api/quality-review')
-      .send({ returnId, checklist: passingChecklist() });
-    expect(review.status).toBe(200);
 
     // Submit (queue for transmission) — stub MeF as transient so a retry is scheduled.
     stubFetch(() => ({ status: 500, text: async () => 'melt' }));
@@ -1391,9 +1414,10 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
     await owner.post('/api/consent').send({ returnId: id, consentType: 'irs_efile', formVersion: '2025', agreed: true });
     const preparer = await as('preparer');
     expect((await preparer.post('/api/attestation').send({ returnId: id, attestationText: 'I attest' })).status).toBe(201);
-    expect((await owner.post('/api/signature').send({ returnId: id, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Test Filer' })).status).toBe(201);
     const reviewer = await as('reviewer');
     expect((await reviewer.post('/api/quality-review').send({ returnId: id, checklist: passingChecklist() })).status).toBe(200);
+    await advise(reviewer, id);
+    expect((await owner.post('/api/signature').send({ returnId: id, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Test Filer' })).status).toBe(201);
   }
 
   const sign = (agent: request.Agent, role: string, id = ID) =>
@@ -1516,6 +1540,172 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
   });
 });
 
+describe('order of review, advice and signature (Pub 5838 5-2 and 5-3)', () => {
+  const ID = 'ret-order';
+  const row = () => fakeDb.rows(federalTaxReturns).find(r => r.id === ID)!;
+
+  async function as(username: string) {
+    const agent = request.agent(app);
+    await login(agent, username);
+    return agent;
+  }
+  const advice = (agent: request.Agent, body: Record<string, unknown> = { idRechecked: true, contactMethod: 'in_person' }) =>
+    agent.post('/api/quality-review/advice').send({ returnId: ID, ...body });
+  const sign = (agent: request.Agent) =>
+    agent.post('/api/signature').send({ returnId: ID, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Test Filer' });
+  const review = (agent: request.Agent) => agent.post('/api/quality-review').send({ returnId: ID, checklist: passingChecklist() });
+
+  /** Consent, attestation and a passing review. No advice, no signature. */
+  async function reviewed() {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer' });
+    const owner = await as('taxpayer');
+    await owner.post('/api/consent').send({ returnId: ID, consentType: 'irs_efile', formVersion: '2025', agreed: true });
+    const preparer = await as('preparer');
+    expect((await preparer.post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' })).status).toBe(201);
+    const reviewer = await as('reviewer');
+    expect((await review(reviewer)).status).toBe(200);
+    return { owner, preparer, reviewer };
+  }
+
+  it('a passing review alone leaves the queue closed: the taxpayer was not advised', async () => {
+    await reviewed();
+    expect((await assertReadyForQueue(ID, 'default')).missing).toEqual(expect.arrayContaining(['taxpayer_advice', 'taxpayer_signature']));
+  });
+
+  it('review, then advice, then signature is ready, and the advice is audited', async () => {
+    const { owner, reviewer } = await reviewed();
+    expect((await advice(reviewer)).status).toBe(201);
+    expect((await sign(owner)).status).toBe(201);
+    expect(await assertReadyForQueue(ID, 'default')).toEqual({ ready: true, missing: [] });
+    expect(fakeDb.rows(auditLogs).map(r => r.action)).toContain('VITA_TAXPAYER_ADVISED');
+    expect(row().quality_review.advice).toMatchObject({ advisedBy: 'u-reviewer', idRechecked: true, contactMethod: 'in_person' });
+  });
+
+  it('the taxpayer cannot sign before the advice', async () => {
+    const { owner } = await reviewed();
+    const res = await sign(owner);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('ADVICE_REQUIRED');
+    expect(fakeDb.rows(signatureRecords).filter(r => r.return_id === ID)).toHaveLength(0);
+  });
+
+  it('advice needs a passing review of the current return', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer' });
+    const preparer = await as('preparer');
+    await preparer.post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' });
+    const early = await advice(await as('reviewer'));
+    expect(early.status).toBe(422);
+    expect(early.body.error.code).toBe('REVIEW_REQUIRED');
+  });
+
+  const badAdvice: ReadonlyArray<{ name: string; body: Record<string, unknown> }> = [
+    { name: 'the photo ID was not re-checked', body: { idRechecked: false, contactMethod: 'in_person' } },
+    { name: 'the re-check is missing', body: { contactMethod: 'phone' } },
+    { name: 'the contact method is missing', body: { idRechecked: true } },
+    { name: 'the contact method is not a known one', body: { idRechecked: true, contactMethod: 'email' } },
+    { name: 'the re-check is the string "true"', body: { idRechecked: 'true', contactMethod: 'video' } },
+  ];
+  badAdvice.forEach(({ name, body }) => {
+    it(`advice is refused when ${name}`, async () => {
+      const { reviewer } = await reviewed();
+      const res = await advice(reviewer, body);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('ADVICE_INVALID');
+      expect(row().quality_review.advice).toBeUndefined();
+    });
+  });
+
+  it('only the reviewer who reviewed records the advice, and a taxpayer cannot', async () => {
+    const { owner } = await reviewed();
+    const other = await advice(await as('admin'));
+    expect(other.status).toBe(403);
+    expect(other.body.error.code).toBe('NOT_REVIEWER');
+    expect((await advice(owner)).status).toBe(403);
+  });
+
+  it('advice after the taxpayer already signed the current return is too late', async () => {
+    const { reviewer } = await reviewed();
+    await recordSignature({
+      tenantId: 'default',
+      returnId: ID,
+      signerUserId: 'u-taxpayer',
+      signerRole: 'taxpayer',
+      documentContent: String(row().form1040_xml),
+      signatureMethod: 'typed_name',
+    });
+    const res = await advice(reviewer);
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('ADVICE_TOO_LATE');
+  });
+
+  it('a new review starts the order again: the old advice no longer counts and signing is blocked', async () => {
+    const { owner, reviewer } = await reviewed();
+    await advice(reviewer);
+    expect((await review(reviewer)).status).toBe(200);
+    expect(row().quality_review.advice).toBeUndefined();
+    expect((await assertReadyForQueue(ID, 'default')).missing).toContain('taxpayer_advice');
+    expect((await sign(owner)).status).toBe(409);
+  });
+
+  it('a signature made before the advice fails the queue, even on identical content', async () => {
+    const { owner, reviewer } = await reviewed();
+    await advice(reviewer);
+    await sign(owner);
+    // The advice is recorded again later (for example by editing the stored time).
+    row().quality_review = { ...row().quality_review, advice: { ...row().quality_review.advice, advisedAt: new Date(Date.now() + 60_000).toISOString() } };
+    expect((await assertReadyForQueue(ID, 'default')).missing).toContain('signed_before_advice');
+  });
+
+  it('advice dated before its own review fails the queue', async () => {
+    const { reviewer } = await reviewed();
+    await advice(reviewer);
+    row().quality_review = { ...row().quality_review, advice: { ...row().quality_review.advice, advisedAt: new Date(Date.now() - 86_400_000).toISOString() } };
+    expect((await assertReadyForQueue(ID, 'default')).missing).toContain('advice_before_review');
+  });
+
+  it('a tampered advice record does not satisfy the queue', async () => {
+    const { reviewer } = await reviewed();
+    await advice(reviewer);
+    const tamper = (changes: Record<string, unknown>) => {
+      row().quality_review = { ...row().quality_review, advice: { ...row().quality_review.advice, ...changes } };
+    };
+    for (const changes of [{ idRechecked: false }, { advisedBy: 'someone-else' }, { contactMethod: 'email' }, { reviewedReturnHash: 'f'.repeat(64) }, { advisedAt: 'not a date' }]) {
+      const saved = row().quality_review;
+      tamper(changes);
+      expect((await assertReadyForQueue(ID, 'default')).missing, JSON.stringify(changes)).toContain('taxpayer_advice');
+      row().quality_review = saved;
+    }
+  });
+
+  it('a change to the return makes the review stale, and the rebuilt return needs a new review and new advice', async () => {
+    const { reviewer, preparer, owner } = await reviewed();
+    await advice(reviewer);
+    await preparer.patch(`/api/returns/${ID}`).send({ filingStatus: 'head_of_household' });
+    expect((await assertReadyForQueue(ID, 'default')).missing).toEqual(expect.arrayContaining(['quality_review_matches_return', 'preparer_attestation']));
+    // Rebuilt and reviewed again, the old advice is gone: the taxpayer still cannot sign.
+    await preparer.post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' });
+    expect((await review(reviewer)).status).toBe(200);
+    expect((await sign(owner)).status).toBe(409);
+    expect((await assertReadyForQueue(ID, 'default')).missing).toContain('taxpayer_advice');
+  });
+
+  it('a joint return needs the spouse to sign after the advice too', async () => {
+    seedReturn({ id: ID, taxpayerUserId: 'u-taxpayer', filingStatus: 'married_joint', spouseUserId: 'u-spouse' });
+    const owner = await as('taxpayer');
+    await owner.post('/api/consent').send({ returnId: ID, consentType: 'irs_efile', formVersion: '2025', agreed: true });
+    await (await as('preparer')).post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' });
+    const reviewer = await as('reviewer');
+    await review(reviewer);
+    const spouse = await as('spouse');
+    const early = await spouse.post('/api/signature').send({ returnId: ID, signerRole: 'spouse', signatureMethod: 'typed_name', typedName: 'Test Spouse' });
+    expect(early.status).toBe(409);
+    await advice(reviewer);
+    expect((await sign(owner)).status).toBe(201);
+    expect((await spouse.post('/api/signature').send({ returnId: ID, signerRole: 'spouse', signatureMethod: 'typed_name', typedName: 'Test Spouse' })).status).toBe(201);
+    expect(await assertReadyForQueue(ID, 'default')).toEqual({ ready: true, missing: [] });
+  });
+});
+
 describe('calculating a stored return without a state (Maryland is one jurisdiction, not the default)', () => {
   const calc = async (id: string) => {
     const preparer = request.agent(app);
@@ -1523,6 +1713,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     return preparer.post(`/api/returns/${id}/calculate`).send({});
   };
   const row = (id: string) => fakeDb.rows(federalTaxReturns).find(r => r.id === id)!;
+  const row_ = row;
 
   it('calculates a Pennsylvania household with no Maryland county, federal tax only', async () => {
     seedReturn({ id: 'ret-pa-calc', taxpayerUserId: 'u-taxpayer' });
@@ -1538,6 +1729,67 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     expect(res.body.calculation).not.toHaveProperty('marylandTax');
     expect(row('ret-pa-calc').adjusted_gross_income).toBeGreaterThan(0);
     expect(row('ret-pa-calc').total_tax).toBe(res.body.calculation.federalTax.totalFederalTax);
+  });
+
+  // The state on the address decides. A county name alone never selects Maryland: Montgomery
+  // is a county in Maryland, Pennsylvania and Ohio.
+  const stateRows: ReadonlyArray<{
+    name: string;
+    address: Record<string, unknown>;
+    marylandCounty?: string;
+    outcome: 'federal_only' | 'maryland' | 'MARYLAND_COUNTY_REQUIRED' | 'STATE_COUNTY_CONFLICT';
+  }> = [
+    { name: 'PA with county Montgomery', address: { state: 'PA', county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'OH with county Montgomery', address: { state: 'OH', county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'PA with county Philadelphia', address: { state: 'PA', county: 'philadelphia' }, outcome: 'federal_only' },
+    { name: 'MD with county Montgomery', address: { state: 'MD', county: 'montgomery' }, outcome: 'maryland' },
+    { name: 'MD with no county', address: { state: 'MD' }, outcome: 'MARYLAND_COUNTY_REQUIRED' },
+    { name: 'MD with only the legacy marylandCounty', address: { state: 'MD' }, marylandCounty: 'montgomery', outcome: 'maryland' },
+    { name: 'a blank state with marylandCounty', address: {}, marylandCounty: 'montgomery', outcome: 'maryland' },
+    { name: 'a blank state with no county', address: {}, outcome: 'federal_only' },
+    { name: 'a blank state with only address.county', address: { county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'PA with marylandCounty set', address: { state: 'PA' }, marylandCounty: 'montgomery', outcome: 'STATE_COUNTY_CONFLICT' },
+    { name: 'a lower case md', address: { state: 'md', county: 'montgomery' }, outcome: 'maryland' },
+  ];
+  stateRows.forEach((row, index) => {
+    it(`${row.name}: ${row.outcome}`, async () => {
+      const id = `ret-state-${index}`;
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row_(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...row.address },
+        income: { w2Income: 3800000 },
+        ...(row.marylandCounty ? { marylandCounty: row.marylandCounty } : {}),
+      };
+      const res = await calc(id);
+      if (row.outcome === 'federal_only' || row.outcome === 'maryland') {
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body.calculation.stateSupport).toBe(row.outcome);
+        expect(res.body.calculation.federalTax.totalFederalTax).toBeGreaterThan(0);
+        if (row.outcome === 'federal_only') expect(res.body.calculation).not.toHaveProperty('marylandTax');
+        else expect(res.body.calculation).toHaveProperty('marylandTax');
+      } else {
+        expect(res.status).toBe(422);
+        expect(res.body.error.code).toBe(row.outcome);
+        expect(row_(id).total_tax ?? null).toBeNull();
+      }
+    });
+  });
+
+  it('gives a Pennsylvania and an Ohio household the same federal tax as a household with no county', async () => {
+    const taxFor = async (id: string, address: Record<string, unknown>) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row_(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...address },
+        income: { w2Income: 3800000 },
+      };
+      expect((await calc(id)).status).toBe(200);
+      return { total: row_(id).total_tax, refund: row_(id).refund_amount };
+    };
+    const plain = await taxFor('ret-plain', { state: 'PA' });
+    expect(await taxFor('ret-pa-mont', { state: 'PA', county: 'montgomery' })).toEqual(plain);
+    expect(await taxFor('ret-oh-mont', { state: 'OH', county: 'montgomery' })).toEqual(plain);
   });
 
   it('counts other taxable income the preparer entered', async () => {
@@ -1918,12 +2170,6 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
     await preparer
       .post('/api/attestation')
       .send({ returnId: 'ret-7216', attestationText: 'I attest' });
-    await agent.post('/api/signature').send({
-      returnId: 'ret-7216',
-      signerRole: 'taxpayer',
-      signatureMethod: 'typed_name',
-      typedName: 'Test Filer',
-    });
     const reviewer = request.agent(app);
     await login(reviewer, 'reviewer');
     expect(
@@ -1933,6 +2179,13 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
           .send({ returnId: 'ret-7216', checklist: passingChecklist() })
       ).status,
     ).toBe(200);
+    await advise(reviewer, 'ret-7216');
+    await agent.post('/api/signature').send({
+      returnId: 'ret-7216',
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Test Filer',
+    });
     expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({
       ready: true,
       missing: [],
@@ -1949,17 +2202,18 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
     await preparer
       .post('/api/attestation')
       .send({ returnId: 'ret-7216', attestationText: 'I attest' });
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    await reviewer
+      .post('/api/quality-review')
+      .send({ returnId: 'ret-7216', checklist: passingChecklist() });
+    await advise(reviewer, 'ret-7216');
     await agent.post('/api/signature').send({
       returnId: 'ret-7216',
       signerRole: 'taxpayer',
       signatureMethod: 'typed_name',
       typedName: 'Test Filer',
     });
-    const reviewer = request.agent(app);
-    await login(reviewer, 'reviewer');
-    await reviewer
-      .post('/api/quality-review')
-      .send({ returnId: 'ret-7216', checklist: passingChecklist() });
     expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({ ready: true, missing: [] });
 
     setForm8879Gate(async () => false);
@@ -2109,7 +2363,8 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
 });
 
 describe('return changes after the taxpayer signs', () => {
-  async function signedReturn(id: string) {
+  /** Seeds a return and has the preparer attest it. Not reviewed, not signed. */
+  async function attestedReturn(id: string) {
     seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
     const taxpayer = request.agent(app);
     await login(taxpayer, 'taxpayer');
@@ -2122,14 +2377,39 @@ describe('return changes after the taxpayer signs', () => {
       });
     const preparer = request.agent(app);
     await login(preparer, 'preparer');
-    // Preparer attestation builds the XML the taxpayer signs.
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    // Preparer attestation builds the XML.
     const attest = () =>
       preparer
         .post('/api/attestation')
         .send({ returnId: id, attestationText: 'I attest' });
     expect((await attest()).status).toBe(201);
-    expect((await sign()).status).toBe(201);
-    return { preparer, sign, attest };
+    return { preparer, reviewer, sign, attest };
+  }
+
+  /**
+   * A return that went through every step in the Pub 5838 order: attestation, quality review,
+   * the reviewer's advice to the taxpayer, then the taxpayer's signature. `attest` rebuilds the
+   * return and repeats the review and the advice, as a corrected return must.
+   */
+  async function signedReturn(id: string) {
+    const base = await attestedReturn(id);
+    const approve = async () => {
+      const review = await base.reviewer
+        .post('/api/quality-review')
+        .send({ returnId: id, checklist: passingChecklist() });
+      expect(review.status, JSON.stringify(review.body)).toBe(200);
+      await advise(base.reviewer, id);
+    };
+    await approve();
+    expect((await base.sign()).status).toBe(201);
+    const attest = async () => {
+      const res = await base.attest();
+      if (res.status === 201) await approve();
+      return res;
+    };
+    return { ...base, attest };
   }
 
   it('an edit after signing blocks the queue until the taxpayer signs again', async () => {
@@ -2222,7 +2502,7 @@ describe('return changes after the taxpayer signs', () => {
     refusals.forEach((row, index) => {
       it(`${row.name} is refused with ${row.status} ${row.code} and no review is recorded`, async () => {
         const id = `ret-checklist-refused-${index}`;
-        await signedReturn(id);
+        await attestedReturn(id);
         const res = await reviewOnce(id, row.checklist);
         expect(res.status, JSON.stringify(res.body)).toBe(row.status);
         expect(res.body.error.code).toBe(row.code);
@@ -2235,7 +2515,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a complete passing checklist is accepted and the answers are stored with the reviewer and return hash', async () => {
       const id = 'ret-checklist-accepted';
-      await signedReturn(id);
+      await attestedReturn(id);
       const res = await reviewOnce(id, passingChecklist());
       expect(res.status, JSON.stringify(res.body)).toBe(200);
       const stored = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!.quality_review?.checklist;
@@ -2249,7 +2529,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a later failed review blocks the queue even though an earlier review passed', async () => {
       const id = 'ret-checklist-fail-after-pass';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
       const failed = await reviewOnce(
         id,
@@ -2263,7 +2543,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a review on file with no stored checklist is refused by the queue', async () => {
       const id = 'ret-checklist-missing-record';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
       const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
       row.quality_review = { ...(row.quality_review ?? {}), checklist: undefined };
@@ -2273,7 +2553,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a stored checklist from another reviewer does not satisfy the queue', async () => {
       const id = 'ret-checklist-other-reviewer';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
       const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
       row.quality_review = { ...row.quality_review, checklist: { ...row.quality_review.checklist, reviewerUserId: 'someone-else' } };
@@ -2282,7 +2562,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('an edited checklist answer set that is no longer complete does not satisfy the queue', async () => {
       const id = 'ret-checklist-tampered';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
       const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
       row.quality_review = {
@@ -2413,7 +2693,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a failed review marks the return returned to the preparer and voids the XML and attestation', async () => {
       const id = 'ret-loop-fail';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await review(id, passingChecklist())).status).toBe(200);
       const failed = await review(id, failChecklist());
       expect(failed.status).toBe(422);
@@ -2431,7 +2711,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('the reviewer cannot review again until the preparer has corrected and attested again', async () => {
       const id = 'ret-loop-no-reattest';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await review(id, failChecklist())).status).toBe(422);
       const again = await review(id, passingChecklist());
       expect(again.status).toBe(422);
@@ -2440,10 +2720,9 @@ describe('return changes after the taxpayer signs', () => {
 
     it('after the preparer attests and the taxpayer signs again, a passing review clears the return', async () => {
       const id = 'ret-loop-resolved';
-      const { attest, sign } = await signedReturn(id);
+      const { attest } = await attestedReturn(id);
       expect((await review(id, failChecklist())).status).toBe(422);
       expect((await attest()).status).toBe(201);
-      expect((await sign()).status).toBe(201);
       let readiness = await assertReadyForQueue(id, 'default');
       expect(readiness.missing).toContain('returned_to_preparer');
       expect((await review(id, passingChecklist())).status).toBe(200);
@@ -2455,7 +2734,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('removing the return marker does not unblock the queue, the failed checklist still does', async () => {
       const id = 'ret-loop-marker-removed';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await review(id, passingChecklist())).status).toBe(200);
       expect((await review(id, failChecklist())).status).toBe(422);
       const { returnedToPreparer: _removed, ...rest } = row(id).quality_review;
@@ -2467,7 +2746,7 @@ describe('return changes after the taxpayer signs', () => {
 
     it('a failed review is audited with the failed item ids only', async () => {
       const id = 'ret-loop-audit';
-      await signedReturn(id);
+      await attestedReturn(id);
       expect((await review(id, failChecklist())).status).toBe(422);
       const entry = fakeDb
         .rows(auditLogs)
@@ -2479,7 +2758,7 @@ describe('return changes after the taxpayer signs', () => {
   });
 
   it('a preparer cannot set e-file status or figures through PATCH', async () => {
-    const { preparer } = await signedReturn('ret-mass-assign');
+    const { preparer } = await attestedReturn('ret-mass-assign');
     const statusBefore = fakeDb
       .rows(federalTaxReturns)
       .find((r) => r.id === 'ret-mass-assign')!.efile_status;

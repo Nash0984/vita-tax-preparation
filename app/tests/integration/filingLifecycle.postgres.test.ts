@@ -427,6 +427,15 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       returnId, consentType: 'irs_efile', formVersion: '2025', agreed: true,
     });
     expect(consent.status, JSON.stringify(consent.body)).toBe(201);
+    // Pub 5838 5-2 and 5-3: the quality review comes first, then the reviewer advises the taxpayer, then the taxpayer signs.
+    const review = await reviewer.post('/api/quality-review').send({ returnId, checklist: passingChecklist() });
+    expect(review.status, JSON.stringify(review.body)).toBe(200);
+    const unadvised = await payer.post('/api/signature').send({
+      returnId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Synthetic Filer',
+    });
+    expect(unadvised.status, JSON.stringify(unadvised.body)).toBe(409);
+    const advised = await reviewer.post('/api/quality-review/advice').send({ returnId, idRechecked: true, contactMethod: 'in_person' });
+    expect(advised.status, JSON.stringify(advised.body)).toBe(201);
     const signature = await payer.post('/api/signature').send({
       returnId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Synthetic Filer',
     });
@@ -439,8 +448,6 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const beforeCeremony = await reviewer.get(`/api/${returnId}/readiness`);
     expect(beforeCeremony.body.missing).toContain('form_8879_ceremony');
     await completeCeremony(returnId);
-    const review = await reviewer.post('/api/quality-review').send({ returnId, checklist: passingChecklist() });
-    expect(review.status, JSON.stringify(review.body)).toBe(200);
     const readiness = await reviewer.get(`/api/${returnId}/readiness`);
     expect(readiness.body.ready, JSON.stringify(readiness.body)).toBe(true);
     const submitted = await reviewer.post(`/api/efile/${returnId}/submit`).send({});
@@ -583,16 +590,20 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       expect((await payer.post('/api/consent').send({
         returnId: correctionId, consentType: 'irs_efile', formVersion: '2025', agreed: true,
       })).status).toBe(201);
+      const unreviewed = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
+      expect(unreviewed.status).toBe(422);
+      expect(mefRequests).toBe(1);
+      // The correction needs a new review and new advice before the taxpayer signs again.
+      expect((await payer.post('/api/signature').send({
+        returnId: correctionId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Synthetic Filer',
+      })).status).toBe(409);
+      expect((await preparer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(403);
+      expect((await reviewer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(200);
+      expect((await reviewer.post('/api/quality-review/advice').send({ returnId: correctionId, idRechecked: true, contactMethod: 'phone' })).status).toBe(201);
       expect((await payer.post('/api/signature').send({
         returnId: correctionId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName: 'Synthetic Filer',
       })).status).toBe(201);
       await completeCeremony(correctionId);
-
-      const unreviewed = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
-      expect(unreviewed.status).toBe(422);
-      expect(mefRequests).toBe(1);
-      expect((await preparer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(403);
-      expect((await reviewer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(200);
       const corrected = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
       expect(corrected.status, JSON.stringify(corrected.body)).toBe(202);
       expect(mefRequests).toBe(2);

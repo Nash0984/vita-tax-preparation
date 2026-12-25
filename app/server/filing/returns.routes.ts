@@ -408,11 +408,26 @@ router.post(
       const income = data.income || {};
       const investmentIncome =
         Number(income.interest ?? 0) + Number(income.dividends ?? 0);
-      // A named Maryland county selects the Maryland calculation. A household with no county gets
-      // federal tax only, so a Pennsylvania or Ohio household is not forced through Maryland rules.
-      // A Maryland address with no county is refused, not silently treated as federal only.
-      const county = String(data.address?.county || data.marylandCounty || '').trim();
-      if (!county && String(data.address?.state || '').toUpperCase() === 'MD') {
+      // The state on the address decides which calculation runs. A county name never selects
+      // Maryland by itself: Montgomery is a county in Maryland, Pennsylvania and Ohio.
+      //   MD address: Maryland tax, using address.county or the legacy marylandCounty. No county is refused.
+      //   Blank state: the legacy marylandCounty field alone selects Maryland. Otherwise federal only.
+      //   Any other state: federal only. The legacy marylandCounty field there is a conflict and is refused.
+      const state = String(data.address?.state ?? '').trim().toUpperCase();
+      const legacyCounty = String(data.marylandCounty ?? '').trim();
+      const addressCounty = String(data.address?.county ?? '').trim();
+      if (state !== '' && state !== 'MD' && legacyCounty !== '') {
+        res.status(422).json({
+          error: {
+            code: 'STATE_COUNTY_CONFLICT',
+            message: `The return names a Maryland county but the address state is ${state}. Fix the state or remove the Maryland county.`,
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const county = state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
+      if (!county && state === 'MD') {
         res.status(422).json({
           error: {
             code: 'MARYLAND_COUNTY_REQUIRED',

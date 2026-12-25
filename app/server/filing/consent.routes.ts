@@ -7,6 +7,8 @@ import {
   recordSignature,
   recordPreparerAttestation,
   recordQualityReview,
+  recordTaxpayerAdvice,
+  taxpayerAdviceProblem,
   assertReadyForQueue,
   filingDocumentFor,
   VITA_CONSENT_TYPES,
@@ -610,6 +612,22 @@ router.post('/signature', async (req, res, next) => {
       return;
     }
 
+    // Pub 5838 5-2 and 5-3: the taxpayer signs after the quality review and after the
+    // reviewer has advised them. A staff 'preparer' signature is not the taxpayer's.
+    if (signerRole !== 'preparer') {
+      const problem = await taxpayerAdviceProblem(ret, ret.tenantId);
+      if (problem) {
+        sendError(
+          req,
+          res,
+          409,
+          'ADVICE_REQUIRED',
+          'The quality reviewer must go over your responsibilities with you before you sign.',
+        );
+        return;
+      }
+    }
+
     const record = await recordSignature({
       tenantId: ret.tenantId,
       returnId: ret.id,
@@ -673,6 +691,15 @@ router.post(
   },
 );
 
+/** Advice refusals the client handles by code, and their status. */
+const ADVICE_ERROR_STATUS: Record<string, number> = {
+  ADVICE_INVALID: HTTP_BAD_REQUEST,
+  REVIEW_REQUIRED: 422,
+  NOT_REVIEWER: HTTP_FORBIDDEN,
+  ADVICE_TOO_LATE: 409,
+  NOT_FOUND: 404,
+};
+
 /** Quality-review refusals the client handles by code, and their status. */
 const QUALITY_REVIEW_ERROR_STATUS: Record<string, number> = {
   CHECKLIST_INVALID: 400,
@@ -705,6 +732,37 @@ router.post(
     } catch (err) {
       const code = (err as Error & { code?: string }).code ?? '';
       const status = QUALITY_REVIEW_ERROR_STATUS[code];
+      if (!status) {
+        next(err);
+        return;
+      }
+      sendError(req, res, status, code, (err as Error).message);
+    }
+  },
+);
+
+// POST /api/quality-review/advice  { returnId, idRechecked: true, contactMethod }
+// After a passing review, the reviewer re-checks the photo ID and contacts the taxpayer to go
+// over their responsibilities (Pub 5838 5-2 and 5-3). The server stamps the time.
+router.post(
+  '/quality-review/advice',
+  requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.body?.returnId, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
+        action: 'taxpayer_advice',
+      });
+      const result = await recordTaxpayerAdvice(ret.id, ctx.userId, ret.tenantId, {
+        idRechecked: req.body?.idRechecked,
+        contactMethod: req.body?.contactMethod,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      const code = (err as Error & { code?: string }).code ?? '';
+      const status = ADVICE_ERROR_STATUS[code];
       if (!status) {
         next(err);
         return;
