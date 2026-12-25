@@ -116,6 +116,8 @@ import {
   eroAttestations,
   vitaWebauthnCredentials,
 } from '@shared/schema';
+import { checklistWith, passingChecklist } from '../fixtures/qualityChecklist';
+import { QUALITY_REVIEW_CHECKLIST } from '../../shared/qualityReviewChecklist';
 
 const MEF = 'https://127.0.0.1:9443/mef';
 let app: ReturnType<typeof createApp>;
@@ -527,7 +529,7 @@ describe('full canonical lifecycle', () => {
     // Quality review by a DIFFERENT user.
     const review = await reviewer
       .post('/api/quality-review')
-      .send({ returnId });
+      .send({ returnId, checklist: passingChecklist() });
     expect(review.status).toBe(200);
 
     // Submit (queue for transmission) — stub MeF as transient so a retry is scheduled.
@@ -761,7 +763,7 @@ describe('security negative cases', () => {
       .send({ returnId: 'ret-sod', attestationText: 'I attest' });
     const review = await admin
       .post('/api/quality-review')
-      .send({ returnId: 'ret-sod' });
+      .send({ returnId: 'ret-sod', checklist: passingChecklist() });
     expect(review.status).toBe(422);
     expect(review.body.error.code).toBe('SOD_VIOLATION');
   });
@@ -778,7 +780,7 @@ describe('security negative cases', () => {
     await login(reviewer, 'reviewer-no-cert');
     const review = await reviewer
       .post('/api/quality-review')
-      .send({ returnId: 'ret-missing-cert' });
+      .send({ returnId: 'ret-missing-cert', checklist: passingChecklist() });
 
     expect(review.status).toBe(403);
     expect(review.body.error.code).toBe('CERTIFICATION_REQUIRED');
@@ -798,7 +800,7 @@ describe('security negative cases', () => {
 
     const authorizedReview = await reviewer
       .post('/api/quality-review')
-      .send({ returnId: 'ret-missing-cert' });
+      .send({ returnId: 'ret-missing-cert', checklist: passingChecklist() });
     expect(authorizedReview.status).toBe(200);
 
     const authoritativeCertification = fakeDb
@@ -1615,7 +1617,7 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
       (
         await reviewer
           .post('/api/quality-review')
-          .send({ returnId: 'ret-7216' })
+          .send({ returnId: 'ret-7216', checklist: passingChecklist() })
       ).status,
     ).toBe(200);
     expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({
@@ -1830,7 +1832,7 @@ describe('return changes after the taxpayer signs', () => {
     const review = () =>
       reviewer
         .post('/api/quality-review')
-        .send({ returnId: 'ret-edit-after-review' });
+        .send({ returnId: 'ret-edit-after-review', checklist: passingChecklist() });
     expect((await review()).status).toBeLessThan(300);
     let readiness = await assertReadyForQueue(
       'ret-edit-after-review',
@@ -1850,6 +1852,98 @@ describe('return changes after the taxpayer signs', () => {
     expect((await review()).status).toBeLessThan(300);
     readiness = await assertReadyForQueue('ret-edit-after-review', 'default');
     expect(readiness.missing).not.toContain('quality_review_matches_return');
+  });
+
+  describe('quality review checklist, Pub 5838 section 5-3', () => {
+    const reviewOnce = async (returnId: string, checklist: unknown) => {
+      const reviewer = request.agent(app);
+      await login(reviewer, 'reviewer');
+      return reviewer.post('/api/quality-review').send({ returnId, checklist });
+    };
+    const reviewState = (returnId: string) =>
+      fakeDb.rows(eroAttestations).find((r) => r.return_id === returnId);
+
+    const refusals: ReadonlyArray<{ name: string; checklist: unknown; status: number; code: string }> = [
+      { name: 'no checklist', checklist: undefined, status: 400, code: 'CHECKLIST_INVALID' },
+      { name: 'an empty checklist', checklist: [], status: 400, code: 'CHECKLIST_INVALID' },
+      { name: 'one item unanswered', checklist: passingChecklist().slice(1), status: 400, code: 'CHECKLIST_INVALID' },
+      { name: 'an unknown item', checklist: [...passingChecklist(), { itemId: 'made_up', answer: 'pass' }], status: 400, code: 'CHECKLIST_INVALID' },
+      { name: 'an answer that is not allowed', checklist: checklistWith({ credits: { itemId: 'credits', answer: 'maybe' as never } }), status: 400, code: 'CHECKLIST_INVALID' },
+      { name: 'a failed item', checklist: checklistWith({ filing_status: { itemId: 'filing_status', answer: 'fail', reason: 'Should be head of household' } }), status: 422, code: 'CHECKLIST_FAILED' },
+    ];
+
+    refusals.forEach((row, index) => {
+      it(`${row.name} is refused with ${row.status} ${row.code} and no review is recorded`, async () => {
+        const id = `ret-checklist-refused-${index}`;
+        await signedReturn(id);
+        const res = await reviewOnce(id, row.checklist);
+        expect(res.status, JSON.stringify(res.body)).toBe(row.status);
+        expect(res.body.error.code).toBe(row.code);
+        expect(reviewState(id)?.reviewed_at ?? null).toBeNull();
+        const readiness = await assertReadyForQueue(id, 'default');
+        expect(readiness.ready).toBe(false);
+        expect(readiness.missing).toContain('quality_review');
+      });
+    });
+
+    it('a complete passing checklist is accepted and the answers are stored with the reviewer and return hash', async () => {
+      const id = 'ret-checklist-accepted';
+      await signedReturn(id);
+      const res = await reviewOnce(id, passingChecklist());
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      const stored = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!.quality_review?.checklist;
+      expect(stored.outcome).toBe('passed');
+      expect(stored.reviewerUserId).toBe('u-reviewer');
+      expect(stored.reviewedReturnHash).toBe(reviewState(id)?.reviewed_return_hash);
+      expect(stored.answers).toHaveLength(QUALITY_REVIEW_CHECKLIST.length);
+      const readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.missing).not.toContain('quality_review_checklist');
+    });
+
+    it('a later failed review blocks the queue even though an earlier review passed', async () => {
+      const id = 'ret-checklist-fail-after-pass';
+      await signedReturn(id);
+      expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
+      const failed = await reviewOnce(
+        id,
+        checklistWith({ credits: { itemId: 'credits', answer: 'fail', reason: 'EITC child does not qualify' } }),
+      );
+      expect(failed.status).toBe(422);
+      const readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.ready).toBe(false);
+      expect(readiness.missing).toContain('quality_review_checklist');
+    });
+
+    it('a review on file with no stored checklist is refused by the queue', async () => {
+      const id = 'ret-checklist-missing-record';
+      await signedReturn(id);
+      expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
+      const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
+      row.quality_review = { ...(row.quality_review ?? {}), checklist: undefined };
+      const readiness = await assertReadyForQueue(id, 'default');
+      expect(readiness.missing).toContain('quality_review_checklist');
+    });
+
+    it('a stored checklist from another reviewer does not satisfy the queue', async () => {
+      const id = 'ret-checklist-other-reviewer';
+      await signedReturn(id);
+      expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
+      const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
+      row.quality_review = { ...row.quality_review, checklist: { ...row.quality_review.checklist, reviewerUserId: 'someone-else' } };
+      expect((await assertReadyForQueue(id, 'default')).missing).toContain('quality_review_checklist');
+    });
+
+    it('an edited checklist answer set that is no longer complete does not satisfy the queue', async () => {
+      const id = 'ret-checklist-tampered';
+      await signedReturn(id);
+      expect((await reviewOnce(id, passingChecklist())).status).toBe(200);
+      const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === id)!;
+      row.quality_review = {
+        ...row.quality_review,
+        checklist: { ...row.quality_review.checklist, answers: row.quality_review.checklist.answers.slice(1) },
+      };
+      expect((await assertReadyForQueue(id, 'default')).missing).toContain('quality_review_checklist');
+    });
   });
 
   it('a preparer cannot set e-file status or figures through PATCH', async () => {

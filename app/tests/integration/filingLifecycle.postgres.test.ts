@@ -17,6 +17,7 @@ import { parseStringPromise } from 'xml2js';
 import { hashPassword } from '../../server/identity/auth';
 import { discoverVitaMigrations } from '../../server/migrationLedger';
 import { mefAcknowledgement as acknowledgement } from '../fixtures/mefAcknowledgement';
+import { passingChecklist } from '../fixtures/qualityChecklist';
 
 const cwd = path.resolve(import.meta.dirname, '../..');
 const pgBin = path.dirname(execFileSync('sh', ['-c', 'command -v initdb'], {
@@ -367,7 +368,7 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       WHERE return_id = '${returnId}'`)).toBe(
       createHash('sha256').update(xml).digest('hex'),
     );
-    const review = await reviewer.post('/api/quality-review').send({ returnId });
+    const review = await reviewer.post('/api/quality-review').send({ returnId, checklist: passingChecklist() });
     expect(review.status, JSON.stringify(review.body)).toBe(200);
     const readiness = await reviewer.get(`/api/${returnId}/readiness`);
     expect(readiness.body.ready, JSON.stringify(readiness.body)).toBe(true);
@@ -514,8 +515,8 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       const unreviewed = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
       expect(unreviewed.status).toBe(422);
       expect(mefRequests).toBe(1);
-      expect((await preparer.post('/api/quality-review').send({ returnId: correctionId })).status).toBe(403);
-      expect((await reviewer.post('/api/quality-review').send({ returnId: correctionId })).status).toBe(200);
+      expect((await preparer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(403);
+      expect((await reviewer.post('/api/quality-review').send({ returnId: correctionId, checklist: passingChecklist() })).status).toBe(200);
       const corrected = await reviewer.post(`/api/efile/${correctionId}/submit`).send({});
       expect(corrected.status, JSON.stringify(corrected.body)).toBe(202);
       expect(mefRequests).toBe(2);

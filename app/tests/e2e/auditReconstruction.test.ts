@@ -81,6 +81,7 @@ import {
   users,
   volunteerCertifications,
 } from '@shared/schema';
+import { passingChecklist } from '../fixtures/qualityChecklist';
 
 const MEF = 'https://la.www4.irs.gov/mef/test';
 const EFIN = '123456';
@@ -210,7 +211,7 @@ async function driveLifecycle(returnId: string): Promise<void> {
     'I attest',
     'default',
   );
-  await recordQualityReview(returnId, 'reviewer-2', 'default');
+  await recordQualityReview(returnId, 'reviewer-2', 'default', passingChecklist());
 
   // transmit-fail (transient) -> retry -> reject. The bridge answers the first
   // send with a 500, then rejects the retry in an acknowledgement that echoes
