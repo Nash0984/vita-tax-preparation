@@ -30,6 +30,7 @@ import Login from '../../source/pages/Login';
 
 const personas = [
   { key: 'taxpayer', label: 'Demo taxpayer', role: 'taxpayer' },
+  { key: 'spouse', label: 'Demo spouse', role: 'taxpayer' },
   { key: 'preparer', label: 'Demo preparer', role: 'vita_preparer' },
   { key: 'reviewer', label: 'Demo quality reviewer', role: 'vita_quality_reviewer' },
 ];
@@ -102,6 +103,9 @@ describe('Practice sign-in on the Login page', () => {
     await click(button('Sign in as demo preparer')!);
     expect(post).toHaveBeenLastCalledWith('/api/auth/demo/sign-in', { persona: 'preparer' });
     expect(navigate).toHaveBeenLastCalledWith('/prepare');
+    await click(button('Sign in as demo spouse')!);
+    expect(post).toHaveBeenLastCalledWith('/api/auth/demo/sign-in', { persona: 'spouse' });
+    expect(navigate).toHaveBeenLastCalledWith('/dashboard');
   });
 
   it('shows the server message and stays on the page when sign-in fails', async () => {

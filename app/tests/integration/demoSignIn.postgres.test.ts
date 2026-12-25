@@ -152,6 +152,14 @@ describe('demo sign-in on restricted PostgreSQL', () => {
       JOIN jawn_vita_efile_diy.users u ON u.id = s.taxpayer_user_id WHERE u.username = 'demo.spouse'`)).toBe('0');
   });
 
+  it('creates every persona on the first sign-in, so the preparer can link the demo spouse before the spouse ever signs in', async () => {
+    adminSql(`DELETE FROM jawn_vita_efile_diy.volunteer_certifications WHERE tenant_id = '${DEMO_TENANT_ID}'`);
+    adminSql(`UPDATE jawn_vita_efile_diy.users SET username = username || '.old' WHERE tenant_id = '${DEMO_TENANT_ID}' AND username = 'demo.spouse'`);
+    expect((await signIn('taxpayer')).response.status).toBe(200);
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.users WHERE tenant_id = '${DEMO_TENANT_ID}' AND username = 'demo.spouse'`)).toBe('1');
+    adminSql(`DELETE FROM jawn_vita_efile_diy.users WHERE tenant_id = '${DEMO_TENANT_ID}' AND username = 'demo.spouse.old'`);
+  });
+
   it('seeds the practice households once, owned by the demo taxpayer and assigned to the demo preparer', async () => {
     const owned = adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.vita_intake_sessions s
       JOIN jawn_vita_efile_diy.users t ON t.id = s.taxpayer_user_id AND t.username = 'demo.taxpayer'
