@@ -23,6 +23,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0005_reviewed_return_hash.sql',
       '0006_unique_federal_submission_id.sql',
       '0007_password_minimum_length_setting.sql',
+      '0008_form8879_ceremony.sql',
     ]);
     expect(
       migration.indexOf(

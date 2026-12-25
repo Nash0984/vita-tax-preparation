@@ -52,6 +52,17 @@ VITA_TY2025_MEF_SCHEMA_DIR=/path/to/unzipped/bundle pnpm exec vitest run tests/i
 
 An optional CI job that fetches the bundle from the IRS is planned for the CI stage. It will not block merges.
 
+## ERO PIN key
+
+The Form 8879 ERO PIN is stored only as an AES-256-GCM envelope. The key is not in the repository or the database. Set both variables before the ceremony runs:
+
+| Variable | Meaning |
+| --- | --- |
+| `VITA_PIN_KEY_ID` | Name of the current key, for example `2026-a`. Stored in each envelope so old keys keep working. |
+| `VITA_PIN_KEY` | 32 random bytes, base64. Generate one with `openssl rand -base64 32`. |
+
+To rotate, keep the old key available to the keyring, set the new id as current, and re-encrypt nothing: old envelopes open with their own key id.
+
 ## Standards
 
 `docs/2026-12-25-standards.md` lists the standards this build follows, which of them a test or CI job checks today, and which are not yet checked.
