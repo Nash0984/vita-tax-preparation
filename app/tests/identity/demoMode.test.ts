@@ -49,6 +49,7 @@ function build(env: NodeJS.ProcessEnv) {
   const session: Record<string, unknown> = {};
   const deps: DemoDeps = {
     ensureUser: vi.fn(async persona => ({ id: `id-${persona.key}`, username: persona.username, role: persona.role, tenantId: DEMO_TENANT_ID, sessionVersion: 0, active: true })),
+    seedPracticeData: vi.fn(async () => undefined),
     recordSignIn: vi.fn(async () => undefined),
     startSession: vi.fn(async (_req, user) => {
       session.userId = user.id;
@@ -67,6 +68,7 @@ describe('demo sign-in routes', () => {
     expect((await request(app).get('/api/auth/demo/status')).status).toBe(404);
     expect((await request(app).post('/api/auth/demo/sign-in').send({ persona: 'taxpayer' })).status).toBe(404);
     expect(deps.ensureUser).not.toHaveBeenCalled();
+    expect(deps.seedPracticeData).not.toHaveBeenCalled();
   });
 
   it('answers 404 when filing settings conflict with the switch', async () => {
@@ -94,6 +96,7 @@ describe('demo sign-in routes', () => {
       expect(session.mfaVerified).toBe(true);
     }
     expect(deps.recordSignIn).toHaveBeenCalledTimes(DEMO_PERSONAS.length);
+    expect(deps.seedPracticeData).toHaveBeenCalledTimes(DEMO_PERSONAS.length);
   });
 
   it('rejects unknown personas, including an admin, and missing bodies with 400', async () => {
