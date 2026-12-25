@@ -20,6 +20,7 @@ import { requireRole } from '../../identity/rbac';
 import { audit, deriveIntegrityKey } from '../../compliance/audit';
 import { storage } from '../../intake/storage';
 import { authContextFromRequest, authorizeReturn } from '../../filing/returnAccess';
+import { taxpayerAdviceProblem } from '../../filing/consentSignature.service';
 import {
   IRS_FORM_8879_TAXPAYER_CONSENT,
   createForm8879Service,
@@ -51,6 +52,8 @@ export interface Form8879RouterOptions {
   /** Builds the ceremony service. Throws when the deployment has not configured the PIN key. */
   runtime?: () => Promise<Form8879Runtime>;
   authorize?: typeof authorizeReturn;
+  /** Why the taxpayer may not sign yet (Pub 5838 5-2 and 5-3), or null. Tests replace it. */
+  adviceProblem?: (ret: Awaited<ReturnType<typeof authorizeReturn>>) => Promise<string | null>;
 }
 
 class NotConfiguredError extends Error {
@@ -122,6 +125,16 @@ function isExplainedRefusal(error: unknown): error is Error {
   return error instanceof Error && error.constructor === Error && !('code' in error);
 }
 
+/** The taxpayer signs after the quality review and after the reviewer advised them. */
+function adviceRequired(res: Response): void {
+  res.status(409).json({
+    error: {
+      code: 'ADVICE_REQUIRED',
+      message: 'The quality reviewer must go over your responsibilities with you before you sign.',
+    },
+  });
+}
+
 function refused(res: Response, message: string): void {
   res.status(HTTP_UNPROCESSABLE).json({ error: { code: 'FORM_8879_REFUSED', message } });
 }
@@ -131,6 +144,7 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
   router.use(requireAuth);
   const runtime = options.runtime ?? buildProductionRuntime;
   const authorize = options.authorize ?? authorizeReturn;
+  const adviceProblem = options.adviceProblem ?? ((ret: { tenantId: string }) => taxpayerAdviceProblem(ret as never, ret.tenantId));
 
   router.get('/:returnId', async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -241,6 +255,7 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
           roles: [],
           action: 'form8879_spouse_sign',
         });
+        if (await adviceProblem(ret)) return adviceRequired(res);
         const { service, recordTaxpayerSignature } = await runtime();
         const before = await service.getForm8879Status(ret.id);
         if (!before.spouseRequired || !before.spouseSignatureRequestId) {
@@ -275,6 +290,7 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
           roles: [],
           action: 'form8879_sign',
         });
+        if (await adviceProblem(ret)) return adviceRequired(res);
         const { service, recordTaxpayerSignature } = await runtime();
         const before = await service.getForm8879Status(ret.id);
         if (before.status === 'not_started' || !before.signatureRequestId) {

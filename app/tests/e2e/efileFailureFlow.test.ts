@@ -68,6 +68,7 @@ import {
   recordSignature,
   recordPreparerAttestation,
   recordQualityReview,
+  recordTaxpayerAdvice,
   assertReadyForQueue,
   setForm8879Gate,
 } from '../../server/filing/consentSignature.service';
@@ -409,6 +410,12 @@ describe('Queue gating — consent/signature/attestation/independent review requ
       consentType: 'irs_efile',
       formVersion: '2024',
     });
+
+    // Preparer attestation + independent quality review.
+    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
+    // Pub 5838 5-2 and 5-3: the reviewer advises the taxpayer after the review, and the taxpayer signs after that.
+    await recordTaxpayerAdvice(id, 'reviewer-2', 'default', { idRechecked: true, contactMethod: 'in_person' });
     await recordSignature({
       tenantId: 'default',
       returnId: id,
@@ -417,10 +424,6 @@ describe('Queue gating — consent/signature/attestation/independent review requ
       documentContent: SIGNED_XML,
       signatureMethod: 'typed_name',
     });
-
-    // Preparer attestation + independent quality review.
-    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
 
     readiness = await assertReadyForQueue(id, 'default');
     expect(readiness.missing).toEqual([]);
@@ -467,6 +470,10 @@ describe('Queue gating — consent/signature/attestation/independent review requ
       consentType: 'irs_efile',
       formVersion: '2024',
     });
+    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
+    // Pub 5838 5-2 and 5-3: the reviewer advises the taxpayer after the review, and the taxpayer signs after that.
+    await recordTaxpayerAdvice(id, 'reviewer-2', 'default', { idRechecked: true, contactMethod: 'in_person' });
     await recordSignature({
       tenantId: 'default',
       returnId: id,
@@ -475,8 +482,6 @@ describe('Queue gating — consent/signature/attestation/independent review requ
       documentContent: SIGNED_XML,
       signatureMethod: 'typed_name',
     });
-    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     delete process.env.jawn_vita_efile_diy_mef_endpoint;
     const result = await eFileQueueService.queueForTransmission(id, 'default');
     expect(result.success).toBe(false);
@@ -580,6 +585,10 @@ describe('Resend protection', () => {
       consentType: 'irs_efile',
       formVersion: '2024',
     });
+    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
+    // Pub 5838 5-2 and 5-3: the reviewer advises the taxpayer after the review, and the taxpayer signs after that.
+    await recordTaxpayerAdvice(id, 'reviewer-2', 'default', { idRechecked: true, contactMethod: 'in_person' });
     await recordSignature({
       tenantId: 'default',
       returnId: id,
@@ -588,8 +597,6 @@ describe('Resend protection', () => {
       documentContent: SIGNED_XML,
       signatureMethod: 'typed_name',
     });
-    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     return id;
   }
 
@@ -679,6 +686,10 @@ describe('Send failures after the request may have left', () => {
       consentType: 'irs_efile',
       formVersion: '2024',
     });
+    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
+    // Pub 5838 5-2 and 5-3: the reviewer advises the taxpayer after the review, and the taxpayer signs after that.
+    await recordTaxpayerAdvice(id, 'reviewer-2', 'default', { idRechecked: true, contactMethod: 'in_person' });
     await recordSignature({
       tenantId: 'default',
       returnId: id,
@@ -687,8 +698,6 @@ describe('Send failures after the request may have left', () => {
       documentContent: SIGNED_XML,
       signatureMethod: 'typed_name',
     });
-    await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     stubFetch(() => ({ status: 200, text: async () => ACCEPTED_ACK }));
     const transmit = vi
       .spyOn(mefTransmissionService, 'transmit')

@@ -3403,6 +3403,39 @@
           }
         }
       }
+    },
+    "/api/quality-review/advice": {
+      "post": {
+        "operationId": "postQualityReviewAdvice",
+        "summary": "POST /api/quality-review/advice",
+        "tags": [
+          "consent"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "201": {
+            "description": "The advice was recorded."
+          },
+          "400": {
+            "description": "The photo ID re-check or the contact method is missing."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "description": "Only the reviewer who reviewed this return records the advice."
+          },
+          "409": {
+            "description": "The taxpayer already signed the current return."
+          },
+          "422": {
+            "description": "There is no passing review of the current return."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {
