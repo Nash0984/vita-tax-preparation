@@ -91,12 +91,12 @@ export function getIncomeTaxPolicyValue<T extends PolicyParameterValue>(
   );
 }
 
-export function getIncomeTaxPolicyValueAsOfDate<T extends PolicyParameterValue>(
+export function getIncomeTaxPolicyRecordAsOfDate(
   key: string,
   jurisdictionCode: string,
   asOfDate: string,
-  expectedUnit: string,
-): T {
+  expectedUnit?: string,
+): VersionedPolicyParameter {
   const lookup = {
     key,
     jurisdictionCode,
@@ -114,10 +114,24 @@ export function getIncomeTaxPolicyValueAsOfDate<T extends PolicyParameterValue>(
     lookup,
     incomeTaxPolicyDocument.jurisdictionAliases,
   );
-  if (parameter.unit !== expectedUnit) {
+  if (expectedUnit !== undefined && parameter.unit !== expectedUnit) {
     throw new ManualReviewRequiredError(lookup, 'invalid');
   }
-  return structuredClone(parameter.value) as T;
+  return structuredClone(parameter);
+}
+
+export function getIncomeTaxPolicyValueAsOfDate<T extends PolicyParameterValue>(
+  key: string,
+  jurisdictionCode: string,
+  asOfDate: string,
+  expectedUnit: string,
+): T {
+  return getIncomeTaxPolicyRecordAsOfDate(
+    key,
+    jurisdictionCode,
+    asOfDate,
+    expectedUnit,
+  ).value as T;
 }
 
 export function resolveFederalPolicyParameter(

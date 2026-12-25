@@ -13,6 +13,7 @@
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
+import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/privacy';
 import {
   COMMON_QUESTIONS,
   HELP_SEARCH_MAX_LENGTH,
@@ -40,7 +41,10 @@ const helpSearchQuery = z.object({
     .max(
       HELP_SEARCH_MAX_LENGTH,
       `Use ${HELP_SEARCH_MAX_LENGTH} characters or fewer.`,
-    ),
+    )
+    .refine(value => !containsPersonalDetails(value), {
+      error: PERSONAL_DETAILS_MESSAGE,
+    }),
 });
 
 /**
@@ -68,11 +72,15 @@ export function createHelpSearchRouter(): Router {
   router.get('/search', limiter, (req: Request, res: Response) => {
     const parsed = helpSearchQuery.safeParse(req.query);
     if (!parsed.success) {
+      const message =
+        parsed.error.issues[0]?.message ?? 'Type a question to search.';
       res.status(HTTP_BAD_REQUEST).json({
         error: {
-          code: 'INVALID_INPUT',
-          message:
-            parsed.error.issues[0]?.message ?? 'Type a question to search.',
+          code:
+            message === PERSONAL_DETAILS_MESSAGE
+              ? 'PERSONAL_DETAILS'
+              : 'INVALID_INPUT',
+          message,
           requestId: req.requestId,
         },
       });

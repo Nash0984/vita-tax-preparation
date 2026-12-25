@@ -9,16 +9,19 @@ export {
   versionedPolicyParameterDocumentSchema,
   ManualReviewRequiredError,
   resolvePolicyParameter,
+  describePolicyParameterSource,
 } from './parameterModel';
 export type {
   VersionedPolicyParameter,
   PolicyParameterValue,
   PolicyParameterLookup,
+  PolicyParameterSourceDescription,
 } from './parameterModel';
 export {
   getSupportedFederalIncomeTaxYears,
   getIncomeTaxPolicyValue,
   getIncomeTaxPolicyValueAsOfDate,
+  getIncomeTaxPolicyRecordAsOfDate,
   resolveFederalPolicyParameter,
   resolveNewYorkSnapPolicyParameter,
   resolveFederalPolicyValue,

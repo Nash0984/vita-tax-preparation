@@ -63,6 +63,11 @@ export const versionedPolicyParameterSchema = z
     status: z.enum(['approved', 'pending', 'rejected']),
     citation: z.string().trim().min(1),
     sourceUrl: z.string().url(),
+    /**
+     * Date the cited source was published. null or absent means no person has read the
+     * date from the source yet. It is never filled from the retrieval date.
+     */
+    publishedOn: isoDateSchema.nullable().optional(),
     sourceEvidence: z
       .object({
         documentSha256: z.string().regex(/^[a-f0-9]{64}$/),
@@ -114,6 +119,38 @@ export type VersionedPolicyParameter = z.infer<
 >;
 
 export type PolicyParameterValue = VersionedPolicyParameter['value'];
+
+export interface PolicyParameterSourceDescription {
+  key: string;
+  jurisdictionCode: string;
+  unit: string;
+  citation: string;
+  sourceUrl: string;
+  publishedOn: string | null;
+  effectiveFrom: string;
+  effectiveThrough: string | null;
+  /** 'none' when the record carries no source evidence. */
+  evidenceReview: 'none' | 'unverified' | 'verified';
+}
+
+/** Where a value came from and when it applies. Never includes the value itself. */
+export function describePolicyParameterSource(
+  parameter: VersionedPolicyParameter,
+): PolicyParameterSourceDescription {
+  return {
+    key: parameter.key,
+    jurisdictionCode: parameter.jurisdictionCode,
+    unit: parameter.unit,
+    citation: parameter.citation,
+    sourceUrl: parameter.sourceUrl,
+    publishedOn: parameter.publishedOn ?? null,
+    effectiveFrom: parameter.effectiveFrom,
+    effectiveThrough: parameter.effectiveThrough,
+    evidenceReview: parameter.sourceEvidence
+      ? (parameter.sourceEvidence.reviewStatus ?? 'unverified')
+      : 'none',
+  };
+}
 
 export interface PolicyParameterLookup {
   key: string;

@@ -14,6 +14,9 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import * as schema from '@shared/schema';
 import { logger } from './logger.service';
 import { createVitaPoolConfig } from './databaseConfig';
+import { DatabaseUnavailableError } from './databaseUnavailable';
+
+export { DatabaseUnavailableError, isDatabaseUnavailableError } from './databaseUnavailable';
 import { VITA_MIGRATION_IDS } from '../migrationLedger';
 
 /**
@@ -109,7 +112,13 @@ export function isDatabaseConfigured(): boolean {
 
 export function getPool(): Pool {
   if (!_pool) {
-    _pool = new Pool(createVitaPoolConfig());
+    let config;
+    try {
+      config = createVitaPoolConfig();
+    } catch {
+      throw new DatabaseUnavailableError();
+    }
+    _pool = new Pool(config);
   }
   return _pool;
 }
