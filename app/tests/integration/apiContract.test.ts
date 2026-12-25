@@ -465,6 +465,10 @@ describe('full canonical lifecycle', () => {
     expect(returnId).toBeTruthy();
     // The owner comes from the intake session, not from the request.
     expect(created.body.return.taxpayerUserId).toBe('u-taxpayer');
+    // The create response is a closed projection too.
+    expect(created.body.return).not.toHaveProperty('tenantId');
+    expect(created.body.return).not.toHaveProperty('qualityReview');
+    expect(created.body.return).not.toHaveProperty('efileTransmissionId');
 
     // GET /api/returns (preparer sees tenant returns).
     const list = await preparer.get('/api/returns');

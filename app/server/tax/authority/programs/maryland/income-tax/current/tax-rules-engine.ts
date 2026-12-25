@@ -16,6 +16,7 @@ import {
 } from './maryland-worksheets';
 import {
   getFederalChildTaxCreditParameters,
+  getFederalRefundableCtcEarnedIncomeParameters,
   getFederalEducationCreditPhaseoutParameters,
   getFederalEitcInvestmentIncomeLimit,
   getFederalEitcParameters,
@@ -448,6 +449,7 @@ class VITATaxRulesEngine {
       input.filingStatus,
       input.numberOfQualifyingChildren,
       input.taxYear,
+      earnedIncome,
     );
 
     // Apply non-refundable CTC first (reduces tax liability)
@@ -470,8 +472,13 @@ class VITATaxRulesEngine {
         `  • Non-refundable: $${(nonRefundableCTC / 100).toFixed(2)} (offsets tax)`,
       );
       breakdown.push(
-        `  • Refundable (ACTC): $${(refundableCTC / 100).toFixed(2)} (max $1,700/child)`,
+        `  • Refundable (ACTC): $${(refundableCTC / 100).toFixed(2)} (limited to $1,700 per child and, with fewer than ${ctcResult.alternativeTestMinimumChildren} children, to 15% of earned income over $2,500)`,
       );
+      if (ctcResult.earnedIncomeLimit === null) {
+        breakdown.push(
+          '  • Credit Limit Worksheet B (3 or more children) is not modeled. The refundable amount can be too high.',
+        );
+      }
     }
     citations.push(...getVITAStatutoryCitations('ctc', 'MD'));
 
@@ -796,15 +803,28 @@ class VITATaxRulesEngine {
    *
    * Returns:
    * - totalCTC: Total CTC amount before refundability limits
-   * - maxRefundable: Maximum refundable amount (ACTC - $1,700 per child)
+   * - maxRefundable: Refundable limit. $1,700 per child, and with fewer than
+   *   alternativeTestMinimumChildren children also 15% of earned income over
+   *   $2,500 (IRC 24(d); 2025 Schedule 8812 instructions; parameter
+   *   federal.income_tax.ctc.refundable_earned_income). With 3 or more
+   *   children the alternative worksheet applies and is not modeled:
+   *   earnedIncomeLimit is null and the per-child limit alone is used.
    */
   private async calculateCTC(
     agi: number,
     filingStatus: string,
     qualifyingChildren: number,
     taxYear: number,
-  ): Promise<{totalCTC: number; maxRefundable: number}> {
+    earnedIncome: number,
+  ): Promise<{
+    totalCTC: number;
+    maxRefundable: number;
+    earnedIncomeLimit: number | null;
+    alternativeTestMinimumChildren: number;
+  }> {
     const parameters = getFederalChildTaxCreditParameters(taxYear);
+    const earnedParameters =
+      getFederalRefundableCtcEarnedIncomeParameters(taxYear);
     const filingGroup = filingStatus === 'married_joint' ? 'joint' : 'other';
     const phaseOutStart = parameters.phaseoutStart[filingGroup] * 100;
     const phaseOutIncrements = Math.ceil(
@@ -815,9 +835,26 @@ class VITATaxRulesEngine {
       qualifyingChildren * parameters.perChild * 100 -
         phaseOutIncrements * parameters.reductionPerIncrement * 100,
     );
+    const perChildLimit =
+      qualifyingChildren * parameters.refundablePerChild * 100;
+    const earnedIncomeLimit =
+      qualifyingChildren >= earnedParameters.alternativeTestMinimumChildren
+        ? null
+        : Math.round(
+            Math.max(
+              0,
+              earnedIncome - earnedParameters.earnedIncomeThreshold * 100,
+            ) * earnedParameters.rate,
+          );
     return {
       totalCTC,
-      maxRefundable: qualifyingChildren * parameters.refundablePerChild * 100,
+      maxRefundable:
+        earnedIncomeLimit === null
+          ? perChildLimit
+          : Math.min(perChildLimit, earnedIncomeLimit),
+      earnedIncomeLimit,
+      alternativeTestMinimumChildren:
+        earnedParameters.alternativeTestMinimumChildren,
     };
   }
 
@@ -1513,6 +1550,7 @@ class VITATaxRulesEngine {
         input.filingStatus,
         input.numberOfQualifyingChildren,
         input.taxYear,
+        input.wages + (input.selfEmploymentIncome || 0),
       );
 
       // Calculate if ACTC (refundable portion) can be maximized

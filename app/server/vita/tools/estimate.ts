@@ -6,7 +6,11 @@
  * return and is not saved.
  */
 import { z } from 'zod';
-import { ManualReviewRequiredError } from '@workspace/policy-parameters';
+import {
+  getFederalChildTaxCreditParameters,
+  getFederalRefundableCtcEarnedIncomeParameters,
+  ManualReviewRequiredError,
+} from '@workspace/policy-parameters';
 import {
   policyEngineTaxCalculationService,
   type TaxCalculationResult,
@@ -140,13 +144,25 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
     ...citationsFor('ctc', 'US'),
   ].filter((c, i, all) => all.findIndex((x) => x.id === c.id) === i);
   const warnings: string[] = [];
-  // The local engine caps the refundable child tax credit by the per-child limit
-  // only. IRC section 24(d) also limits it to 15% of earned income over a
-  // threshold. Until that rule is a published parameter, say so when it matters.
+  // The engine limits the refundable child tax credit to $1,700 per child and,
+  // for fewer than 3 children, to 15% of earned income over $2,500 (IRC 24(d)).
+  // The limit is a sourced parameter. Say so while a person has not checked it.
   if (result.childTaxCredit > result.incomeTax) {
-    warnings.push(
-      'The refundable part of the child tax credit shown here is not limited by earned income (IRC 24(d)). It can be too high when earned income is low. Check Schedule 8812 before relying on it.',
-    );
+    const earnedIncomeLimit = getFederalRefundableCtcEarnedIncomeParameters(request.taxYear);
+    const childAgeLimit = getFederalChildTaxCreditParameters(request.taxYear).qualifyingChildAgeExclusive;
+    const qualifyingChildren = request.dependents.filter(
+      (d) => d.relationship === 'child' && d.age < childAgeLimit,
+    ).length;
+    if (qualifyingChildren >= earnedIncomeLimit.alternativeTestMinimumChildren) {
+      warnings.push(
+        'With 3 or more qualifying children, Schedule 8812 uses Credit Limit Worksheet B. This estimate does not model it, so the refundable child tax credit can be too high.',
+      );
+    }
+    if (earnedIncomeLimit.reviewStatus === 'unverified') {
+      warnings.push(
+        `The refundable child tax credit is limited to 15% of earned income over $2,500. That rule was read from the IRS Schedule 8812 instructions (${earnedIncomeLimit.sourceUrl}) and no person has checked it yet. Check Schedule 8812 before relying on it.`,
+      );
+    }
   }
   return {
     taxYear: request.taxYear,
