@@ -58,10 +58,20 @@ describe('FormPA40Generator.calculatePATax', () => {
     expect(r.income.compensationIncome).toBe(22222);
   });
 
-  it('floors total PA income at 0 when losses exceed income', () => {
+  it('counts a business loss as zero and leaves compensation untouched (61 Pa. Code 121.13)', () => {
     const r = gen.calculatePATax(
       federalResult(),
       { ...paInputHighIncome, compensationIncome: 1000, netBusinessProfit: -5000 },
+      2025,
+    );
+    expect(r.income.totalPAIncome).toBe(1000);
+    expect(r.paStateTax).toBe(Math.round(1000 * 0.0307));
+  });
+
+  it('has no tax when every class is zero or a loss', () => {
+    const r = gen.calculatePATax(
+      federalResult(),
+      { ...paInputHighIncome, compensationIncome: 0, netBusinessProfit: -5000 },
       2025,
     );
     expect(r.income.totalPAIncome).toBe(0);

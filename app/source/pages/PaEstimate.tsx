@@ -129,13 +129,13 @@ export default function PaEstimate() {
     }
   }
 
-  const money1 = (key: keyof typeof form, label: string, hint?: string) => (
+  const money1 = (key: keyof typeof form, label: string, hint?: string, allowLoss = false) => (
     <Input
       label={label}
       hint={hint}
       type="number"
       inputMode="numeric"
-      min="0"
+      min={allowLoss ? undefined : '0'}
       step="1"
       value={String(form[key])}
       error={fieldErrors[key]}
@@ -165,7 +165,10 @@ export default function PaEstimate() {
           </div>
         </Card>
 
-        <Card title="Pennsylvania income by class (whole dollars, no losses)">
+        <Card title="Pennsylvania income by class (whole dollars)">
+          <p className="muted">
+            PA keeps the classes apart. A loss counts only inside its own class and never reduces another class. Enter a loss as a negative number on the three lines that allow one (net business profit, net gain from property, rents and royalties).
+          </p>
           <div className="row">
             {MONEY_FIELDS.slice(0, 3).map(([key, label]) => (
               <Fragment key={key}>{money1(key, label)}</Fragment>
@@ -173,7 +176,7 @@ export default function PaEstimate() {
           </div>
           <div className="row">
             {MONEY_FIELDS.slice(3, 6).map(([key, label]) => (
-              <Fragment key={key}>{money1(key, label)}</Fragment>
+              <Fragment key={key}>{money1(key, label, 'A loss may be negative.', true)}</Fragment>
             ))}
           </div>
           <div className="row">

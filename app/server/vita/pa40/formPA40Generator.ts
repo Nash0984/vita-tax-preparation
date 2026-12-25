@@ -180,6 +180,21 @@ export interface PATaxResult {
   phillyWageTax?: PhillyWageTaxResult;
 }
 
+/**
+ * A negative amount on a PA class that cannot hold a loss. The 2025 PA-40
+ * instructions: "Under PA law, losses may only be reported on Lines 4, 5, and 6."
+ */
+export class PennsylvaniaIncomeClassError extends Error {
+  readonly field: string;
+  constructor(field: string) {
+    super(
+      `${field} is negative. Under PA law, losses may only be reported on lines 4, 5, and 6 of the PA-40 (2025 PA-40 instructions).`,
+    );
+    this.name = 'PennsylvaniaIncomeClassError';
+    this.field = field;
+  }
+}
+
 export class FormPA40Generator {
   private doc!: jsPDF;
   private readonly pageWidth = 8.5 * 72;
@@ -418,15 +433,32 @@ export class FormPA40Generator {
     const estateTrustIncome = paInput.estateTrustIncome ?? 0;
     const gamblingWinnings = paInput.gamblingWinnings ?? 0;
 
+    // Classes 1, 2, 3, 7 and 8 cannot hold a loss.
+    (
+      [
+        ['compensationIncome', compensationIncome],
+        ['interestIncome', interestIncome],
+        ['dividendIncome', dividendIncome],
+        ['estateTrustIncome', estateTrustIncome],
+        ['gamblingWinnings', gamblingWinnings],
+      ] as const
+    ).forEach(([field, amount]) => {
+      if (amount < 0) throw new PennsylvaniaIncomeClassError(field);
+    });
+
+    // PA-40 line 9: "Add only the positive income amounts from Lines 1c, 2, 3, 4, 5, 6, 7, and 8.
+    // DO NOT ADD any losses reported on Lines 4, 5, or 6." A net loss in a class counts as zero
+    // (61 Pa. Code section 121.13(b)) and never reduces another class (section 121.13(a)).
+    const positive = (amount: number) => Math.max(0, amount);
     const totalPAIncome =
-      compensationIncome +
-      interestIncome +
-      dividendIncome +
-      netBusinessProfit +
-      netGainFromProperty +
-      rentalRoyaltyIncome +
-      estateTrustIncome +
-      gamblingWinnings;
+      positive(compensationIncome) +
+      positive(interestIncome) +
+      positive(dividendIncome) +
+      positive(netBusinessProfit) +
+      positive(netGainFromProperty) +
+      positive(rentalRoyaltyIncome) +
+      positive(estateTrustIncome) +
+      positive(gamblingWinnings);
 
     return {
       compensationIncome,
@@ -437,7 +469,7 @@ export class FormPA40Generator {
       rentalRoyaltyIncome,
       estateTrustIncome,
       gamblingWinnings,
-      totalPAIncome: Math.max(0, totalPAIncome),
+      totalPAIncome,
     };
   }
 
@@ -713,7 +745,7 @@ export class FormPA40Generator {
     this.doc.setFont('helvetica', 'bold');
     this.drawLine(
       '9',
-      'Total PA taxable income (add lines 1a–8)',
+      'Total PA taxable income (positive amounts on lines 1c–8 only)',
       income.totalPAIncome,
     );
     this.doc.setFont('helvetica', 'normal');

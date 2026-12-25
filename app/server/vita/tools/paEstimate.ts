@@ -19,18 +19,20 @@ import { citationsFor, type Citation } from '../rules/citations';
 const MAX_DOLLARS = 10_000_000;
 const MAX_DEPENDENT_CHILDREN = 9;
 const dollars = z.number().int().min(0).max(MAX_DOLLARS);
+// PA allows a loss only on PA-40 lines 4, 5 and 6 (2025 PA-40 instructions).
+const dollarsOrLoss = z.number().int().min(-MAX_DOLLARS).max(MAX_DOLLARS);
 
 export const paEstimateRequestSchema = z
   .object({
     taxYear: z.number().int().min(2024).max(2026).default(2025),
-    // The eight PA income classes. Losses are not supported: PA keeps the
-    // classes apart and the generator adds them, so a loss is refused here.
+    // The eight PA income classes. PA keeps the classes apart. A loss is accepted on lines 4, 5
+    // and 6 only, and the generator adds only the positive class amounts.
     compensationIncome: dollars.default(0),
     interestIncome: dollars.default(0),
     dividendIncome: dollars.default(0),
-    netBusinessProfit: dollars.default(0),
-    netGainFromProperty: dollars.default(0),
-    rentalRoyaltyIncome: dollars.default(0),
+    netBusinessProfit: dollarsOrLoss.default(0),
+    netGainFromProperty: dollarsOrLoss.default(0),
+    rentalRoyaltyIncome: dollarsOrLoss.default(0),
     estateTrustIncome: dollars.default(0),
     gamblingWinnings: dollars.default(0),
     paWithholding: dollars.default(0),

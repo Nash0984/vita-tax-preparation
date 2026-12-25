@@ -73,7 +73,7 @@ describe('Pennsylvania estimate fails closed', () => {
     { name: 'no federal EITC figure', input: { federalEarnedIncomeCredit: undefined } },
     { name: 'no tax forgiveness inputs', input: { taxForgiveness: undefined } },
     { name: 'a negative wage', input: { compensationIncome: -1 } },
-    { name: 'a negative business profit (losses are not supported)', input: { netBusinessProfit: -1 } },
+    { name: 'a negative interest income (a loss is allowed only on lines 4, 5 and 6)', input: { interestIncome: -1 } },
     { name: 'a fractional eligibility income', input: { taxForgiveness: { eligibilityIncomeDollars: 100.5, filingCategory: 'married', dependentChildren: 0 } } },
     { name: 'ten dependent children', input: { taxForgiveness: { eligibilityIncomeDollars: 100, filingCategory: 'married', dependentChildren: 10 } } },
     { name: 'an unknown field such as an SSN', input: { ssn: '900-70-0001' } },
