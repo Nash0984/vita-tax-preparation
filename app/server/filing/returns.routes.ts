@@ -62,7 +62,7 @@ router.get('/', async (req, res, next) => {
           : { tenantId: ctx.tenantId };
     const rows = await storage.getFederalTaxReturns(filter);
     // A list carries no Form 1040 data and no XML. Detail routes do.
-    res.json({ returns: rows.map(toReturnSummary) });
+    res.json({ returns: rows.map((row) => toReturnSummary(row, ctx.userId)) });
   } catch (err) {
     next(err);
   }

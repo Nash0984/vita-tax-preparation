@@ -1476,6 +1476,11 @@ describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-
     expect(await ids('taxpayer')).toContain(ID);
     expect(await ids('spouse')).toContain(ID);
     expect(await ids('taxpayer2')).not.toContain(ID);
+    // Each caller learns their own part, so the screens can show the right signing step.
+    const role = async (who: string) => (await (await as(who)).get('/api/returns')).body.returns.find((r: { id: string }) => r.id === ID).signerRole;
+    expect(await role('taxpayer')).toBe('taxpayer');
+    expect(await role('spouse')).toBe('spouse');
+    expect(await role('preparer')).toBeNull();
   });
 
   it('a spouse signature is refused on a return that is not joint', async () => {
