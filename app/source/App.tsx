@@ -11,6 +11,7 @@ import VitaIntake from './pages/VitaIntake';
 import ConsentSignature from './pages/ConsentSignature';
 import Form8879Sign from './pages/Form8879Sign';
 import PrepareQueue from './pages/PrepareQueue';
+import AssignIntakes from './pages/AssignIntakes';
 import PrepareReturn from './pages/PrepareReturn';
 import ReviewReturn from './pages/ReviewReturn';
 import ConsentToUse from './pages/ConsentToUse';
@@ -102,6 +103,7 @@ const SIGNED_IN_PAGES: Record<
   '/intake': { page: () => <VitaIntake /> },
   '/documents': { page: () => <VitaDocuments /> },
   '/prepare': { page: () => <PrepareQueue />, roles: STAFF_ROLES },
+  '/assign': { page: () => <AssignIntakes />, roles: ['vita_site_coordinator', 'admin'] },
   '/calculator': { page: () => <VitaCalculator />, roles: STAFF_ROLES },
   '/pa-estimate': { page: () => <PaEstimate />, roles: STAFF_ROLES },
   // IRC 7216 consents. The server accepts only the taxpayer who owns the
