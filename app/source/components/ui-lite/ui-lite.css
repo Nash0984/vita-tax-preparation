@@ -23,6 +23,14 @@
   --ui-info: #1d4ed8;
   --ui-info-bg: #eff6ff;
   --ui-focus: #1d4ed8;
+  /* Names the Site Administration page uses in inline styles. */
+  --color-text: var(--ui-text);
+  --color-text-muted: var(--ui-text-muted);
+  --color-border: var(--ui-border);
+  --color-surface: var(--ui-surface);
+  --color-surface-sunken: var(--ui-surface-muted);
+  --color-success: var(--ui-success);
+  --color-warning: var(--ui-warning);
   --ui-radius: 8px;
   --ui-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }

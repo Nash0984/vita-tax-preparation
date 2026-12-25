@@ -1,0 +1,197 @@
+// @vitest-environment jsdom
+/**
+ * Automated WCAG 2.2 AA checks (axe-core) on every page of the app.
+ *
+ * axe needs page layout to judge color contrast and jsdom has none, so contrast is
+ * checked separately in tests/frontend/contrast.test.ts from the stylesheet. These
+ * tests cover names, labels, roles, headings, landmarks, language and ARIA use.
+ * They do not replace a person using a screen reader.
+ */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React, { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import axe from 'axe-core';
+
+const me = vi.hoisted(() => ({ role: 'admin' }));
+
+/** Made-up responses, shaped as each page expects, so every page renders its content. */
+const fixtures = vi.hoisted(() => {
+  const report = (period: string) => ({
+    period, generatedAt: '2025-12-01T00:00:00Z', transmittedCount: 4, acceptedCount: 3, rejectedCount: 1,
+    acceptanceRatePct: 75, reviewedCount: 5, averageReviewSeconds: 600,
+  });
+  const operations = {
+    sponsors: [{ id: 's1', name: 'Practice Sponsor', contactName: null, contactEmail: null, contactPhone: null, active: true }],
+    sites: [{ id: 'site1', sponsorId: 's1', name: 'Practice Site', addressLine1: null, addressLine2: null, city: null, state: null, postalCode: null, contactName: null, contactEmail: null, contactPhone: null, appointmentCapacity: 10, concurrentCapacity: 2, active: true }],
+    certifications: [{ id: 'c1', volunteerUserId: 'v1', level: 'advanced', certificationNumber: 'PRACTICE', issuedAt: '2025-01-01T00:00:00Z', expiresAt: '2026-01-01T00:00:00Z', verificationStatus: 'verified', verifiedByUserId: null, verifiedAt: null }],
+    assignments: [{ id: 'a1', siteId: 'site1', volunteerUserId: 'v1', role: 'vita_preparer', status: 'active', effectiveStatus: 'active', startsAt: '2025-01-01T00:00:00Z', endsAt: null, weeklyCapacityHours: 8 }],
+    hours: [{ id: 'h1', siteId: 'site1', weekday: 1, openTime: '09:00', closeTime: '17:00', closed: false }],
+    volunteers: [{ id: 'v1', username: 'demo.preparer', role: 'vita_preparer', active: true }],
+  };
+  const atlas = {
+    taxYear: 2025,
+    federal: [0, 1, 2, 3].map(n => ({
+      qualifyingChildren: n, earnedIncomeLimit: 12730, maxCredit: [649, 4328, 7152, 8046][n]!, phaseInRate: 0.34, phaseOutRate: 0.1598,
+      phaseOutStart: { joint: 30470, other: 23350 }, phaseOutEnd: { joint: 57554, other: 50434 },
+    })),
+    investmentIncomeLimit: 11950,
+    maryland: { stateNonrefundableRate: 0.5, stateRefundableRate: 0.45, unmarriedChildlessRate: 1, localRateMultiplier: 0.9 },
+    pennsylvaniaWorkingPennsylvaniansPercent: 10,
+  };
+  const byUrl: Record<string, unknown> = {
+    '/api/admin/site/dashboard': {
+      volunteers: { volunteers: [{ id: 'v1', name: 'Practice Volunteer', role: 'vita_preparer', certLevel: 'advanced', canPerformQr: true, ptin: null }] },
+      pendingQr: { items: [{ id: 'q1', sessionId: 'practice-single-wages', status: 'pending', queuedMinutes: 5 }] },
+      throughput7: report('week'),
+      throughput30: report('month'),
+    },
+    '/api/admin/site/operations': operations,
+    '/api/vita/eitc-atlas?taxYear=2025': atlas,
+    '/api/post-filing/cases': { cases: [] },
+    '/api/post-filing/report': { averageResolutionSeconds: 3600, byCategory: { refund_status: 2 } },
+    '/api/post-filing/readiness': { ready: false, gates: { retention: true } },
+    '/api/admin/rules/catalog': {
+      ruleTypes: [{ ruleType: 'credit', ruleSet: 'federal', label: 'Credit rule', authorityFamilies: ['irc'], applicabilityFields: ['taxYear'], description: 'A credit rule.' }],
+      jurisdictionCodes: ['US', 'PA'],
+      note: 'Practice catalog.',
+    },
+    '/api/admin/rules/drafts': { items: [] },
+  };
+  return byUrl;
+});
+
+vi.mock('../../source/lib/api', () => {
+  class ApiError extends Error {
+    code: string;
+    status: number;
+    fields: Array<{ field: string; message: string }> = [];
+    constructor(message: string, code = 'x', status = 400) {
+      super(message);
+      this.code = code;
+      this.status = status;
+    }
+  }
+  const get = vi.fn(async (url: string) => {
+    (globalThis as { __urls?: string[] }).__urls?.push(url);
+    if (url === '/api/auth/me') {
+      return { user: { id: 'u1', username: 'demo.user', role: me.role, tenantId: 'demo-practice-site' } };
+    }
+    return fixtures[url] ?? {};
+  });
+  return {
+    api: { get, post: vi.fn(async () => ({})), put: vi.fn(async () => ({})), patch: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
+    ApiError,
+    errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
+  };
+});
+
+import { HelmetProvider } from 'react-helmet-async';
+import App from '../../source/App';
+import { RouterProvider } from '../../source/lib/router';
+import { AuthProvider } from '../../source/lib/auth';
+import { ToastProvider } from '../../source/components/ui-lite';
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+const PAGES: ReadonlyArray<{ path: string; role: string }> = [
+  { path: '/login', role: 'taxpayer' },
+  { path: '/initial-admin', role: 'taxpayer' },
+  { path: '/accessibility', role: 'taxpayer' },
+  { path: '/help', role: 'taxpayer' },
+  { path: '/dashboard', role: 'taxpayer' },
+  { path: '/intake', role: 'taxpayer' },
+  { path: '/documents', role: 'taxpayer' },
+  { path: '/calculator', role: 'vita_preparer' },
+  { path: '/pa-estimate', role: 'vita_preparer' },
+  { path: '/consent-to-use', role: 'taxpayer' },
+  { path: '/consent-to-disclose', role: 'taxpayer' },
+  { path: '/quality-review', role: 'vita_quality_reviewer' },
+  { path: '/site-admin', role: 'vita_site_coordinator' },
+  { path: '/onboarding', role: 'vita_site_coordinator' },
+  { path: '/efile', role: 'vita_preparer' },
+  { path: '/counselor', role: 'vita_preparer' },
+  { path: '/chat', role: 'taxpayer' },
+  { path: '/eitc-reference', role: 'taxpayer' },
+  { path: '/post-filing', role: 'vita_site_coordinator' },
+  { path: '/admin/rules', role: 'admin' },
+];
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+beforeEach(() => {
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  document.documentElement.lang = 'en';
+  root = createRoot(container);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+async function renderPage(path: string, role: string) {
+  (globalThis as { __urls?: string[] }).__urls = [];
+  try {
+    await renderPageInner(path, role);
+  } finally {
+    if (process.env.A11Y_DEBUG) console.log('URLS', path, JSON.stringify((globalThis as { __urls?: string[] }).__urls));
+  }
+}
+
+async function renderPageInner(path: string, role: string) {
+  me.role = role;
+  window.location.hash = `#${path}`;
+  await act(async () => {
+    root.render(
+      React.createElement(
+        HelmetProvider,
+        null,
+        React.createElement(
+          RouterProvider,
+          null,
+          React.createElement(AuthProvider, null, React.createElement(ToastProvider, null, React.createElement(App))),
+        ),
+      ),
+    );
+  });
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+}
+
+describe('every page has no WCAG 2.2 AA violation that axe can find without layout', () => {
+  PAGES.forEach(({ path, role }) => {
+    it(`${path} as ${role}`, async () => {
+      await renderPage(path, role);
+      expect(container.textContent?.trim().length ?? 0).toBeGreaterThan(0);
+      const results = await axe.run(container, {
+        runOnly: { type: 'tag', values: WCAG_TAGS },
+        rules: { 'color-contrast': { enabled: false } },
+      });
+      const summary = results.violations.map(v => `${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | ')}`);
+      expect(summary).toEqual([]);
+    });
+  });
+
+  it('flags a known violation, so a clean result means something', async () => {
+    container.innerHTML = '<main><h1>Test</h1><input type="text"><button></button><img src="x.png"></main>';
+    const results = await axe.run(container, { runOnly: { type: 'tag', values: WCAG_TAGS } });
+    const ids = results.violations.map(v => v.id);
+    expect(ids).toEqual(expect.arrayContaining(['label', 'button-name', 'image-alt']));
+  });
+
+  it('covers every page the app declares', () => {
+    const source = readFileSync(path.resolve(process.cwd(), 'source/App.tsx'), 'utf8');
+    // Route table keys look like  '/dashboard': ...  or  '/admin/rules': ...
+    const declared = Array.from(source.matchAll(/^\s+'(\/[a-z/-]+)':/gm)).map(match => match[1]);
+    expect(declared.length).toBeGreaterThan(0);
+    declared.forEach(route => expect(PAGES.map(p => p.path)).toContain(route));
+  });
+
+  it('sets the page language in the HTML shell', () => {
+    const shell = readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
+    expect(shell).toMatch(/<html lang="en">/);
+  });
+});
