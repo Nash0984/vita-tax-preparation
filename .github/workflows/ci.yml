@@ -76,6 +76,9 @@ jobs:
           dir="$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -n 1)"
           test -x "$dir/initdb"
           echo "$dir" >> "$GITHUB_PATH"
+      # form1040-mef-amounts.test.ts validates XML with xmllint.
+      - name: Install xmllint
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils
       - run: pnpm test
       - run: pnpm test:scripts
 
