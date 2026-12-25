@@ -408,12 +408,42 @@ router.post(
       const income = data.income || {};
       const investmentIncome =
         Number(income.interest ?? 0) + Number(income.dividends ?? 0);
+      // The state on the address decides which calculation runs. A county name never selects
+      // Maryland by itself: Montgomery is a county in Maryland, Pennsylvania and Ohio.
+      //   MD address: Maryland tax, using address.county or the legacy marylandCounty. No county is refused.
+      //   Blank state: the legacy marylandCounty field alone selects Maryland. Otherwise federal only.
+      //   Any other state: federal only. The legacy marylandCounty field there is a conflict and is refused.
+      const state = String(data.address?.state ?? '').trim().toUpperCase();
+      const legacyCounty = String(data.marylandCounty ?? '').trim();
+      const addressCounty = String(data.address?.county ?? '').trim();
+      if (state !== '' && state !== 'MD' && legacyCounty !== '') {
+        res.status(422).json({
+          error: {
+            code: 'STATE_COUNTY_CONFLICT',
+            message: `The return names a Maryland county but the address state is ${state}. Fix the state or remove the Maryland county.`,
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const county = state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
+      if (!county && state === 'MD') {
+        res.status(422).json({
+          error: {
+            code: 'MARYLAND_COUNTY_REQUIRED',
+            message: 'A Maryland address needs its county before Maryland tax can be calculated.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       const input: VITATaxInput = {
         filingStatus: (ret.filingStatus ||
           'single') as VITATaxInput['filingStatus'],
         taxYear: ret.taxYear,
         wages: Number(income.w2Income ?? income.wages ?? 0),
-        otherIncome: investmentIncome,
+        // Interest and dividends, and any other taxable income the preparer entered (cents).
+        otherIncome: investmentIncome + Number(income.otherIncome ?? 0),
         investmentIncome,
         selfEmploymentIncome: income.selfEmploymentIncome
           ? Number(income.selfEmploymentIncome)
@@ -429,11 +459,22 @@ router.post(
             ? data.dependents.length
             : (data.dependents ?? 0),
         ),
-        marylandCounty: data.address?.county || data.marylandCounty || '',
+        marylandCounty: county,
         marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
       };
 
-      const calc = await vitaTaxRulesEngine.calculateTax(input);
+      const calc = county
+        ? { ...(await vitaTaxRulesEngine.calculateTax(input)), stateSupport: 'maryland' as const }
+        : await (async () => {
+            const { marylandCounty: _county, marylandResidentMonths: _months, ...federalInput } = input;
+            const federalTax = await vitaTaxRulesEngine.calculateFederalOnly(federalInput);
+            // totalFederalTax is negative when the household gets money back.
+            return {
+              federalTax,
+              totalRefund: federalTax.totalFederalTax < 0 ? Math.abs(federalTax.totalFederalTax) : 0,
+              stateSupport: 'federal_only' as const,
+            };
+          })();
 
       await storage.updateFederalTaxReturn(ret.id, {
         adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
