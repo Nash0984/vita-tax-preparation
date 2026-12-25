@@ -427,7 +427,8 @@ router.post(
           'single') as VITATaxInput['filingStatus'],
         taxYear: ret.taxYear,
         wages: Number(income.w2Income ?? income.wages ?? 0),
-        otherIncome: investmentIncome,
+        // Interest and dividends, and any other taxable income the preparer entered (cents).
+        otherIncome: investmentIncome + Number(income.otherIncome ?? 0),
         investmentIncome,
         selfEmploymentIncome: income.selfEmploymentIncome
           ? Number(income.selfEmploymentIncome)

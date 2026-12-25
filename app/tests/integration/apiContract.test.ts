@@ -1540,6 +1540,22 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     expect(row('ret-pa-calc').total_tax).toBe(res.body.calculation.federalTax.totalFederalTax);
   });
 
+  it('counts other taxable income the preparer entered', async () => {
+    const household = (id: string, otherIncome: number) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Riley', lastName: 'Practice-Retired', ssn: '900-70-0401', age: 68 },
+        address: { street: '4 Practice Road', city: 'Dover', state: 'DE', zipCode: '19901' },
+        income: { w2Income: 0, interest: 90000, otherIncome },
+      };
+    };
+    household('ret-no-other', 0);
+    household('ret-other', 2100000);
+    expect((await calc('ret-no-other')).status).toBe(200);
+    expect((await calc('ret-other')).status).toBe(200);
+    expect(row('ret-other').adjusted_gross_income - row('ret-no-other').adjusted_gross_income).toBe(2100000);
+  });
+
   it('still adds Maryland tax when the household names a Maryland county', async () => {
     seedReturn({ id: 'ret-md-calc', taxpayerUserId: 'u-taxpayer' });
     const res = await calc('ret-md-calc');

@@ -10,6 +10,8 @@
 | No county, address state is not Maryland | Federal tax only | `federal_only` |
 | No county, address state is Maryland | Refused, 422 `MARYLAND_COUNTY_REQUIRED` | none |
 
+The calculation also counts `income.otherIncome` (cents) beside interest and dividends, so pension or other taxable income a preparer enters reaches the figures. Before, the route read only wages, interest and dividends.
+
 A state that is not Maryland gets no state tax from this route. The federal figures are stored the same way (cents). `refundAmount` is the federal refund (the negative of `totalFederalTax` when it is below zero).
 
 ## Not changed
