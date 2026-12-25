@@ -79,6 +79,19 @@ const fixtures = vi.hoisted(() => {
         },
       ],
     },
+    '/api/returns/ret-1': {
+      return: {
+        id: 'ret-1', filingStatus: 'married_joint', taxYear: 2025, efileStatus: 'draft', adjustedGrossIncome: 5300000, taxableIncome: 2800000,
+        totalTax: 280000, refundAmount: 0,
+        form1040Data: {
+          taxpayerInfo: { firstName: 'Jordan', lastName: 'Practice-Family', ssn: '900-70-0201', age: 34 },
+          spouseInfo: { firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 33 },
+          address: { street: '2 Practice Lane', city: 'Columbus', state: 'OH', zipCode: '43215' },
+          dependents: [{}],
+        },
+      },
+    },
+    '/api/ret-1/readiness': { ready: false, missing: ['taxpayer_advice', 'taxpayer_signature'] },
     '/api/form8879/ret-1': {
       viewer: 'taxpayer',
       form8879: { status: 'pending_taxpayer', taxpayerSigned: false, spouseRequired: true, spouseSigned: false, eroAttested: false },
@@ -144,6 +157,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/prepare', role: 'vita_preparer' },
   { path: '/prepare/in-1', role: 'vita_preparer' },
   { path: '/prepare/in-2', role: 'vita_preparer' },
+  { path: '/review/ret-1', role: 'vita_quality_reviewer' },
   { path: '/form8879/ret-1', role: 'taxpayer' },
   { path: '/form8879/ret-1', role: 'vita_site_coordinator' },
 ];

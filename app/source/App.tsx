@@ -12,6 +12,7 @@ import ConsentSignature from './pages/ConsentSignature';
 import Form8879Sign from './pages/Form8879Sign';
 import PrepareQueue from './pages/PrepareQueue';
 import PrepareReturn from './pages/PrepareReturn';
+import ReviewReturn from './pages/ReviewReturn';
 import ConsentToUse from './pages/ConsentToUse';
 import ConsentToDisclose from './pages/ConsentToDisclose';
 import ReviewQueue from './pages/ReviewQueue';
@@ -154,6 +155,15 @@ function PathWithIdRoutes({ path }: { path: string }) {
       <SignedInPage
         roles={STAFF_ROLES}
         page={() => <PrepareReturn intakeId={prepareMatch.params.id} />}
+      />
+    );
+  }
+  const reviewMatch = matchPath('/review/:id', path);
+  if (reviewMatch) {
+    return (
+      <SignedInPage
+        roles={['vita_quality_reviewer', 'vita_site_coordinator', 'admin']}
+        page={() => <ReviewReturn returnId={reviewMatch.params.id} />}
       />
     );
   }

@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Card, Spinner } from '../components/ui-lite';
 import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
+import { hasRole, useAuth } from '../lib/auth';
 import type { IntakeRow } from '../lib/returnForm';
 
 export interface QueueRow extends IntakeRow {
@@ -33,6 +34,8 @@ const FILING_STATUS_TEXT: Record<string, string> = {
 export default function PrepareQueue() {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const canReview = hasRole(user, ['vita_quality_reviewer', 'vita_site_coordinator', 'admin']);
 
   useEffect(() => {
     let active = true;
@@ -97,6 +100,14 @@ export default function PrepareQueue() {
                         {row.returnId ? 'Open' : 'Start'}
                         <span className="visually-hidden"> the return for {name}</span>
                       </Link>
+                      {canReview && row.returnId ? (
+                        <>
+                          {' '}
+                          <Link to={`/review/${row.returnId}`}>
+                            Review<span className="visually-hidden"> the return for {name}</span>
+                          </Link>
+                        </>
+                      ) : null}
                     </td>
                   </tr>
                 );

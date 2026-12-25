@@ -19,6 +19,11 @@ vi.mock('../../source/lib/api', () => {
     errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
   };
 });
+const authState = vi.hoisted(() => ({ role: 'vita_preparer' }));
+vi.mock('../../source/lib/auth', () => ({
+  useAuth: () => ({ user: { id: 'u1', username: 'demo.user', role: authState.role, tenantId: 'demo' }, loading: false }),
+  hasRole: (user: { role: string } | null, roles: string[]) => !!user && roles.includes(user.role),
+}));
 vi.mock('../../source/lib/router', () => ({
   useRouter: () => ({ path: '/', navigate: vi.fn() }),
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: `#${to}` }, children),
@@ -119,6 +124,20 @@ describe('Prepare queue', () => {
     expect(links).toEqual(['#/prepare/in-1', '#/prepare/in-2']);
     expect(container.textContent).toContain('Not started');
     expect(container.textContent).toContain('Return started');
+  });
+
+  it('shows a Review link only to a reviewer, coordinator or admin, and only once a return exists', async () => {
+    const rows = [single, { ...joint, returnId: 'ret-9', returnStatus: 'draft' }];
+    get.mockResolvedValue({ sessions: rows });
+    authState.role = 'vita_preparer';
+    await render(React.createElement(PrepareQueue));
+    expect(Array.from(container.querySelectorAll('a')).map(a => a.getAttribute('href'))).toEqual(['#/prepare/in-1', '#/prepare/in-2']);
+    act(() => root.unmount());
+    root = createRoot(container);
+    authState.role = 'vita_quality_reviewer';
+    await render(React.createElement(PrepareQueue));
+    expect(Array.from(container.querySelectorAll('a')).map(a => a.getAttribute('href'))).toEqual(['#/prepare/in-1', '#/prepare/in-2', '#/review/ret-9']);
+    authState.role = 'vita_preparer';
   });
 
   it('says so when nothing is assigned, and shows a load error', async () => {
