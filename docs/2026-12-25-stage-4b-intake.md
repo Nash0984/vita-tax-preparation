@@ -33,3 +33,13 @@ Assumptions unchanged: TY2025, federal plus Maryland plus Pennsylvania, written 
 
 Server side only, in a separate PR. Migration `0009_ssn_blind_index.sql`, routes under `/api/carryforward`. Threat model: `docs/2026-12-25-carryforward-threat-model.md`. There is no staff screen yet.
 
+## Review queue improvements
+
+`ReviewQueue` page, in a separate pull request.
+
+- Shows the IRS status banner from `/api/vita/mef-status`: "IRS transmission is off" in this build. If the status cannot be read, a warning says not to assume returns can be sent and offers "Check again". The queue still loads.
+- Filters with counts: All, Needs review, Ready to sign or queue, Rejected, Sent or accepted. Buttons carry `aria-pressed`. "Showing N of M" is announced politely. A filter with no returns says so.
+- Toasts no longer say a return was queued "to the IRS".
+- Tests: 4 for the filter module (`tests/vita/queueFilters.test.ts`), 9 for the page (`tests/frontend/reviewQueue.dom.test.ts`): access refusal, banner, filters, empty states, load error, status error and retry, separation-of-duties refusal, other failure.
+- Not done: contrast and a screen reader run. Sorting is the server order.
+
