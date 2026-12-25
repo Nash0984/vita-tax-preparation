@@ -68,6 +68,8 @@ export const versionedPolicyParameterSchema = z
      * date from the source yet. It is never filled from the retrieval date.
      */
     publishedOn: isoDateSchema.nullable().optional(),
+    /** 'unknown' says a person has not read the publication date from the source. Never set with a date. */
+    publishedOnStatus: z.literal('unknown').optional(),
     sourceEvidence: z
       .object({
         documentSha256: z.string().regex(/^[a-f0-9]{64}$/),
@@ -95,6 +97,9 @@ export const versionedPolicyParameterSchema = z
       .optional(),
   })
   .strict()
+  .refine(parameter => !(parameter.publishedOn && parameter.publishedOnStatus === 'unknown'), {
+    message: 'publishedOnStatus unknown cannot be set on a record that has a publication date',
+  })
   .refine(
     parameter =>
       parameter.effectiveThrough === null ||
@@ -127,6 +132,8 @@ export interface PolicyParameterSourceDescription {
   citation: string;
   sourceUrl: string;
   publishedOn: string | null;
+  /** 'recorded' when publishedOn holds a date, otherwise 'unknown'. */
+  publishedOnStatus: 'recorded' | 'unknown';
   effectiveFrom: string;
   effectiveThrough: string | null;
   /** 'none' when the record carries no source evidence. */
@@ -144,6 +151,7 @@ export function describePolicyParameterSource(
     citation: parameter.citation,
     sourceUrl: parameter.sourceUrl,
     publishedOn: parameter.publishedOn ?? null,
+    publishedOnStatus: parameter.publishedOn ? 'recorded' : 'unknown',
     effectiveFrom: parameter.effectiveFrom,
     effectiveThrough: parameter.effectiveThrough,
     evidenceReview: parameter.sourceEvidence

@@ -180,6 +180,7 @@ describe('GET /api/vita/policy-parameters', () => {
       effectiveFrom: '2025-01-01',
       effectiveThrough: '2025-12-31',
       publishedOn: null,
+      publishedOnStatus: 'unknown',
     });
     expect(res.body.source.citation).toEqual(expect.any(String));
     expect(res.body.source.sourceUrl).toMatch(/^https:\/\//);

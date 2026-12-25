@@ -1,0 +1,227 @@
+{
+  "note": "Known gaps in the income-tax source data. A test recomputes both lists from the records and fails on any difference, so a gap cannot be added or fixed without this file changing in the same PR. No date is guessed: an entry leaves the list only when a person has read the date or section from the source.",
+  "publishedOnMissing": [
+    {
+      "jurisdiction": "CA",
+      "parameter": "california.income_tax.caleitc_income_limit_exclusive_cents.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "CA",
+      "parameter": "california.income_tax.caleitc_income_limit_exclusive_cents.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "CA",
+      "parameter": "california.income_tax.eitc.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "CA",
+      "parameter": "california.income_tax.yctc_income_limit_exclusive_cents.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "CA",
+      "parameter": "california.income_tax.yctc_income_limit_exclusive_cents.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "DC",
+      "parameter": "dc.income_tax.eitc.childless_income_limit_inclusive_cents.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "maryland.income_tax.resident_worksheets.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "maryland.income_tax.resident_worksheets.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "maryland.income_tax.state_tax_table.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "maryland.income_tax.state_tax_table.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "md.income_tax.brackets.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "MD",
+      "parameter": "md.income_tax.brackets.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "PA",
+      "parameter": "pa.income_tax.flat_rate",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "PA",
+      "parameter": "pa.tax_forgiveness.schedule_sp.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "PA",
+      "parameter": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.nonresident_rate",
+      "effectiveFrom": "2024-07-01"
+    },
+    {
+      "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.nonresident_rate",
+      "effectiveFrom": "2025-07-01"
+    },
+    {
+      "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.resident_rate",
+      "effectiveFrom": "2024-07-01"
+    },
+    {
+      "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.resident_rate",
+      "effectiveFrom": "2025-07-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.amt.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.aotc.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.aotc.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.brackets.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.brackets.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.brackets.2026",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.cdcc.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.cdcc.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.2026",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.refundable_earned_income.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.refundable_earned_income.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.education_credit.phaseout.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.education_credit.phaseout.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.education_credit.phaseout.2026",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.eitc.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.eitc.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.eitc.2026",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.eitc_investment_income_limit.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.eitc_investment_income_limit.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.standard_deduction.2024",
+      "effectiveFrom": "2024-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.standard_deduction.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.standard_deduction.2026",
+      "effectiveFrom": "2026-01-01"
+    }
+  ],
+  "citationLocatorMissing": [
+    "federal.income_tax.ctc.2025",
+    "md.income_tax.brackets.2025",
+    "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
+    "philadelphia.wage_tax.nonresident_rate",
+    "philadelphia.wage_tax.resident_rate"
+  ]
+}

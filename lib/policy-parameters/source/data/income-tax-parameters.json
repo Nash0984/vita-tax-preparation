@@ -14,6 +14,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 25A(d)(1); IRS Publication 970 (2024)",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p970--2024.pdf"
     },
@@ -28,6 +29,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 25A(d)(1); IRS Publication 970 (2025)",
       "sourceUrl": "https://www.irs.gov/publications/p970"
     },
@@ -42,6 +44,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 25A(d)(1)",
       "sourceUrl": "https://uscode.house.gov/us/usc/119-118/t26/s25A"
     },
@@ -58,6 +61,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2023-34; tax year 2024 federal income tax brackets",
       "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
     },
@@ -69,6 +73,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2023-34; tax year 2024 standard deduction",
       "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
     },
@@ -80,6 +85,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Publication 17, tax year 2024; Internal Revenue Code section 24",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p17--2024.pdf"
     },
@@ -91,6 +97,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Publication 596, tax year 2024",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p596--2024.pdf"
     },
@@ -107,6 +114,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Publication 596 and Revenue Procedure 2023-34, tax year 2024 EITC",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p596--2024.pdf"
     },
@@ -123,6 +131,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Federal income tax rates and brackets; Rev. Proc. 2024-40, as modified by Rev. Proc. 2025-32",
       "sourceUrl": "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
     },
@@ -139,6 +148,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2025-32, section 4.01",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -150,6 +160,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2025-32, section 3.01",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -161,6 +172,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2025-32, section 4.14",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -178,6 +190,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2024-40, section 3.11; 2025 Instructions for Form 6251",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
     },
@@ -189,6 +202,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
       "sourceUrl": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
     },
@@ -204,6 +218,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRC 24(d)(1)(B)(i); 2025 Instructions for Schedule 8812 (Form 1040), Credit Limit Worksheet B, lines 3 to 5",
       "sourceUrl": "https://www.irs.gov/instructions/i1040s8",
       "sourceEvidence": {
@@ -230,6 +245,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRC 24(d)(1)(B)(i); 2024 Instructions for Schedule 8812 (Form 1040), Credit Limit Worksheet B, lines 3 to 5",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/i1040s8--2024.pdf",
       "sourceEvidence": {
@@ -252,6 +268,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2025-32, section 4.05; IRC 24",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -263,6 +280,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2024-40, section 2.06(2)",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
     },
@@ -279,6 +297,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2024-40, section 2.06",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
       "sourceEvidence": {
@@ -298,6 +317,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "DC 2025 D-40 Booklet, childless EITC worksheet, Sections A and C, pages 24–26",
       "sourceUrl": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf",
       "sourceEvidence": {
@@ -322,6 +342,7 @@
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "IRS Revenue Procedure 2025-32, section 4.06",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
@@ -336,6 +357,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 21(a)(2)-(3); IRS Publication 503 (2024)",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p503--2024.pdf"
     },
@@ -350,6 +372,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 21(a)(2)-(3); IRS Publication 503 (2025)",
       "sourceUrl": "https://www.irs.gov/publications/p503"
     },
@@ -368,6 +391,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 25A(b), (d), and (i); IRS Publication 970 (2024)",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/p970--2024.pdf"
     },
@@ -386,6 +410,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "26 U.S.C. § 25A(b), (d), and (i); IRS Publication 970 (2025)",
       "sourceUrl": "https://www.irs.gov/publications/p970"
     },
@@ -402,6 +427,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "Comptroller of Maryland, 2025 Maryland Income Tax Rates and Brackets",
       "sourceUrl": "https://www.marylandtaxes.gov/individual/income/tax-info/tax-rates.php"
     },
@@ -418,6 +444,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "Comptroller of Maryland, 2024 Maryland State & Local Tax Forms & Instructions, Tax Rate Schedules I and II",
       "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2024/Resident-Booklet.pdf"
     },
@@ -429,6 +456,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "California Franchise Tax Board, 2024 Form FTB 3514 Instructions, General Information B",
       "sourceUrl": "https://www.ftb.ca.gov/forms/2024/2024-3514-booklet.pdf"
     },
@@ -440,6 +468,7 @@
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "California Franchise Tax Board, 2024 Form FTB 3514 Instructions, General Information A",
       "sourceUrl": "https://www.ftb.ca.gov/forms/2024/2024-3514-booklet.pdf"
     },
@@ -451,6 +480,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "California Franchise Tax Board, 2025 Form FTB 3514 Instructions, General Information B",
       "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html"
     },
@@ -462,6 +492,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "California Franchise Tax Board, 2025 Form FTB 3514 Instructions, Young Child Tax Credit",
       "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html"
     },
@@ -478,6 +509,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "California Franchise Tax Board, Form 3514 for tax year 2025",
       "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514.pdf"
     },
@@ -515,6 +547,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "Pennsylvania Department of Revenue, 2025 PA-40 Instructions, Eligibility Income Tables 1 and 2",
       "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     },
@@ -526,6 +559,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "Pennsylvania Department of Revenue, 2025 PA-40 Instructions",
       "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     },
@@ -537,6 +571,7 @@
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
       "sourceUrl": "https://www.pa.gov/wptc"
     },
@@ -548,6 +583,7 @@
       "effectiveFrom": "2024-07-01",
       "effectiveThrough": "2025-06-30",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
@@ -559,6 +595,7 @@
       "effectiveFrom": "2025-07-01",
       "effectiveThrough": "2026-06-30",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
@@ -570,6 +607,7 @@
       "effectiveFrom": "2024-07-01",
       "effectiveThrough": "2025-06-30",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
@@ -581,6 +619,7 @@
       "effectiveFrom": "2025-07-01",
       "effectiveThrough": "2026-06-30",
       "status": "approved",
+      "publishedOnStatus": "unknown",
       "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     }
