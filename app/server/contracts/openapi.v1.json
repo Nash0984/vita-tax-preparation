@@ -2709,6 +2709,59 @@
         ]
       }
     },
+    "/api/vita/policy-parameters": {
+      "get": {
+        "operationId": "getVitaPolicyParameters",
+        "summary": "GET /api/vita/policy-parameters",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jurisdiction",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "asOf",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The value and its source on that date."
+          },
+          "400": {
+            "description": "Malformed query."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "422": {
+            "description": "No approved value applies on that date (MANUAL_REVIEW_REQUIRED)."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/vita/search": {
       "get": {
         "operationId": "getVitaSearch",
