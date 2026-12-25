@@ -35,6 +35,7 @@ export default function PrepareQueue() {
   const [rows, setRows] = useState<QueueRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { user } = useAuth();
+  const canAssign = hasRole(user, ['vita_site_coordinator', 'admin']);
   const canReview = hasRole(user, ['vita_quality_reviewer', 'vita_site_coordinator', 'admin']);
 
   useEffect(() => {
@@ -64,6 +65,11 @@ export default function PrepareQueue() {
       </Helmet>
       <h1 className="page-title">Prepare returns</h1>
       <p className="muted">Each intake is a household waiting for a return. Open one to enter the details, calculate, and attest.</p>
+      {canAssign ? (
+        <p>
+          <Link to="/assign">Assign intakes to preparers</Link>
+        </p>
+      ) : null}
       <Card title="Intakes">
         {rows.length === 0 ? (
           <p>No intakes are assigned to you.</p>
