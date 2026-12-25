@@ -653,12 +653,15 @@ router.post(
 
 /** Quality-review refusals the client handles by code, and their status. */
 const QUALITY_REVIEW_ERROR_STATUS: Record<string, number> = {
+  CHECKLIST_INVALID: 400,
+  CHECKLIST_FAILED: 422,
   SOD_VIOLATION: 422,
   NO_PREPARER: 422,
   CERTIFICATION_REQUIRED: HTTP_FORBIDDEN,
 };
 
-// POST /api/quality-review  { returnId }  (SoD enforced: reviewer !== preparer)
+// POST /api/quality-review  { returnId, checklist }  (SoD enforced: reviewer !== preparer)
+// `checklist` holds one answer per item of Pub 5838 section 5-3, see shared/qualityReviewChecklist.ts.
 router.post(
   '/quality-review',
   requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
@@ -670,7 +673,12 @@ router.post(
         roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
         action: 'quality_review',
       });
-      await recordQualityReview(ret.id, req.user?.id as string, ret.tenantId);
+      await recordQualityReview(
+        ret.id,
+        req.user?.id as string,
+        ret.tenantId,
+        req.body?.checklist,
+      );
       res.json({ ok: true });
     } catch (err) {
       const code = (err as Error & { code?: string }).code ?? '';

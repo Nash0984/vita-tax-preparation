@@ -18,6 +18,7 @@
  */
 
 import { sodDenialReason } from '../vita/sod/separationOfDuties';
+import { evaluateChecklist } from '@shared/qualityReviewChecklist';
 import crypto from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../platform/db';
@@ -404,8 +405,24 @@ export async function recordQualityReview(
   returnId: string,
   reviewerUserId: string,
   tenantId: string,
+  checklistAnswers: unknown,
 ) {
   const tenant = requireProductTenantId(tenantId);
+  // Pub 5838 section 5-3: every checklist question is addressed. An unreadable,
+  // partial or contradictory set is refused before anything is stored.
+  const checklist = evaluateChecklist(checklistAnswers);
+  if (checklist.status === 'invalid' || checklist.status === 'incomplete') {
+    const e = new Error(
+      [
+        checklist.missing.length > 0 ? `Unanswered checklist items: ${checklist.missing.join(', ')}` : '',
+        ...checklist.problems,
+      ]
+        .filter(Boolean)
+        .join('; '),
+    );
+    (e as Error & { code?: string }).code = 'CHECKLIST_INVALID';
+    throw e;
+  }
   const existing = await db
     .select()
     .from(eroAttestations)
@@ -500,12 +517,54 @@ export async function recordQualityReview(
       (e as Error & { code?: string }).code = 'NOT_FOUND';
       throw e;
     }
+    const reviewedReturnHash = hashDocument(signedReturnContent(reviewedReturn));
+    const recordedChecklist = {
+      outcome: checklist.status,
+      reviewerUserId,
+      reviewedReturnHash,
+      recordedAt: new Date().toISOString(),
+      answers: checklistAnswers,
+    };
+    // The answers sit beside the other review facts on the return. They are
+    // bound to the reviewer and to the exact return content by the hash, so a
+    // later edit leaves them stale and the queue refuses the return.
+    await db
+      .update(federalTaxReturns)
+      .set({
+        qualityReview: {
+          ...((reviewedReturn.qualityReview as Record<string, unknown> | null) ?? {}),
+          checklist: recordedChecklist,
+        },
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(federalTaxReturns.id, returnId),
+          eq(federalTaxReturns.tenantId, tenant),
+        ),
+      );
+    if (checklist.status === 'failed') {
+      // A failed item is not a review. The return goes back to the preparer.
+      await recordRequiredAudit({
+        tenantId: tenant,
+        userId: reviewerUserId,
+        action: 'VITA_QUALITY_REVIEW_FAILED',
+        resourceType: 'return',
+        resourceId: returnId,
+        outcome: 'denied',
+        details: { failedItems: checklist.failed },
+      });
+      const e = new Error(`Quality review failed on: ${checklist.failed.join(', ')}`);
+      (e as Error & { code?: string; failedItems?: string[] }).code = 'CHECKLIST_FAILED';
+      (e as Error & { failedItems?: string[] }).failedItems = checklist.failed;
+      throw e;
+    }
     await db
       .update(eroAttestations)
       .set({
         reviewerUserId,
         reviewedAt: new Date(),
-        reviewedReturnHash: hashDocument(signedReturnContent(reviewedReturn)),
+        reviewedReturnHash,
       })
       .where(
         and(
@@ -662,6 +721,18 @@ export async function assertReadyForQueue(
       );
     if (!certification.isValid) {
       missing.push('reviewer_certification');
+    }
+    // Pub 5838 section 5-3: every checklist question answered, none failed, by
+    // this reviewer, on this exact return content.
+    const recorded = (ret?.qualityReview as { checklist?: Record<string, unknown> } | null)?.checklist;
+    if (
+      !recorded ||
+      recorded.outcome !== 'passed' ||
+      recorded.reviewerUserId !== att.reviewerUserId ||
+      recorded.reviewedReturnHash !== att.reviewedReturnHash ||
+      evaluateChecklist(recorded.answers).status !== 'passed'
+    ) {
+      missing.push('quality_review_checklist');
     }
   }
 

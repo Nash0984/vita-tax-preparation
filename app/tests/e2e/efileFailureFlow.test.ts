@@ -81,6 +81,7 @@ import {
   type FederalTaxReturn,
 } from '@shared/schema';
 import { MEF_SUBMISSION_ID_HEADER } from '../../server/filing/mefSubmissionId';
+import { passingChecklist } from '../fixtures/qualityChecklist';
 
 const MEF = 'https://127.0.0.1:9443/mef';
 const SID = `123456${new Date().getUTCFullYear()}001abc1234`;
@@ -416,7 +417,7 @@ describe('Queue gating — consent/signature/attestation/independent review requ
 
     // Preparer attestation + independent quality review.
     await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
 
     readiness = await assertReadyForQueue(id, 'default');
     expect(readiness.missing).toEqual([]);
@@ -436,7 +437,7 @@ describe('Queue gating — consent/signature/attestation/independent review requ
     const id = seedReturn();
     await recordPreparerAttestation(id, 'same-person', 'I attest', 'default');
 
-    await expect(recordQualityReview(id, 'same-person', 'default')).rejects.toMatchObject({ code: 'SOD_VIOLATION' });
+    await expect(recordQualityReview(id, 'same-person', 'default', passingChecklist())).rejects.toMatchObject({ code: 'SOD_VIOLATION' });
 
     const violation = fakeDb
       .rows(auditLogs)
@@ -447,7 +448,7 @@ describe('Queue gating — consent/signature/attestation/independent review requ
 
   it('quality review with no preparer attestation fails closed', async () => {
     const id = seedReturn();
-    await expect(recordQualityReview(id, 'reviewer-2', 'default')).rejects.toMatchObject({
+    await expect(recordQualityReview(id, 'reviewer-2', 'default', passingChecklist())).rejects.toMatchObject({
       code: 'NO_PREPARER',
     });
   });
@@ -472,7 +473,7 @@ describe('Queue gating — consent/signature/attestation/independent review requ
       signatureMethod: 'typed_name',
     });
     await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     delete process.env.jawn_vita_efile_diy_mef_endpoint;
     const result = await eFileQueueService.queueForTransmission(id, 'default');
     expect(result.success).toBe(false);
@@ -585,7 +586,7 @@ describe('Resend protection', () => {
       signatureMethod: 'typed_name',
     });
     await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     return id;
   }
 
@@ -684,7 +685,7 @@ describe('Send failures after the request may have left', () => {
       signatureMethod: 'typed_name',
     });
     await recordPreparerAttestation(id, 'preparer-1', 'I attest', 'default');
-    await recordQualityReview(id, 'reviewer-2', 'default');
+    await recordQualityReview(id, 'reviewer-2', 'default', passingChecklist());
     stubFetch(() => ({ status: 200, text: async () => ACCEPTED_ACK }));
     const transmit = vi
       .spyOn(mefTransmissionService, 'transmit')
