@@ -2,7 +2,7 @@
  * The list view of a return. It carries status and money fields only.
  *
  * The full row holds the Form 1040 data and the signed XML (federal tax
- * information). A list that every signed-in role loads must never carry them.
+ * information). A list that any allowed role loads must never carry them.
  * The detail route is where a role with a reason to see them gets them.
  */
 import type { FederalTaxReturn } from '@shared/schema';

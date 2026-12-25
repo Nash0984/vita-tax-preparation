@@ -51,7 +51,7 @@ Target tax year TY2025, jurisdictions federal plus Maryland plus Pennsylvania, w
 
 ## 7. Return data leak in the source app
 
-`GET /api/returns`, `GET /api/returns/:id` and the create and update responses sent the whole return row, including `form1040Data` and signed `form1040Xml`, to every signed-in role. The source app `jawnarch/artifacts/jawn-vita-efile-diy` does the same (`server/filing/returns.routes.ts`, lines 60, 206, 316, jawnarch commit 4c00ce6). This repository now returns a closed field list through `toReturnSummary` and `toReturnDetail`. XML goes only to preparer, quality reviewer, site coordinator and admin. A test scans the route source so a new raw return response fails the suite. The owner can port the fix to the source app.
+`GET /api/returns`, `GET /api/returns/:id` and the create and update responses sent the whole return row, including `form1040Data` and signed `form1040Xml`, to any user allowed to list or read it (a taxpayer's own returns, or the tenant's returns for staff). The flaw is excessive data exposure to authorized users. It is not disclosure across users, and authorization was not tested here. The source app `jawnarch/artifacts/jawn-vita-efile-diy` does the same (`server/filing/returns.routes.ts`, lines 60, 206, 316, jawnarch commit 4c00ce6). This repository now returns a closed field list through `toReturnSummary` and `toReturnDetail`. XML goes only to preparer, quality reviewer, site coordinator and admin. A test scans the route source so a new raw return response fails the suite. The owner can port the fix to the source app.
 
 ## 8. Backlog of questions that need an approved answer
 
