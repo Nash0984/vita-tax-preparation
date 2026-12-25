@@ -17,6 +17,7 @@
  *     can be sent.
  */
 
+import { sodDenialReason } from '../vita/sod/separationOfDuties';
 import crypto from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../platform/db';
@@ -416,7 +417,14 @@ export async function recordQualityReview(
     )
     .limit(1);
 
-  if (existing.length > 0 && existing[0].preparerUserId === reviewerUserId) {
+  // Fail closed: a blank recorded preparer cannot be compared, so it is a denial too.
+  if (
+    existing.length > 0 &&
+    sodDenialReason({
+      preparerId: existing[0].preparerUserId,
+      reviewerId: reviewerUserId,
+    }) === 'reviewer_is_preparer'
+  ) {
     await recordAudit({
       tenantId: tenant,
       userId: reviewerUserId,
@@ -433,7 +441,14 @@ export async function recordQualityReview(
     throw e;
   }
 
-  if (existing.length > 0 && !existing[0].attestedAt) {
+  if (
+    existing.length > 0 &&
+    (!existing[0].attestedAt ||
+      sodDenialReason({
+        preparerId: existing[0].preparerUserId,
+        reviewerId: reviewerUserId,
+      }) === 'preparer_unknown')
+  ) {
     const e = new Error(
       'Cannot record quality review: the preparer has not attested to the current return',
     );

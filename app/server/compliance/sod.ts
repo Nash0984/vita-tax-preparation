@@ -13,6 +13,11 @@ import { db } from '../platform/db';
 import { eroAttestations, federalTaxReturns } from '@shared/schema';
 import { recordAudit } from './audit';
 import { createLogger } from '../platform/logger.service';
+import {
+  assertSeparationOfDuties,
+  evaluateSeparationOfDuties,
+  SeparationOfDutiesError,
+} from '../vita/sod/separationOfDuties';
 
 const log = createLogger('sod');
 
@@ -102,23 +107,23 @@ export function enforceSeparationOfDuties() {
       return;
     }
 
-    if (preparerId && preparerId === reviewerId) {
+    // Fail closed: an unknown preparer is a denial, not a pass.
+    const decision = evaluateSeparationOfDuties({ preparerId, reviewerId });
+    if (!decision.allowed) {
       await recordAudit({
         tenantId: req.tenant?.tenantId,
         userId: reviewerId,
-        action: 'VITA_SOD_VIOLATION',
+        action:
+          decision.reason === 'reviewer_is_preparer'
+            ? 'VITA_SOD_VIOLATION'
+            : 'VITA_SOD_PREPARER_UNKNOWN',
         resourceType: 'return',
         resourceId: returnId,
         outcome: 'denied',
-        details: { reason: 'reviewer_equals_preparer' },
+        details: { reason: decision.reason },
       });
-      res.status(422).json({
-        error: {
-          code: 'SOD_VIOLATION',
-          message:
-            'Quality review must be performed by a different user than the preparer',
-        },
-      });
+      const err = new SeparationOfDutiesError(decision.reason);
+      res.status(422).json({ error: { code: err.code, message: err.message } });
       return;
     }
 
@@ -135,13 +140,7 @@ export async function assertDifferentReviewer(
   reviewerUserId: string,
 ): Promise<void> {
   const preparerId = await resolvePreparer(returnId);
-  if (preparerId && preparerId === reviewerUserId) {
-    const e = new Error(
-      'Separation of duties: reviewer cannot be the preparer',
-    );
-    (e as Error & { code?: string }).code = 'SOD_VIOLATION';
-    throw e;
-  }
+  assertSeparationOfDuties({ preparerId, reviewerId: reviewerUserId });
 }
 
 // keep `and` referenced for future composite lookups

@@ -4,7 +4,7 @@ import {
   getMefStatus,
   recordHeartbeatResult,
   resetMefStatus,
-} from '../../server/iee/vita/modernizedEFileResiliency.state';
+} from '../../server/vita/mef/resiliency.state';
 
 const MINUTE = 60_000;
 

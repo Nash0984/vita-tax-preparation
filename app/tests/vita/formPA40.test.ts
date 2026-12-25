@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { ManualReviewRequiredError } from '@workspace/policy-parameters';
-import { FormPA40Generator } from '../../server/iee/vita/formPA40Generator.service';
+import { FormPA40Generator } from '../../server/vita/pa40/formPA40Generator';
 import {
   federalResult,
   householdInput,
@@ -314,17 +314,40 @@ describe('FormPA40Generator.generateFormPA40 (PDF)', () => {
     ).rejects.toBeInstanceOf(ManualReviewRequiredError);
   });
 
-  // Characterization, not an endorsement: the IEE generator prints the filer's
-  // full SSN on the PDF, as the paper PA-40 requires. Stage 3 must decide
-  // whether the preview PDF masks it. Flip this assertion if that changes.
-  it('prints the full SSN on the filer copy (current IEE behavior)', async () => {
+  // Owner decision: a preview is not a filing. Only the last four digits print.
+  // The full SSN appears only in the XML payload.
+  it('masks every SSN on the preview PDF to the last four digits', async () => {
     const { pdf } = await gen.generateFormPA40(
-      personalInfo,
-      householdInput,
+      {
+        ...personalInfo,
+        spouseFirstName: 'Spouse',
+        spouseLastName: 'Practice',
+        spouseSSN: '900-70-0002',
+        dependents: [{ firstName: 'Kid', lastName: 'Practice', ssn: '900-70-0003', relationship: 'child' }],
+      },
+      { ...householdInput, filingStatus: 'married_joint' },
       federalResult(),
       paInputHighIncome,
       { taxYear: 2025, includeWatermark: false },
     );
-    expect(pdf.toString('latin1')).toContain('SSN: 900-70-0001');
+    const text = pdf.toString('latin1');
+    expect(text).toContain('SSN: XXX-XX-0001');
+    expect(text).toContain('SSN: XXX-XX-0002');
+    expect(text).not.toMatch(/\d{3}-\d{2}-\d{4}/);
+    expect(text).not.toMatch(/\b\d{9}\b/);
+    expect(text).not.toContain('900-70-0003');
+  });
+
+  it('masks the SSN on the Philadelphia schedule page too', async () => {
+    const { pdf } = await gen.generateFormPA40(
+      phillyPersonalInfo,
+      householdInput,
+      federalResult(),
+      { ...paInputHighIncome, phillyTaxableWagesBeforeJuly1: 1000, phillyTaxableWagesOnOrAfterJuly1: 1000 },
+      { taxYear: 2025 },
+    );
+    const text = pdf.toString('latin1');
+    expect(text.match(/SSN: XXX-XX-0001/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(text).not.toMatch(/\d{3}-\d{2}-\d{4}/);
   });
 });

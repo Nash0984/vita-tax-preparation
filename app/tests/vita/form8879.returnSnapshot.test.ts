@@ -3,7 +3,7 @@ import { expect, it as test } from 'vitest';
 import {
   createForm8879ReturnSnapshot,
   isForm8879RequestBoundToReturn,
-} from '../../server/iee/vita/form8879.returnSnapshot';
+} from '../../server/vita/ceremony/form8879.returnSnapshot';
 
 const assert = {
   equal: (actual: unknown, expected: unknown) => expect(actual).toBe(expected),

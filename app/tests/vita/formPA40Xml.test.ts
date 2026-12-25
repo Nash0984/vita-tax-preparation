@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   FormPA40XmlGenerator,
   PA_EFILE_XSD_PATH,
-} from '../../server/iee/vita/formPA40XmlGenerator.service';
-import { FormPA40Generator } from '../../server/iee/vita/formPA40Generator.service';
+} from '../../server/vita/pa40/formPA40XmlGenerator';
+import { FormPA40Generator } from '../../server/vita/pa40/formPA40Generator';
 import {
   PRACTICE_SPOUSE_SSN,
   federalResult,
@@ -52,15 +52,15 @@ describe('FormPA40XmlGenerator', () => {
     expect(xml).not.toContain('900-70-0001');
   });
 
-  // Characterization of a defect: the IEE code builds the timestamp with
-  // toISOString().replace(/[-:]/g, '').slice(0, 14). That keeps the "T" and cuts
-  // the seconds to one digit, giving "20261225T16515" instead of 20261225165150.
-  // Stage 3 fixes it and flips this pattern to /^PA40-\\d{14}-/.
-  it('generates a unique PA40 submission id (current timestamp format is defective)', async () => {
+  it('generates a unique PA40 submission id: PA40-YYYYMMDDHHMMSS-XXXXXXXXXX', async () => {
+    const before = new Date();
     const a = (await build()).xml.match(/<SubmissionId>([^<]+)</)![1]!;
     const b = (await build()).xml.match(/<SubmissionId>([^<]+)</)![1]!;
-    expect(a).toMatch(/^PA40-\d{8}T\d{5}-[A-Za-z0-9_-]{10}$/);
+    expect(a).toMatch(/^PA40-\d{14}-[A-Za-z0-9_-]{10}$/);
     expect(a).not.toBe(b);
+    const stamp = a.slice(5, 19);
+    const iso = `${stamp.slice(0, 4)}-${stamp.slice(4, 6)}-${stamp.slice(6, 8)}T${stamp.slice(8, 10)}:${stamp.slice(10, 12)}:${stamp.slice(12, 14)}Z`;
+    expect(Math.abs(new Date(iso).getTime() - before.getTime())).toBeLessThan(5000);
   });
 
   it('maps each filing status to its XML value', async () => {
@@ -180,6 +180,17 @@ describe('FormPA40XmlGenerator', () => {
   describe('XSD validation (xmllint-wasm)', () => {
     it('points at the PA e-file XSD under integrations/state/schema/xsd', () => {
       expect(PA_EFILE_XSD_PATH).toBe('integrations/state/schema/xsd/pa-efile-pa40.xsd');
+    });
+
+    it('reports a missing XSD with the VITA_SCHEMA_ROOT hint', async () => {
+      const prior = process.env.VITA_SCHEMA_ROOT;
+      process.env.VITA_SCHEMA_ROOT = '/nonexistent-schema-root';
+      try {
+        await expect(xmlGen.validateXML('<a/>')).rejects.toThrow(/VITA_SCHEMA_ROOT/);
+      } finally {
+        if (prior === undefined) delete process.env.VITA_SCHEMA_ROOT;
+        else process.env.VITA_SCHEMA_ROOT = prior;
+      }
     });
 
     it('accepts generated XML', async () => {

@@ -155,10 +155,18 @@ it('validates the emitted amount subset offline and rejects decimal XML', async 
   expect(validateXml(schemaFile, projected.replace('>3275<', '>3275.50<')).status).toBe(3);
 });
 
+// The IRS schema bundle is public but not vendored here. These two tests run only
+// when an environment variable points at a local copy. See README, "IRS schema tests".
+const SCHEMA_DIR_SKIP =
+  'IRS TY2025 MeF schema bundle not found. Set VITA_TY2025_MEF_SCHEMA_DIR to the unzipped bundle folder.';
+const RETURN_XSD_SKIP =
+  'IRS TY2025 Form 1040 return XSD not found. Set VITA_TY2025_OFFICIAL_RETURN_XSD to Return1040.xsd, or set VITA_TY2025_MEF_SCHEMA_DIR.';
+
 const officialRoot = process.env.VITA_TY2025_MEF_SCHEMA_DIR;
-it.runIf(Boolean(officialRoot))(
+it(
   'validates projected return amounts and synthetic acknowledgements against IRS TY2025 XSDs',
-  async () => {
+  async (ctx) => {
+    if (!officialRoot) ctx.skip(SCHEMA_DIR_SKIP);
     const amounts = await generatedAmounts();
     const projected = new Builder().buildObject({
       IRS1040: {
@@ -185,9 +193,10 @@ it.runIf(Boolean(officialRoot))(
 
 const fullReturnSchema = process.env.VITA_TY2025_OFFICIAL_RETURN_XSD ??
   (officialRoot && path.join(officialRoot, 'IndividualIncomeTax/Ind1040/Return1040.xsd'));
-it.runIf(Boolean(fullReturnSchema))(
+it(
   'validates the complete generated wages-only return against the specified IRS release',
-  async () => {
+  async (ctx) => {
+    if (!fullReturnSchema) ctx.skip(RETURN_XSD_SKIP);
     const source = readFileSync(fullReturnSchema!, 'utf8');
     const release = source.match(/name="returnVersion"[^>]*fixed="(2025v5\.[3467])"/)?.[1];
     if (release !== '2025v5.3' && release !== '2025v5.4' && release !== '2025v5.6' && release !== '2025v5.7') {
