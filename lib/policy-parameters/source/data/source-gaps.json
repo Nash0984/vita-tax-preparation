@@ -108,18 +108,8 @@
     },
     {
       "jurisdiction": "US",
-      "parameter": "federal.income_tax.brackets.2024",
-      "effectiveFrom": "2024-01-01"
-    },
-    {
-      "jurisdiction": "US",
       "parameter": "federal.income_tax.brackets.2025",
       "effectiveFrom": "2025-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.brackets.2026",
-      "effectiveFrom": "2026-01-01"
     },
     {
       "jurisdiction": "US",
@@ -135,11 +125,6 @@
       "jurisdiction": "US",
       "parameter": "federal.income_tax.ctc.2024",
       "effectiveFrom": "2024-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.ctc.2026",
-      "effectiveFrom": "2026-01-01"
     },
     {
       "jurisdiction": "US",
@@ -173,38 +158,8 @@
     },
     {
       "jurisdiction": "US",
-      "parameter": "federal.income_tax.eitc.2025",
-      "effectiveFrom": "2025-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.eitc.2026",
-      "effectiveFrom": "2026-01-01"
-    },
-    {
-      "jurisdiction": "US",
       "parameter": "federal.income_tax.eitc_investment_income_limit.2024",
       "effectiveFrom": "2024-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.eitc_investment_income_limit.2025",
-      "effectiveFrom": "2025-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.standard_deduction.2024",
-      "effectiveFrom": "2024-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.standard_deduction.2025",
-      "effectiveFrom": "2025-01-01"
-    },
-    {
-      "jurisdiction": "US",
-      "parameter": "federal.income_tax.standard_deduction.2026",
-      "effectiveFrom": "2026-01-01"
     }
   ],
   "citationLocatorMissing": [

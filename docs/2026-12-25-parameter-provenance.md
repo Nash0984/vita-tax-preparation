@@ -16,7 +16,7 @@
 
 | Gap | Count |
 | --- | --- |
-| Income-tax records with no `publishedOn` date (each carries `publishedOnStatus: "unknown"`) | 41 of 43 |
+| Income-tax records with no `publishedOn` date (each carries `publishedOnStatus: "unknown"`) | 32 of 43 |
 | Approved records whose citation names a source but no section, table or page | 1 |
 
 The 1 record: `md.income_tax.brackets.2025`. The 4 others (PA credit, CTC 2025, two Philadelphia rate keys) were filled from primary sources, see `docs/2026-12-25-source-gap-findings.md`.

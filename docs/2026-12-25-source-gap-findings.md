@@ -20,20 +20,26 @@ The two dates are enactment dates of statutes, which the statute text states. Th
 
 The CTC quote covers the $2,200 amount. The refundable $1,700 cap and the phase-out thresholds in the same record keep their existing citation and are not covered by this quote.
 
-## Federal Revenue Procedures: checked, not filled
+## Federal Revenue Procedures (9 dates, 1 locator corrected)
 
-Official PDFs at irs.gov/pub/irs-drop were fetched for Rev. Proc. 2023-34, 2024-40 and 2025-32. Each states an "as in effect on" date in section 1, not a publication date:
+The official PDFs were downloaded from irs.gov/pub/irs-drop on 2026-12-25 and read as text. The publication date is the Internal Revenue Bulletin issue date, read from the IRB page for the issue that carries the procedure. The "as in effect on" date in section 1 of each procedure is a different date and is not used.
 
-- Rev. Proc. 2023-34: "inflation-adjusted items for 2024 ... as in effect on November 9, 2023".
-- Rev. Proc. 2024-40: "inflation-adjusted items for 2025 ... as in effect on October 22, 2024".
-- Rev. Proc. 2025-32: "inflation-adjusted items for 2026 ... as in effect on October 9, 2025".
+| Procedure | PDF SHA-256 | Quote, section 1 | IRB issue page, verbatim | `publishedOn` |
+| --- | --- | --- | --- | --- |
+| Rev. Proc. 2023-34 | 544ba41c7ba64f77da521e0d174a7b7394dc72b5c7c73d10adb19952d5aaae57 | "inflation-adjusted items for 2024 for various Code provisions as in effect on November 9, 2023" | https://www.irs.gov/irb/2023-48_IRB: "Internal Revenue Bulletin: 2023-48 November 27, 2023" | 2023-11-27 |
+| Rev. Proc. 2024-40 | 4de9db6b6662b5c305a59100a027051628823b42fd5817ea4e383ad4c302af1f | "inflation-adjusted items for 2025 for various Code provisions as in effect on October 22, 2024" | https://www.irs.gov/irb/2024-45_IRB: "Internal Revenue Bulletin: 2024-45 November 4, 2024" | 2024-11-04 |
+| Rev. Proc. 2025-32 | e9ada115fb43a4af5ea326ca91edd40ab0bf29b9be01d2c13d7b8fa96214635b | "inflation-adjusted items for 2026 for various Code provisions as in effect on October 9, 2025" | https://www.irs.gov/irb/2025-45_IRB: "Internal Revenue Bulletin: 2025-45 November 3, 2025" | 2025-11-03 |
 
-The fetch tool also returned a `publish_date` for each PDF (2023-11-14, 2024-10-22, 2025-10-17). That is web metadata, not a date in the document, so it is not used. The Internal Revenue Bulletin issue date is the official publication date and was not fetched. These records stay `unknown`.
+Records filled: `brackets.2024`, `standard_deduction.2024` (2023-34); `eitc.2025`, `eitc_investment_income_limit.2025` (2024-40); `brackets.2026`, `standard_deduction.2025`, `standard_deduction.2026`, `eitc.2026`, `ctc.2026` (2025-32). Every dollar figure in the `brackets`, `eitc` and `amt` values was found as a "$" amount in the text of the procedure the record cites, and the three standard deduction rows and both investment income limits match the section text. The check is by presence in the document, not by table cell, so a person should still compare the tables.
+
+Locators set: `brackets.2024` section 3.01, `standard_deduction.2024` section 3.15, `ctc.2025` Rev. Proc. 2025-32 section 2.03 (maximum $2,200) and Rev. Proc. 2024-40 section 2.05 (refundable $1,700). Corrected: `amt.2025` cited Rev. Proc. 2024-40 "section 3.11"; the AMT exemption amounts are section 2.11 of that procedure.
+
+Not filled, because the citation names a second source with no date or the procedure chain is unconfirmed: `brackets.2025` (cites Rev. Proc. 2024-40 "as modified by Rev. Proc. 2025-32"; the modification of the brackets was not found in 2025-32 section 3), `eitc.2024` and `eitc_investment_income_limit.2024` (Pub 596), `ctc.2024` (Pub 17), `amt.2025` (also the Form 6251 instructions), and records that cite Pub 970, Pub 503 or the Schedule 8812 instructions.
 
 ## Still unknown
 
 - `md.income_tax.brackets.2025`: the Maryland Comptroller page returned "Loading..." to the fetch tool, and rules-jawn carries the same citation with no locator. Left in the gap list.
-- Publication dates of the other 41 records: no source gave one with a quote.
+- Publication dates of the other 32 records: no source gave one with a quote. Pennsylvania flat rate and Schedule SP, Maryland, California and DC records are among them.
 
 ## Not done
 
