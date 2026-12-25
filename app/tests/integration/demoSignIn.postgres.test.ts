@@ -10,6 +10,7 @@ import { createApp } from '../../server/app';
 import { discoverVitaMigrations } from '../../server/migrationLedger';
 import { closeDatabase } from '../../server/platform/db';
 import { resetDemoData, DEMO_PERSONAS, DEMO_TENANT_ID } from '../../server/identity/demoMode';
+import { QUALITY_REVIEW_CHECKLIST } from '../../shared/qualityReviewChecklist';
 import { PRACTICE_HOUSEHOLDS } from '../../server/vita/demo/practiceHouseholds';
 
 const migrationFiles = discoverVitaMigrations();
@@ -264,6 +265,34 @@ describe('demo sign-in on restricted PostgreSQL', () => {
       adminSql(`UPDATE jawn_vita_efile_diy.volunteer_certifications SET expires_at = now() + interval '300 days', issued_at = now() - interval '1 day'
         WHERE volunteer_user_id = '${id('demo.preparer')}'`);
     }
+  });
+
+  it('lists a return as "reviewed" once a reviewer passed it, as the queue page needs to show Queue for e-file', async () => {
+    const preparer = await signIn('preparer');
+    const reviewer = await signIn('reviewer');
+    const created = await preparer.agent.post('/api/returns').send({
+      intakeSessionId: 'practice-parent-one-child',
+      taxYear: 2025,
+      filingStatus: 'head_of_household',
+      form1040Data: {
+        taxpayerInfo: { firstName: 'Casey', lastName: 'Practice-Parent', ssn: '900-70-0301', age: 29 },
+        address: { street: '3 Practice Court', city: 'Richmond', state: 'VA', zipCode: '23219' },
+        income: { w2Income: 3100000, federalWithholding: 0, interest: 0, otherIncome: 0 },
+        dependents: [{ firstName: 'Quinn', lastName: 'Practice-Parent', ssn: '900-70-0302', age: 6, relationship: 'child' }],
+      },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const returnId = created.body.return.id as string;
+    expect((await preparer.agent.post(`/api/returns/${returnId}/calculate`).send({})).status).toBe(200);
+    const statusOf = async () => ((await reviewer.agent.get('/api/returns')).body.returns as Array<{ id: string; status: string }>).find(r => r.id === returnId)?.status;
+    const attested = await preparer.agent.post('/api/attestation').send({ returnId, attestationText: 'I prepared this return from the information the taxpayer gave me, and I attest that it is accurate to the best of my knowledge.' });
+    expect(attested.status, JSON.stringify(attested.body)).toBeLessThan(300);
+    expect(await statusOf()).toBe('prepared');
+    const review = await reviewer.agent.post('/api/quality-review').send({ returnId, checklist: QUALITY_REVIEW_CHECKLIST.map(item => ({ itemId: item.id, answer: 'pass' })) });
+    expect(review.status, JSON.stringify(review.body)).toBeLessThan(300);
+    expect(await statusOf()).toBe('reviewed');
+    adminSql(`DELETE FROM jawn_vita_efile_diy.ero_attestations WHERE return_id = '${returnId}'`);
+    adminSql(`DELETE FROM jawn_vita_efile_diy.federal_tax_returns WHERE id = '${returnId}'`);
   });
 
   it('answers 404 once the switch is off', async () => {

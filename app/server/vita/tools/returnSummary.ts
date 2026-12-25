@@ -60,7 +60,7 @@ export function toReturnSummary(row: FederalTaxReturn, viewerUserId?: string): R
     filingStatus: row.filingStatus ?? null,
     status: uiStatusFor(
       row.efileStatus,
-      (row.qualityReview as { outcome?: unknown } | null | undefined)?.outcome === 'passed',
+      (row.qualityReview as { checklist?: { outcome?: unknown } } | null | undefined)?.checklist?.outcome === 'passed',
     ),
     efileStatus: row.efileStatus,
     signerRole:
