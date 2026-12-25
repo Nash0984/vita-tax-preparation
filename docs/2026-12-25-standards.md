@@ -9,7 +9,7 @@ Owner rule: follow industry-standard best practice. This page says which standar
 | IRS Pub 1345 section 4.2.2 (Form 8879) | E-signature ceremony | Tests for PIN range, taxpayer-first order, content binding, duplicate refusal | Covered for the rules the code implements. |
 | IRS Pub 5101 quality review, 7 CFR 275.11(b) | Separation of duties | Tests: unknown preparer or reviewer is denied (`tests/vita/separationOfDuties.test.ts`, `tests/vita/sodMiddleware.test.ts`) | Covered at the route middleware and the ceremony. The e-file queue gate is not yet changed. |
 | OWASP ASVS | Web app | None yet | Not checked. A CI job is planned for stage 5. |
-| WCAG 2.2 AA | Screens | `scripts/accessibility-audit.ts` exists from the extraction. Not run in CI. | Not checked. |
+| WCAG 2.2 AA | Screens | `app/scripts/accessibility-audit.ts` exists from the extraction. Not run in CI. | Not checked. |
 | NIST SP 800-63B | Sign-in, passwords | `tests/services/passwordPolicy*.test.ts` cover the minimum length rule | Partial. Passkey and development sign-in are stage 7. |
 | NIST SP 800-53 (AU, IA, SC families) | Audit, authenticators, encryption | Audit hash chain tests (`tests/e2e/auditReconstruction.test.ts`) | Partial. |
 | Dependency audit | Supply chain | None yet | Planned for stage 5 (CI). |
