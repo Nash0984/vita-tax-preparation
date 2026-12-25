@@ -1,0 +1,8 @@
+[
+  {
+    "id": "GHSA-mrhx-c7xc-m3w5",
+    "package": "zod",
+    "expires": "2027-01-24",
+    "reason": "Fix needs zod 3 to 4. The migration is its own pull request, due before this date. See docs/2026-12-25-ci.md for reachability."
+  }
+]

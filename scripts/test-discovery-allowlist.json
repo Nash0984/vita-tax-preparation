@@ -1,0 +1,6 @@
+[
+  {
+    "file": "app/tests/browser/taxDocumentPrivacy.browser.spec.ts",
+    "reason": "Playwright browser test (pnpm --filter ./app run test:browser:documents). It needs browser binaries and a running server. CI does not run it yet."
+  }
+]
