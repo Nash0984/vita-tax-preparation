@@ -123,8 +123,11 @@ function ReturnCard({
   downloading,
   downloadError,
   onDownload,
+  label,
 }: {
   ret: TaxReturn;
+  /** Household name from the intake, for practice households. */
+  label?: string;
   efile: { status?: EfileStatus; loading: boolean; error?: string };
   downloading: boolean;
   downloadError?: string;
@@ -141,7 +144,7 @@ function ReturnCard({
         <span className="row" style={{ justifyContent: 'space-between' }}>
           <span>
             {ret.taxYear ? `${ret.taxYear} tax return` : 'Tax return'}
-            {ret.taxpayerName ? ` — ${ret.taxpayerName}` : ''}
+            {ret.taxpayerName ? ` — ${ret.taxpayerName}` : label ? ` for ${label}` : ''}
           </span>
           <StatusBadge status={ret.status} />
         </span>
@@ -262,6 +265,7 @@ function WaitingIntakeCard({ intake }: { intake: IntakeSession }) {
         <span className="row" style={{ justifyContent: 'space-between' }}>
           <span>
             {intake.taxYear ? `${intake.taxYear} tax return` : 'Tax return'}
+            {typeof intake.label === 'string' && intake.label ? ` for ${intake.label}` : ''}
           </span>
           <Badge tone="info">Waiting for a volunteer</Badge>
         </span>
@@ -279,6 +283,7 @@ function WaitingIntakeCard({ intake }: { intake: IntakeSession }) {
 export default function TaxpayerDashboard() {
   const [returns, setReturns] = useState<TaxReturn[] | null>(null);
   const [intakes, setIntakes] = useState<IntakeSession[]>([]);
+  const [labels, setLabels] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | number | null>(
@@ -310,8 +315,16 @@ export default function TaxpayerDashboard() {
               .filter((id) => id !== undefined && id !== null)
               .map(String),
           );
+          const allIntakes = toArray<IntakeSession>(intakeData, 'sessions');
+          setLabels(
+            Object.fromEntries(
+              allIntakes
+                .filter((intake) => typeof intake.label === 'string' && intake.label)
+                .map((intake) => [String(intake.id), String(intake.label)]),
+            ),
+          );
           setIntakes(
-            toArray<IntakeSession>(intakeData, 'sessions').filter(
+            allIntakes.filter(
               (intake) => !startedIntakeIds.has(String(intake.id)),
             ),
           );
@@ -426,6 +439,7 @@ export default function TaxpayerDashboard() {
                 downloadError?.id === ret.id ? downloadError.message : undefined
               }
               onDownload={downloadReturn}
+              label={ret.intakeSessionId ? labels[String(ret.intakeSessionId)] : undefined}
             />
           ))
         : null}

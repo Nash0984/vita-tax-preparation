@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../platform/db';
-import { federalTaxReturns, vitaIntakeSessions } from '@shared/schema';
+import { federalTaxReturns, users, vitaIntakeSessions } from '@shared/schema';
+import { getVolunteerCertifications, volunteerQualifiesForDuty } from '../tax/certificationAuthority.service';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { audit } from '../compliance/audit';
@@ -125,6 +126,9 @@ router.get('/', async (req, res, next) => {
         workflowState: vitaIntakeSessions.workflowState,
         createdAt: vitaIntakeSessions.createdAt,
         updatedAt: vitaIntakeSessions.updatedAt,
+        primaryFirstName: vitaIntakeSessions.primaryFirstName,
+        primaryLastName: vitaIntakeSessions.primaryLastName,
+        metadata: vitaIntakeSessions.metadata,
       })
       .from(vitaIntakeSessions)
       .where(
@@ -134,7 +138,17 @@ router.get('/', async (req, res, next) => {
         ),
       )
       .orderBy(desc(vitaIntakeSessions.createdAt));
-    res.json({ sessions });
+    // Household details stay behind the per-session read. The one exception is the made-up
+    // name of a practice household, so the five demo households can be told apart.
+    res.json({
+      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => ({
+        ...workflow,
+        label:
+          (metadata as { practice?: unknown } | null)?.practice === true
+            ? `${primaryFirstName ?? ''} ${primaryLastName ?? ''}`.trim() || null
+            : null,
+      })),
+    });
   } catch (err) {
     next(err);
   }
@@ -194,6 +208,7 @@ router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
           workflowState: s.workflowState,
           primaryFirstName: s.primaryFirstName ?? null,
           primaryLastName: s.primaryLastName ?? null,
+          assignedVolunteerId: s.assignedVolunteerId ?? null,
           filingStatus: s.maritalStatusDec31 ?? null,
           practice: meta.practice === true,
           scenario: meta.scenario ?? null,
@@ -215,6 +230,94 @@ router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
     next(err);
   }
 });
+
+// GET /api/intake/volunteers -> { volunteers: [{ id, username, qualified }] }
+// For the assignment screen. Active preparers of this site and whether each holds an active
+// certification (Pub 5838 5-3: only certified volunteers prepare). Coordinators and admins only.
+const ASSIGN_ROLES = ['vita_site_coordinator', 'admin'] as const;
+
+router.get('/volunteers', requireRole(...ASSIGN_ROLES), async (req, res, next) => {
+  try {
+    const ctx = intakeAuthContextFromRequest(req);
+    const preparers = await db
+      .select({ id: users.id, username: users.username, role: users.role, active: users.active })
+      .from(users)
+      .where(and(eq(users.tenantId, ctx.tenantId), eq(users.role, 'vita_preparer'), eq(users.active, true)))
+      .orderBy(users.username);
+    const volunteers = [];
+    for (const preparer of preparers) {
+      const certifications = await getVolunteerCertifications(preparer.id, ctx.tenantId);
+      volunteers.push({
+        id: preparer.id,
+        username: preparer.username,
+        qualified: volunteerQualifiesForDuty(preparer, 'vita_preparer', certifications),
+      });
+    }
+    res.json({ volunteers });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/intake/:id/assign { volunteerUserId: string | null } -> { intake: { id, assignedVolunteerId } }
+// Gives an intake to a qualified preparer, or takes it back (null). A preparer sees only the
+// intakes assigned to them. Once a return exists for the intake, the preparer who started it keeps it.
+const assignBody = z.object({ volunteerUserId: z.string().trim().min(1).max(128).nullable() }).strict();
+
+router.post(
+  '/:id/assign',
+  requireRole(...ASSIGN_ROLES),
+  audit('VITA_INTAKE_ASSIGN', 'intake_session'),
+  async (req, res, next) => {
+    try {
+      const ctx = intakeAuthContextFromRequest(req);
+      const parsed = assignBody.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'Send volunteerUserId: a preparer id, or null to take the intake back.', requestId: req.requestId } });
+        return;
+      }
+      const intakeId = req.params.id as string;
+      const found = await db
+        .select({ id: vitaIntakeSessions.id })
+        .from(vitaIntakeSessions)
+        .where(and(eq(vitaIntakeSessions.tenantId, ctx.tenantId), eq(vitaIntakeSessions.id, intakeId)))
+        .limit(1);
+      if (!found[0]) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'No such intake.', requestId: req.requestId } });
+        return;
+      }
+      const started = await db
+        .select({ id: federalTaxReturns.id })
+        .from(federalTaxReturns)
+        .where(and(eq(federalTaxReturns.tenantId, ctx.tenantId), eq(federalTaxReturns.intakeSessionId, intakeId)))
+        .limit(1);
+      if (started[0]) {
+        res.status(409).json({ error: { code: 'RETURN_STARTED', message: 'A return was already started for this intake. The preparer who started it keeps it.', requestId: req.requestId } });
+        return;
+      }
+      const volunteerUserId = parsed.data.volunteerUserId;
+      if (volunteerUserId !== null) {
+        const volunteer = await db
+          .select({ id: users.id, role: users.role, active: users.active })
+          .from(users)
+          .where(and(eq(users.tenantId, ctx.tenantId), eq(users.id, volunteerUserId)))
+          .limit(1);
+        const certifications = volunteer[0] ? await getVolunteerCertifications(volunteerUserId, ctx.tenantId) : [];
+        if (!volunteer[0] || !volunteerQualifiesForDuty(volunteer[0], 'vita_preparer', certifications)) {
+          res.status(422).json({ error: { code: 'VOLUNTEER_NOT_ELIGIBLE', message: 'Choose an active preparer with a current certification at this site.', requestId: req.requestId } });
+          return;
+        }
+      }
+      await db
+        .update(vitaIntakeSessions)
+        .set({ assignedVolunteerId: volunteerUserId, updatedAt: new Date() })
+        .where(and(eq(vitaIntakeSessions.tenantId, ctx.tenantId), eq(vitaIntakeSessions.id, intakeId)));
+      res.json({ intake: { id: intakeId, assignedVolunteerId: volunteerUserId } });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
 
 router.get('/:id', async (req, res, next) => {
   try {

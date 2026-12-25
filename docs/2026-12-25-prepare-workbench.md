@@ -24,3 +24,12 @@ The form takes dollars and writes cents, as stored returns do. Every field is ch
 ## Dependency
 
 Save and calculate for a household outside Maryland needs the state-neutral calculation (PR 55). Without it the calculate step answers with an error for a household that names no Maryland county.
+
+## State is a fixed choice (added after review)
+
+A state typed as the full name ("Maryland") read as "not MD", so the return silently got federal tax only. Now:
+- The workbench State field is a list of USPS codes (`app/shared/usStates.ts`: 50 states, DC, 5 territories), shown as "MD, Maryland". Nothing can be typed.
+- `POST /api/returns/:id/calculate` answers 422 `STATE_NOT_RECOGNIZED` when the stored address state is present and is not one of those codes ("Maryland", "ZZ", "Penn"). A blank state keeps the old rule (federal only, or Maryland through the legacy county field).
+- The form check says "Choose the state from the list" for any value outside the list.
+
+Tests: `usStates.test.ts`, two new rows in the `apiContract` state table, `prepare.dom.test.ts` (select, no free text), `returnForm.test.ts` (ZZ refused).
