@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../platform/db';
-import { vitaIntakeSessions } from '@shared/schema';
+import { federalTaxReturns, vitaIntakeSessions } from '@shared/schema';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { audit } from '../compliance/audit';
@@ -135,6 +135,82 @@ router.get('/', async (req, res, next) => {
       )
       .orderBy(desc(vitaIntakeSessions.createdAt));
     res.json({ sessions });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/intake/queue -> { sessions: [...] }
+// The intakes staff work from. A preparer sees the ones assigned to them. A quality reviewer,
+// site coordinator or admin sees the site. Each row carries the household facts staff start a
+// return from and the return, if one exists. No identity numbers: those live on the return.
+const QUEUE_ROLES = ['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin'] as const;
+
+router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
+  try {
+    const ctx = intakeAuthContextFromRequest(req);
+    const filters = [eq(vitaIntakeSessions.tenantId, ctx.tenantId)];
+    if (ctx.role === 'vita_preparer') {
+      filters.push(eq(vitaIntakeSessions.assignedVolunteerId, ctx.userId));
+    }
+    const sessions = await db
+      .select()
+      .from(vitaIntakeSessions)
+      .where(and(...filters))
+      .orderBy(desc(vitaIntakeSessions.createdAt));
+    const returns = sessions.length
+      ? await db
+          .select({
+            id: federalTaxReturns.id,
+            intakeSessionId: federalTaxReturns.intakeSessionId,
+            efileStatus: federalTaxReturns.efileStatus,
+          })
+          .from(federalTaxReturns)
+          .where(
+            and(
+              eq(federalTaxReturns.tenantId, ctx.tenantId),
+              inArray(
+                federalTaxReturns.intakeSessionId,
+                sessions.map((s) => s.id),
+              ),
+            ),
+          )
+      : [];
+    const returnFor = new Map(returns.map((r) => [r.intakeSessionId, r]));
+    res.json({
+      sessions: sessions.map((s) => {
+        const meta = (s.metadata ?? {}) as {
+          practice?: boolean;
+          scenario?: string;
+          state?: string;
+          dependents?: number;
+          income?: { wages?: number; interest?: number; otherIncome?: number };
+          prefill?: unknown;
+        };
+        const ret = returnFor.get(s.id);
+        return {
+          id: s.id,
+          taxYear: s.taxYear,
+          workflowState: s.workflowState,
+          primaryFirstName: s.primaryFirstName ?? null,
+          primaryLastName: s.primaryLastName ?? null,
+          filingStatus: s.maritalStatusDec31 ?? null,
+          practice: meta.practice === true,
+          scenario: meta.scenario ?? null,
+          state: meta.state ?? null,
+          dependents: meta.dependents ?? 0,
+          income: {
+            wages: meta.income?.wages ?? 0,
+            interest: meta.income?.interest ?? 0,
+            otherIncome: meta.income?.otherIncome ?? 0,
+          },
+          // Made-up details only. A real household's identity numbers are typed on the return, not listed here.
+          prefill: meta.practice === true ? (meta.prefill ?? null) : null,
+          returnId: ret?.id ?? null,
+          returnStatus: ret?.efileStatus ?? null,
+        };
+      }),
+    });
   } catch (err) {
     next(err);
   }

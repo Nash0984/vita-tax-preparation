@@ -12,8 +12,12 @@ const TENANT = 'demo-practice-site';
 const FILING_STATUSES = ['single', 'married_joint', 'married_separate', 'head_of_household'];
 const MIN_HOUSEHOLDS = 5;
 const MIN_JURISDICTIONS = 4;
-// Social Security numbers, phone numbers, emails and street addresses have no place in practice data.
-const PERSONAL_DATA = /\d{3}-?\d{2}-?\d{4}|@|\d{3}[-.)\s]\d{3}[-.\s]\d{4}|\bstreet\b|\bavenue\b|\broad\b/i;
+// Phone numbers and emails have no place in practice data. Social Security numbers appear only in the
+// made-up 900-70 range, checked separately below.
+const PERSONAL_DATA = /@|\d{3}[-.)\s]\d{3}[-.\s]\d{4}/;
+const MADE_UP_SSN = /^900-70-\d{4}$/;
+const ANY_SSN = /\d{3}-?\d{2}-?\d{4}/g;
+const PRACTICE_STREET = /^\d+ Practice /;
 
 describe('practice households', () => {
   it('has at least five households with unique ids and names', () => {
@@ -22,10 +26,26 @@ describe('practice households', () => {
     expect(new Set(PRACTICE_HOUSEHOLDS.map(h => `${h.firstName} ${h.lastName}`)).size).toBe(PRACTICE_HOUSEHOLDS.length);
   });
 
-  it('marks every name as practice data and carries no personal identifiers', () => {
+  it('marks every name as practice data and carries no real-looking identifiers', () => {
     PRACTICE_HOUSEHOLDS.forEach(h => {
       expect(h.lastName).toMatch(/^Practice/);
       expect(JSON.stringify(h)).not.toMatch(PERSONAL_DATA);
+      // Every number that looks like an SSN is in the made-up range.
+      (JSON.stringify(h).match(ANY_SSN) ?? []).forEach(found => expect(found).toMatch(MADE_UP_SSN));
+      expect(h.address.street).toMatch(PRACTICE_STREET);
+    });
+  });
+
+  it('gives every household the details a preparer needs, with unique SSNs and a spouse on the joint return', () => {
+    const everySsn = PRACTICE_HOUSEHOLDS.flatMap(h => [h.taxpayer.ssn, h.spouse?.ssn, ...h.dependentList.map(d => d.ssn)].filter(Boolean));
+    expect(new Set(everySsn).size).toBe(everySsn.length);
+    PRACTICE_HOUSEHOLDS.forEach(h => {
+      expect(h.taxpayer.ssn).toMatch(MADE_UP_SSN);
+      expect(Number.isInteger(h.taxpayer.age)).toBe(true);
+      expect(h.dependentList).toHaveLength(h.dependents);
+      expect(Boolean(h.spouse)).toBe(h.filingStatus === 'married_joint');
+      expect(h.address.state).toBe(h.state);
+      expect(h.address.zipCode).toMatch(/^\d{5}$/);
     });
   });
 
@@ -69,6 +89,7 @@ describe('practice households', () => {
         state: household.state,
         dependents: household.dependents,
         income: { wages: household.wages, interest: household.interest, otherIncome: household.otherIncome },
+        prefill: { taxpayer: household.taxpayer, address: household.address },
       });
     });
   });

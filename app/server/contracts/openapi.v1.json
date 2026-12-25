@@ -3436,6 +3436,27 @@
           }
         }
       }
+    },
+    "/api/intake/queue": {
+      "get": {
+        "operationId": "getIntakeQueue",
+        "summary": "GET /api/intake/queue",
+        "tags": [
+          "intake"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
     }
   },
   "components": {

@@ -10,6 +10,9 @@ import TaxpayerDashboard from './pages/TaxpayerDashboard';
 import VitaIntake from './pages/VitaIntake';
 import ConsentSignature from './pages/ConsentSignature';
 import Form8879Sign from './pages/Form8879Sign';
+import PrepareQueue from './pages/PrepareQueue';
+import PrepareReturn from './pages/PrepareReturn';
+import ReviewReturn from './pages/ReviewReturn';
 import ConsentToUse from './pages/ConsentToUse';
 import ConsentToDisclose from './pages/ConsentToDisclose';
 import ReviewQueue from './pages/ReviewQueue';
@@ -98,6 +101,7 @@ const SIGNED_IN_PAGES: Record<
   '/dashboard': { page: () => <TaxpayerDashboard /> },
   '/intake': { page: () => <VitaIntake /> },
   '/documents': { page: () => <VitaDocuments /> },
+  '/prepare': { page: () => <PrepareQueue />, roles: STAFF_ROLES },
   '/calculator': { page: () => <VitaCalculator />, roles: STAFF_ROLES },
   '/pa-estimate': { page: () => <PaEstimate />, roles: STAFF_ROLES },
   // IRC 7216 consents. The server accepts only the taxpayer who owns the
@@ -142,6 +146,24 @@ function PathWithIdRoutes({ path }: { path: string }) {
       <SignedInPage
         roles={['taxpayer']}
         page={() => <ConsentSignature returnId={consentMatch.params.id} />}
+      />
+    );
+  }
+  const prepareMatch = matchPath('/prepare/:id', path);
+  if (prepareMatch) {
+    return (
+      <SignedInPage
+        roles={STAFF_ROLES}
+        page={() => <PrepareReturn intakeId={prepareMatch.params.id} />}
+      />
+    );
+  }
+  const reviewMatch = matchPath('/review/:id', path);
+  if (reviewMatch) {
+    return (
+      <SignedInPage
+        roles={['vita_quality_reviewer', 'vita_site_coordinator', 'admin']}
+        page={() => <ReviewReturn returnId={reviewMatch.params.id} />}
       />
     );
   }
