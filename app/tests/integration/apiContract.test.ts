@@ -471,6 +471,13 @@ describe('full canonical lifecycle', () => {
     expect(list.status).toBe(200);
     expect(Array.isArray(list.body.returns)).toBe(true);
     expect(list.body.returns.some((r: any) => r.id === returnId)).toBe(true);
+    // The list carries no Form 1040 data, no XML and no taxpayer identifiers.
+    const listed = list.body.returns.find((r: any) => r.id === returnId);
+    expect(listed).not.toHaveProperty('form1040Data');
+    expect(listed).not.toHaveProperty('form1040Xml');
+    expect(JSON.stringify(list.body)).not.toContain('900-00-5678');
+    expect(listed.status).toBe('prepared');
+    expect(listed.efileStatus).toBe('draft');
 
     // Calculate.
     const calc = await preparer.post(`/api/returns/${returnId}/calculate`);

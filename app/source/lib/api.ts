@@ -18,12 +18,20 @@ export interface ApiErrorShape {
 export class ApiError extends Error {
   code: string;
   status: number;
+  /** Per-field problems from a 400 response, when the server sends them. */
+  fields: Array<{ field: string; message: string }>;
 
-  constructor(message: string, code: string, status: number) {
+  constructor(
+    message: string,
+    code: string,
+    status: number,
+    fields: Array<{ field: string; message: string }> = [],
+  ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    this.fields = fields;
   }
 }
 
@@ -106,7 +114,16 @@ export async function apiRequest<T = unknown>(
     const code = errObj?.code || `http_${response.status}`;
     const message =
       errObj?.message || friendlyMessageForStatus(response.status);
-    throw new ApiError(message, code, response.status);
+    const rawFields = (errObj as { fields?: unknown } | undefined)?.fields;
+    const fields = Array.isArray(rawFields)
+      ? rawFields.filter(
+          (f): f is { field: string; message: string } =>
+            !!f &&
+            typeof (f as { field?: unknown }).field === 'string' &&
+            typeof (f as { message?: unknown }).message === 'string',
+        )
+      : [];
+    throw new ApiError(message, code, response.status, fields);
   }
 
   return data as T;

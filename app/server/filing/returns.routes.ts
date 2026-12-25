@@ -1,3 +1,4 @@
+import { toReturnSummary } from '../vita/tools/returnSummary';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { storage } from '../intake/storage';
@@ -56,8 +57,9 @@ router.get('/', async (req, res, next) => {
         : ctx.role === 'vita_preparer'
           ? { tenantId: ctx.tenantId, assignedVolunteerId: ctx.userId }
           : { tenantId: ctx.tenantId };
-    const returns = await storage.getFederalTaxReturns(filter);
-    res.json({ returns });
+    const rows = await storage.getFederalTaxReturns(filter);
+    // A list carries no Form 1040 data and no XML. Detail routes do.
+    res.json({ returns: rows.map(toReturnSummary) });
   } catch (err) {
     next(err);
   }

@@ -1,0 +1,148 @@
+import express from 'express';
+import request from 'supertest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+let currentRole: string | null = null;
+vi.mock('../../server/identity/rbac', () => ({
+  requireRole:
+    (...roles: string[]) =>
+    (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      if (!currentRole) return res.status(401).json({ error: { code: 'UNAUTHENTICATED' } });
+      if (!roles.includes(currentRole)) return res.status(403).json({ error: { code: 'FORBIDDEN' } });
+      next();
+    },
+}));
+
+import { createVitaToolsRouter } from '../../server/vita/tools/vitaTools.routes';
+import { recordHeartbeatResult, resetMefStatus } from '../../server/vita/mef/resiliency.state';
+
+const app = express();
+app.use(express.json());
+app.use('/api/vita', createVitaToolsRouter());
+app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(500).json({ error: { code: 'INTERNAL', message: err.message } });
+});
+
+const estimateBody = {
+  taxYear: 2025,
+  filingStatus: 'single',
+  marylandCounty: 'montgomery',
+  wages: 30000,
+  federalWithholding: 2000,
+};
+
+beforeEach(() => {
+  currentRole = 'vita_preparer';
+  resetMefStatus();
+});
+
+describe('POST /api/vita/estimate', () => {
+  it('returns a whole-dollar estimate for staff', async () => {
+    const res = await request(app).post('/api/vita/estimate').send(estimateBody);
+    expect(res.status).toBe(200);
+    expect(res.body.estimateOnly).toBe(true);
+    expect(res.body.federal.standardDeduction).toBe(15750);
+    expect(res.body.federal.taxableIncome).toBe(30000 - 15750);
+  });
+
+  it('refuses a taxpayer', async () => {
+    currentRole = 'taxpayer';
+    expect((await request(app).post('/api/vita/estimate').send(estimateBody)).status).toBe(403);
+  });
+
+  it('refuses an unauthenticated caller', async () => {
+    currentRole = null;
+    expect((await request(app).post('/api/vita/estimate').send(estimateBody)).status).toBe(401);
+  });
+
+  it('returns field errors for bad input', async () => {
+    const res = await request(app).post('/api/vita/estimate').send({ ...estimateBody, wages: -5, marylandCounty: 'x' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.fields.map((f: { field: string }) => f.field).sort()).toEqual(['marylandCounty', 'wages']);
+  });
+
+  it('rejects a body with an SSN field instead of storing or echoing it', async () => {
+    const res = await request(app).post('/api/vita/estimate').send({ ...estimateBody, ssn: '900-70-0001' });
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).not.toContain('900-70-0001');
+  });
+
+  it('returns 422 for a year whose rules are not approved', async () => {
+    const res = await request(app).post('/api/vita/estimate').send({ ...estimateBody, taxYear: 2026 });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('MANUAL_REVIEW_REQUIRED');
+  });
+});
+
+describe('GET /api/vita/eitc-atlas and POST /api/vita/eitc', () => {
+  it('serves the published parameters to any signed-in user', async () => {
+    currentRole = 'taxpayer';
+    const res = await request(app).get('/api/vita/eitc-atlas?taxYear=2025');
+    expect(res.status).toBe(200);
+    expect(res.body.federal).toHaveLength(4);
+    expect(res.body.federal[1].maxCredit).toBe(4328);
+  });
+
+  it('defaults to 2025 and rejects a bad year', async () => {
+    expect((await request(app).get('/api/vita/eitc-atlas')).body.taxYear).toBe(2025);
+    expect((await request(app).get('/api/vita/eitc-atlas?taxYear=abc')).status).toBe(400);
+    expect((await request(app).get('/api/vita/eitc-atlas?taxYear=2019')).status).toBe(400);
+  });
+
+  it('computes one scenario', async () => {
+    const res = await request(app)
+      .post('/api/vita/eitc')
+      .send({ qualifyingChildren: 1, marriedFilingJointly: false, earnedIncome: 10000, adjustedGrossIncome: 10000 });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ credit: 3400, reason: 'credit' });
+    expect(res.body.notice).toMatch(/EIC Table/);
+  });
+
+  it('rejects negative income', async () => {
+    const res = await request(app)
+      .post('/api/vita/eitc')
+      .send({ qualifyingChildren: 1, marriedFilingJointly: false, earnedIncome: -1, adjustedGrossIncome: 0 });
+    expect(res.status).toBe(400);
+  });
+});
+
+describe('GET /api/vita/mef-status', () => {
+  it('reports online with no failures', async () => {
+    const res = await request(app).get('/api/vita/mef-status');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ status: 'online', resiliencyActive: false, consecutiveFailures: 0 });
+  });
+
+  it('reports offline and resiliency after 3 failures', async () => {
+    for (let i = 0; i < 3; i++) recordHeartbeatResult(false, 4);
+    const res = await request(app).get('/api/vita/mef-status');
+    expect(res.body).toMatchObject({ status: 'offline', resiliencyActive: true, queuedCount: 4 });
+    expect(res.body.retryAfter).toEqual(expect.any(String));
+  });
+
+  it('reports whether an IRS endpoint is configured, never its address', async () => {
+    const prior = process.env.jawn_vita_efile_diy_mef_endpoint;
+    process.env.jawn_vita_efile_diy_mef_endpoint = 'https://example.invalid/mef';
+    try {
+      const res = await request(app).get('/api/vita/mef-status');
+      expect(res.body.irsTransmissionConfigured).toBe(true);
+      expect(JSON.stringify(res.body)).not.toContain('example.invalid');
+    } finally {
+      if (prior === undefined) delete process.env.jawn_vita_efile_diy_mef_endpoint;
+      else process.env.jawn_vita_efile_diy_mef_endpoint = prior;
+    }
+  });
+
+  it('is staff only', async () => {
+    currentRole = 'taxpayer';
+    expect((await request(app).get('/api/vita/mef-status')).status).toBe(403);
+  });
+});
+
+describe('GET /api/vita/maryland-counties', () => {
+  it('lists the supported counties sorted', async () => {
+    const res = await request(app).get('/api/vita/maryland-counties');
+    expect(res.body.counties).toContain('baltimore_city');
+    expect(res.body.counties).toEqual([...res.body.counties].sort());
+  });
+});
