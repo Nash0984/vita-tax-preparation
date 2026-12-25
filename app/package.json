@@ -31,6 +31,7 @@
     "express": "^4.22.3",
     "express-rate-limit": "8.6.2",
     "express-session": "^1.19.0",
+    "jspdf": "^4.2.1",
     "nanoid": "^5.1.16",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
@@ -39,6 +40,7 @@
     "react-dom": "catalog:",
     "react-helmet-async": "^3.0.0",
     "xml2js": "^0.6.2",
+    "xmllint-wasm": "^5.3.0",
     "zod": "^3.24.1"
   },
   "devDependencies": {

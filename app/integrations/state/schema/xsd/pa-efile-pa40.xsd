@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pennsylvania e-File PA-40 XSD Schema
+  Commonwealth of Pennsylvania — Department of Revenue
+
+  This schema validates the JAWN-generated PA-40 XML envelope structure.
+
+  Scope:
+    - PennsylvaniaReturn root element with required returnVersion attribute
+    - Header element ordering (TaxYear, FormType, SubmissionId, Filer, FilingStatus)
+    - Filer identity: SSN as 9 bare digits (no dashes), required names, required address
+    - FilingStatus enumeration values
+    - Optional Spouse / Dependent sub-elements
+    - FormPA40 body uses xs:any (processContents="skip"):
+        Field-level PA-40 line values are validated upstream by the JAWN PA tax
+        calculation engine (72 P.S. § 7303–7307.7). The full field-level schema is
+        distributed through the PA DOR developer programme; this envelope XSD enforces
+        the structural contract the PA DOR e-file gateway checks on ingestion.
+
+  Authority:
+    72 P.S. § 7303 — Classes of PA income
+    72 P.S. § 7307 — PA flat tax rate (3.07%)
+    72 P.S. § 7307.7 — Tax Forgiveness Credit (Schedule SP)
+    72 P.S. § 7308 — Pennsylvania EITC
+    53 P.S. § 15971 — Sterling Act (Philadelphia Wage Tax)
+
+  See also:
+    programs/vita/formPA40Generator.service.ts
+    programs/vita/formPA40XmlGenerator.service.ts
+-->
+<xs:schema
+  xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  xmlns:pa="http://www.revenue.pa.gov/efile"
+  targetNamespace="http://www.revenue.pa.gov/efile"
+  elementFormDefault="qualified">
+
+  <!-- ================================================================= -->
+  <!-- Root element                                                        -->
+  <!-- ================================================================= -->
+  <xs:element name="PennsylvaniaReturn">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Header"   type="pa:HeaderType" />
+        <xs:element name="FormPA40" type="pa:FormPA40Type" />
+      </xs:sequence>
+      <xs:attribute name="returnVersion" type="xs:string" use="required" />
+    </xs:complexType>
+  </xs:element>
+
+  <!-- ================================================================= -->
+  <!-- Header                                                              -->
+  <!-- ================================================================= -->
+  <xs:complexType name="HeaderType">
+    <xs:sequence>
+      <xs:element name="TaxYear"             type="xs:integer" />
+      <xs:element name="FormType"            type="xs:string"  />
+      <xs:element name="SubmissionId"        type="xs:string"  />
+      <xs:element name="SubmissionTimestamp" type="xs:string"  />
+      <xs:element name="Filer"               type="pa:FilerType" />
+      <xs:element name="FilingStatus"        type="pa:FilingStatusType" />
+      <xs:element name="Preparer"            type="pa:PreparerType"  minOccurs="0" />
+      <xs:element name="Software"            type="pa:SoftwareType"  minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================= -->
+  <!-- Filer                                                               -->
+  <!-- ================================================================= -->
+  <xs:complexType name="FilerType">
+    <xs:sequence>
+      <xs:element name="PrimaryTaxpayer"    type="pa:TaxpayerType"  />
+      <xs:element name="Address"            type="pa:AddressType"   />
+      <xs:element name="PhiladelphiaResident" type="xs:string"      />
+      <xs:element name="Spouse"             type="pa:SpouseType"    minOccurs="0" />
+      <xs:element name="Dependents"         type="pa:DependentsType" minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="TaxpayerType">
+    <xs:sequence>
+      <xs:element name="FirstName" type="xs:string" />
+      <xs:element name="LastName"  type="xs:string" />
+      <xs:element name="SSN"       type="pa:SSNType" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SpouseType">
+    <xs:sequence>
+      <xs:element name="FirstName" type="xs:string" />
+      <xs:element name="LastName"  type="xs:string" />
+      <xs:element name="SSN"       type="pa:SSNType" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="AddressType">
+    <xs:sequence>
+      <xs:element name="StreetAddress"    type="xs:string"         />
+      <xs:element name="ApartmentNumber" type="xs:string"         minOccurs="0" />
+      <xs:element name="City"             type="xs:string"         />
+      <xs:element name="State"            type="xs:string"         />
+      <xs:element name="ZipCode"          type="pa:ZipCodeType"    />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="DependentsType">
+    <xs:sequence>
+      <xs:element name="Dependent" type="pa:DependentType" minOccurs="1" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="DependentType">
+    <xs:sequence>
+      <xs:element name="FirstName"    type="xs:string" />
+      <xs:element name="LastName"     type="xs:string" />
+      <xs:element name="SSN"          type="pa:SSNType" />
+      <xs:element name="Relationship" type="xs:string" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================= -->
+  <!-- Preparer / Software                                                 -->
+  <!-- ================================================================= -->
+  <xs:complexType name="PreparerType">
+    <xs:sequence>
+      <xs:element name="Name" type="xs:string"           />
+      <xs:element name="PTIN" type="xs:string" minOccurs="0" />
+      <xs:element name="EIN"  type="xs:string" minOccurs="0" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="SoftwareType">
+    <xs:sequence>
+      <xs:element name="SoftwareId" type="xs:string" />
+      <xs:element name="Version"    type="xs:string" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================= -->
+  <!-- FormPA40 — body content uses xs:any for field-level flexibility    -->
+  <!-- ================================================================= -->
+  <xs:complexType name="FormPA40Type">
+    <xs:sequence>
+      <xs:any namespace="##any" processContents="skip" minOccurs="0" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- ================================================================= -->
+  <!-- Shared simple types                                                 -->
+  <!-- ================================================================= -->
+
+  <!--
+    PA DOR requires SSN as 9 consecutive digits (no dashes) in e-file submissions.
+    The generator strips dashes via formatSSNForXML() before inserting.
+  -->
+  <xs:simpleType name="SSNType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{9}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ZipCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="\d{5}(-\d{4})?" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="FilingStatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Single" />
+      <xs:enumeration value="MarriedFilingJointly" />
+      <xs:enumeration value="MarriedFilingSeparately" />
+      <xs:enumeration value="HeadOfHousehold" />
+      <xs:enumeration value="QualifyingWidow" />
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>
