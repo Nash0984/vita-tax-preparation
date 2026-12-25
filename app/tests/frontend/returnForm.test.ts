@@ -137,6 +137,23 @@ describe('the stored shape', () => {
   });
 });
 
+describe('the state decides Maryland, not a county name', () => {
+  it.each(['PA', 'OH', 'VA', 'DE'])('stores no county for a %s address, even one named Montgomery', (state) => {
+    const form = formFromSources(row({ prefill: { taxpayer: { ssn: '900-70-0101', age: 40 }, address: { street: '1 Practice Way', city: 'Anytown', state, zipCode: '17101', county: 'montgomery' } } }));
+    expect(form.address.county).toBe('montgomery');
+    const data = toForm1040Data(form, 'single') as { address: Record<string, unknown> };
+    expect(data.address).not.toHaveProperty('county');
+    expect(validateForm(form, 'single')).toEqual({});
+  });
+
+  it('stores the county for a Maryland address and asks for it when it is missing', () => {
+    const withCounty = formFromSources(row({ prefill: { taxpayer: { ssn: '900-70-0101', age: 40 }, address: { street: '1 Practice Way', city: 'Rockville', state: 'MD', zipCode: '20850', county: 'montgomery' } } }));
+    expect((toForm1040Data(withCounty, 'single') as { address: Record<string, unknown> }).address.county).toBe('montgomery');
+    const withoutCounty = { ...withCounty, address: { ...withCounty.address, county: '' } };
+    expect(Object.keys(validateForm(withoutCounty, 'single'))).toContain('address.county');
+  });
+});
+
 describe('readiness labels', () => {
   it('names every code in plain words, and says so for one it does not know', () => {
     Object.values(READINESS_LABELS).forEach(label => expect(label.length).toBeGreaterThan(10));
