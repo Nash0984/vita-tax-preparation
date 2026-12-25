@@ -69,3 +69,11 @@ Only 4 answers are approved. Each topic below needs a reviewed answer before it 
 - Fixing an error or amending a filed return.
 - What a rejected return means and the 24-hour notice.
 - Why identity verification is asked for.
+
+## 9. Carryforward follow-ups
+
+- Provision `VITA_SSN_INDEX_KEY_ID` and `VITA_SSN_INDEX_KEY` per deployment (README, "SSN index key").
+- Staff screen for lookup and prior-year read. The routes exist and are tested.
+- Stage 7 sets each site's season end for `retain_until` and schedules `purgeExpiredCarryforward`.
+- Review backups for the two new tables.
+
