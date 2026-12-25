@@ -67,6 +67,8 @@ import {
   auditReconstruction,
 } from '../../server/compliance/audit';
 import { mefTransmissionService } from '../../server/filing/mefTransmission.service';
+import { db } from '../../server/platform/db';
+import { and, eq } from 'drizzle-orm';
 import {
   captureConsent,
   recordSignature,
@@ -81,6 +83,8 @@ import {
 } from '@shared/schema';
 
 const MEF = 'https://la.www4.irs.gov/mef/test';
+const EFIN = '123456';
+const SUBMISSION_ID_HEADER = 'X-MeF-Submission-ID';
 const FAKE_SSN = '123-45-6789';
 
 function stubFetch(handler: (url: string, init: any) => any) {
@@ -88,6 +92,38 @@ function stubFetch(handler: (url: string, init: any) => any) {
     'fetch',
     vi.fn(async (url: any, init: any) => handler(String(url), init)) as any,
   );
+}
+
+/** The signed return the queue sends: its header must carry the site's EFIN. */
+const SIGNED_XML = `<Return><ReturnHeader><OriginatorGrp><EFIN>${EFIN}</EFIN></OriginatorGrp></ReturnHeader></Return>`;
+
+/** An acknowledgement that echoes the Submission ID the bridge was given. */
+function acknowledgement(submissionId: string, status: 'Accepted' | 'Rejected'): string {
+  const errors =
+    status === 'Rejected'
+      ? '<ValidationErrorList><ValidationErrorGrp><RuleNum>R0000-902</RuleNum><ErrorMessageTxt>Dup</ErrorMessageTxt></ValidationErrorGrp></ValidationErrorList>'
+      : '';
+  return (
+    `<Acknowledgement xmlns="http://www.irs.gov/efile">` +
+    `<SubmissionId>${submissionId}</SubmissionId><EFIN>${submissionId.slice(0, 6)}</EFIN>` +
+    `<ExtndGovernmentCd>IRS</ExtndGovernmentCd><SubmissionTyp>1040</SubmissionTyp>` +
+    `<AcceptanceStatusTxt>${status}</AcceptanceStatusTxt>${errors}</Acknowledgement>`
+  );
+}
+
+/**
+ * One send as the e-file queue performs it: claim the return ('queued'),
+ * reserve a submission, then transmit against that reservation. A retry is
+ * claimed the same way once the transient failure has scheduled it.
+ */
+async function sendThroughQueue(returnId: string) {
+  const [row] = await db
+    .update(federalTaxReturns)
+    .set({ efileStatus: 'queued', updatedAt: new Date() })
+    .where(and(eq(federalTaxReturns.id, returnId), eq(federalTaxReturns.tenantId, 'default')))
+    .returning();
+  const reservation = await mefTransmissionService.reserve(row, SIGNED_XML);
+  return mefTransmissionService.transmit(reservation, SIGNED_XML);
 }
 
 function seedReturn(id: string): void {
@@ -128,6 +164,7 @@ beforeEach(() => {
   process.env.AUDIT_HMAC_KEY = 'test-hmac-key';
   process.env.jawn_vita_efile_diy_signature_key = 'test-sig-key';
   process.env.jawn_vita_efile_diy_mef_endpoint = MEF;
+  process.env.jawn_vita_efile_diy_mef_efin = EFIN;
 });
 
 afterEach(() => {
@@ -175,19 +212,22 @@ async function driveLifecycle(returnId: string): Promise<void> {
   );
   await recordQualityReview(returnId, 'reviewer-2', 'default');
 
-  // transmit-fail (transient) -> retry -> reject
+  // transmit-fail (transient) -> retry -> reject. The bridge answers the first
+  // send with a 500, then rejects the retry in an acknowledgement that echoes
+  // the Submission ID it received.
   let call = 0;
-  stubFetch(() => {
+  stubFetch((_url, init) => {
     call += 1;
     if (call === 1) return { status: 500, text: async () => 'melt' };
-    return {
-      status: 200,
-      text: async () =>
-        '<Acknowledgement><SubmissionId>1234562024045abc1234</SubmissionId><AcceptanceStatusTxt>Rejected</AcceptanceStatusTxt><ValidationErrorList><ValidationErrorGrp><RuleNum>R0000-902</RuleNum><ErrorMessageTxt>Dup</ErrorMessageTxt></ValidationErrorGrp></ValidationErrorList></Acknowledgement>',
-    };
+    const submissionId = init.headers[SUBMISSION_ID_HEADER];
+    return { status: 200, text: async () => acknowledgement(submissionId, 'Rejected') };
   });
-  await mefTransmissionService.transmit(returnId, '<xml/>', 'default'); // transient
-  await mefTransmissionService.transmit(returnId, '<xml/>', 'default'); // rejected
+  const first = await sendThroughQueue(returnId);
+  expect(first.classification).toBe('transient_error');
+  const second = await sendThroughQueue(returnId);
+  expect(second.classification).toBe('rejected');
+  expect(second.rejectCode).toBe('R0000-902');
+  expect(second.attempt).toBe(2);
 
   // correct -> amended return
   await mefTransmissionService.createCorrection(returnId, 'Fix dependent SSN', 'default');
