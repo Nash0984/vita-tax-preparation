@@ -17,6 +17,7 @@
     "audit:accessibility": "tsx scripts/accessibility-audit.ts",
     "ops:post-filing-backup-rehearsal": "tsx scripts/post-filing-backup-rehearsal.ts",
     "db:migrate": "tsx server/migrate.ts",
+    "db:provision": "tsx server/provisionRuntimeRole.ts",
     "db:baseline-checksum:update": "tsx server/update-baseline-checksum.ts"
   },
   "dependencies": {
