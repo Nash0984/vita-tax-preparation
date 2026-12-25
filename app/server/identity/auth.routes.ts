@@ -1,3 +1,4 @@
+import { createDemoSignInLimiter, createLoginLimiter } from './authRateLimit';
 import { Router, type Request, type Response } from 'express';
 import {
   constantTimeSecretMatches,
@@ -317,9 +318,10 @@ router.put(
     }
   },
 );
-router.post('/login', (req, res, next) => {
+router.post('/login', createLoginLimiter(), (req, res, next) => {
   void loginHandler(req, res).catch(next);
 });
+router.use('/demo/sign-in', createDemoSignInLimiter());
 router.use('/demo', demoRoutes);
 router.post('/logout', requireAuth, (req, res, next) => {
   void logoutHandler(req, res).catch(next);
