@@ -1,0 +1,1042 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedTier": 0,
+  "jurisdictionAliases": {},
+  "parameters": [
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "US",
+      "value": {
+        "baseAmounts": [15060, 20440, 25820, 31200, 36580, 41960, 47340, 52720],
+        "additionalPerson": 5380
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2024-01-11",
+      "effectiveThrough": "2025-01-14",
+      "status": "approved",
+      "citation": "89 FR 2961",
+      "sourceUrl": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "AK",
+      "value": {
+        "baseAmounts": [18810, 25540, 32270, 39000, 45730, 52460, 59190, 65920],
+        "additionalPerson": 6730
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2024-01-11",
+      "effectiveThrough": "2025-01-14",
+      "status": "approved",
+      "citation": "89 FR 2961",
+      "sourceUrl": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "HI",
+      "value": {
+        "baseAmounts": [17310, 23500, 29690, 35880, 42070, 48260, 54450, 60640],
+        "additionalPerson": 6190
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2024-01-11",
+      "effectiveThrough": "2025-01-14",
+      "status": "approved",
+      "citation": "89 FR 2961",
+      "sourceUrl": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines/prior-hhs-poverty-guidelines-federal-register-references"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "US",
+      "value": {
+        "baseAmounts": [15650, 21150, 26650, 32150, 37650, 43150, 48650, 54150],
+        "additionalPerson": 5500
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2025-01-15",
+      "effectiveThrough": "2026-01-12",
+      "status": "approved",
+      "citation": "90 FR 5917",
+      "sourceUrl": "https://www.federalregister.gov/documents/2025/01/17/2025-01377/annual-update-of-the-hhs-poverty-guidelines"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "AK",
+      "value": {
+        "baseAmounts": [19550, 26430, 33310, 40190, 47070, 53950, 60830, 67710],
+        "additionalPerson": 6880
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2025-01-15",
+      "effectiveThrough": "2026-01-12",
+      "status": "approved",
+      "citation": "90 FR 5917",
+      "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2025-01-17/html/2025-01377.htm"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "HI",
+      "value": {
+        "baseAmounts": [17990, 24320, 30650, 36980, 43310, 49640, 55970, 62300],
+        "additionalPerson": 6330
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2025-01-15",
+      "effectiveThrough": "2026-01-12",
+      "status": "approved",
+      "citation": "90 FR 5917",
+      "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2025-01-17/html/2025-01377.htm"
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "US",
+      "value": {
+        "baseAmounts": [15960, 21640, 27320, 33000, 38680, 44360, 50040, 55720],
+        "additionalPerson": 5680
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2026-01-13",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "91 FR 1797",
+      "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/html/2026-00755.htm",
+      "sourceEvidence": {
+        "documentSha256": "c47bed7fea7f8714c3fa817c25f8005ac23699befa2e72ff0eb8c4e9ceebc822",
+        "retrievedAt": "2026-10-25T04:05:22Z",
+        "supportingQuotes": [
+          "Effective Date: January 13, 2026 unless an office administering a program using the guidelines specifies a different effective date for that particular program.",
+          "For the 48 contiguous States and the District of Columbia, the 2026 poverty guideline for a family of four is $33,000."
+        ]
+      }
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "AK",
+      "value": {
+        "baseAmounts": [19950, 27050, 34150, 41250, 48350, 55450, 62550, 69650],
+        "additionalPerson": 7100
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2026-01-13",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "91 FR 1797",
+      "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/html/2026-00755.htm",
+      "sourceEvidence": {
+        "documentSha256": "c47bed7fea7f8714c3fa817c25f8005ac23699befa2e72ff0eb8c4e9ceebc822",
+        "retrievedAt": "2026-10-25T04:05:22Z",
+        "supportingQuotes": [
+          "Effective Date: January 13, 2026 unless an office administering a program using the guidelines specifies a different effective date for that particular program.",
+          "For Alaska, the 2026 poverty guideline for a family of four is $41,250."
+        ]
+      }
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "jurisdictionCode": "HI",
+      "value": {
+        "baseAmounts": [18360, 24890, 31420, 37950, 44480, 51010, 57540, 64070],
+        "additionalPerson": 6530
+      },
+      "unit": "USD per household per year",
+      "effectiveFrom": "2026-01-13",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "91 FR 1797",
+      "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/html/2026-00755.htm",
+      "sourceEvidence": {
+        "documentSha256": "c47bed7fea7f8714c3fa817c25f8005ac23699befa2e72ff0eb8c4e9ceebc822",
+        "retrievedAt": "2026-10-25T04:05:22Z",
+        "supportingQuotes": [
+          "Effective Date: January 13, 2026 unless an office administering a program using the guidelines specifies a different effective date for that particular program.",
+          "For Hawaii, the 2026 poverty guideline for a family of four is $37,950."
+        ]
+      }
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToEight": [292, 536, 768, 975, 1158, 1390, 1536, 1756],
+        "additionalPerson": 220
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2025-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2025 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToEight": [298, 546, 785, 994, 1183, 1421, 1571, 1789],
+        "additionalPerson": 218
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2025-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2026 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.usda.gov/sites/default/files/guidance-documents/fns.snap-cola-fy26memo.pdf"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToEight": [306, 562, 808, 1023, 1217, 1463, 1616, 1841],
+        "additionalPerson": 225
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToThree": 204,
+        "householdSizeFour": 217,
+        "householdSizeFive": 254,
+        "householdSizeSixAndAbove": 291
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2025-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2025 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToThree": 209,
+        "householdSizeFour": 223,
+        "householdSizeFive": 261,
+        "householdSizeSixAndAbove": 299
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2025-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2026 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "US",
+      "value": {
+        "householdSizesOneToThree": 217,
+        "householdSizeFour": 229,
+        "householdSizeFive": 268,
+        "householdSizeSixAndAbove": 308
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.earned_income_deduction_percent",
+      "jurisdictionCode": "US",
+      "value": 20,
+      "unit": "percent",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 273.9(d)(2)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-273/section-273.9"
+    },
+    {
+      "key": "snap.excess_shelter_deduction_income_percent",
+      "jurisdictionCode": "US",
+      "value": 50,
+      "unit": "percent",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 273.9(d)(6)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-273/section-273.9"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "US",
+      "value": 712,
+      "unit": "USD per month",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2025-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2025 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "US",
+      "value": 744,
+      "unit": "USD per month",
+      "effectiveFrom": "2025-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2026 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "US",
+      "value": 769,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.medical_expense_deduction_minimum",
+      "jurisdictionCode": "US",
+      "value": 35,
+      "unit": "USD per month",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 273.9(d)(3)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-273/section-273.9"
+    },
+    {
+      "key": "snap.minimum_monthly_allotment",
+      "jurisdictionCode": "US",
+      "value": 23,
+      "unit": "USD per month",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2025-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2025 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.minimum_monthly_allotment",
+      "jurisdictionCode": "US",
+      "value": 24,
+      "unit": "USD per month",
+      "effectiveFrom": "2025-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2026 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.minimum_monthly_allotment",
+      "jurisdictionCode": "US",
+      "value": 25,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.resource_limits",
+      "jurisdictionCode": "US",
+      "value": {
+        "standard": 3000,
+        "elderlyOrDisabled": 4500
+      },
+      "unit": "USD",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP resource standards under 7 CFR § 273.8",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.resource_limits",
+      "jurisdictionCode": "US",
+      "value": {
+        "standard": 3000,
+        "elderlyOrDisabled": 4750
+      },
+      "unit": "USD",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "AK-URBAN",
+      "value": {
+        "householdSizesOneToEight": [392, 718, 1032, 1306, 1555, 1868, 2064, 2352],
+        "additionalPerson": 287
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "AK-RURAL1",
+      "value": {
+        "householdSizesOneToEight": [499, 916, 1316, 1666, 1982, 2382, 2632, 2999],
+        "additionalPerson": 366
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "AK-RURAL2",
+      "value": {
+        "householdSizesOneToEight": [608, 1115, 1602, 2027, 2413, 2900, 3204, 3650],
+        "additionalPerson": 446
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "GU",
+      "value": {
+        "householdSizesOneToEight": [452, 829, 1191, 1507, 1794, 2156, 2382, 2714],
+        "additionalPerson": 331
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "HI",
+      "value": {
+        "householdSizesOneToEight": [496, 910, 1307, 1655, 1969, 2367, 2615, 2979],
+        "additionalPerson": 364
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_monthly_allotments",
+      "jurisdictionCode": "VI",
+      "value": {
+        "householdSizesOneToEight": [394, 723, 1039, 1315, 1565, 1880, 2078, 2367],
+        "additionalPerson": 289
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "AK",
+      "value": {
+        "householdSizesOneToThree": 371,
+        "householdSizeFour": 371,
+        "householdSizeFive": 371,
+        "householdSizeSixAndAbove": 385
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "GU",
+      "value": {
+        "householdSizesOneToThree": 435,
+        "householdSizeFour": 457,
+        "householdSizeFive": 536,
+        "householdSizeSixAndAbove": 614
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "HI",
+      "value": {
+        "householdSizesOneToThree": 306,
+        "householdSizeFour": 306,
+        "householdSizeFive": 309,
+        "householdSizeSixAndAbove": 354
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.standard_deductions",
+      "jurisdictionCode": "VI",
+      "value": {
+        "householdSizesOneToThree": 191,
+        "householdSizeFour": 229,
+        "householdSizeFive": 268,
+        "householdSizeSixAndAbove": 308
+      },
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "AK",
+      "value": 1229,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "GU",
+      "value": 903,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "HI",
+      "value": 1306,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.maximum_excess_shelter_deduction",
+      "jurisdictionCode": "VI",
+      "value": 606,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "USDA FNS SNAP FY 2027 Standards, Allotments, and Deductions",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.gross_income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 130,
+      "unit": "percent",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "7 U.S.C. § 2014(c); USDA FNS SNAP FY 2027 Standards",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.net_income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 100,
+      "unit": "percent",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "7 U.S.C. § 2014(e); USDA FNS SNAP FY 2027 Standards",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.gross_income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 130,
+      "unit": "percent",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "7 U.S.C. § 2014(c); USDA FNS SNAP FY 2025 and FY 2026 standards",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.net_income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 100,
+      "unit": "percent",
+      "effectiveFrom": "2024-10-01",
+      "effectiveThrough": "2026-09-30",
+      "status": "approved",
+      "citation": "7 U.S.C. § 2014(e); USDA FNS SNAP FY 2025 and FY 2026 standards",
+      "sourceUrl": "https://www.fns.usda.gov/snap/allotment/cola"
+    },
+    {
+      "key": "snap.net_income_allotment_percent",
+      "jurisdictionCode": "US",
+      "value": 30,
+      "unit": "percent",
+      "effectiveFrom": "2008-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 273.10(e)(2)(ii)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-273/section-273.10"
+    },
+    {
+      "key": "medicaid.expansion_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 138,
+      "unit": "percent",
+      "effectiveFrom": "2014-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "42 CFR § 435.119",
+      "sourceUrl": "https://www.ecfr.gov/current/title-42/chapter-IV/subchapter-C/part-435/subpart-C/section-435.119"
+    },
+    {
+      "key": "ssi.general_income_exclusion",
+      "jurisdictionCode": "US",
+      "value": 20,
+      "unit": "USD per month",
+      "effectiveFrom": "1974-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "20 CFR § 416.1124(c)(12)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-20/chapter-III/part-416/subpart-K/section-416.1124"
+    },
+    {
+      "key": "ssi.earned_income_exclusion",
+      "jurisdictionCode": "US",
+      "value": 65,
+      "unit": "USD per month",
+      "effectiveFrom": "1974-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "20 CFR § 416.1112(c)(4)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-20/chapter-III/part-416/subpart-K/section-416.1112"
+    },
+    {
+      "key": "ssi.resource_limits",
+      "jurisdictionCode": "US",
+      "value": {
+        "individual": 2000,
+        "couple": 3000
+      },
+      "unit": "USD",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "20 CFR § 416.1205",
+      "sourceUrl": "https://www.ecfr.gov/current/title-20/chapter-III/part-416/subpart-L/section-416.1205"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.individual",
+      "jurisdictionCode": "US",
+      "value": 943,
+      "unit": "USD per month",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "SSA 2024 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.couple",
+      "jurisdictionCode": "US",
+      "value": 1415,
+      "unit": "USD per month",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "SSA 2024 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.individual",
+      "jurisdictionCode": "US",
+      "value": 967,
+      "unit": "USD per month",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "SSA 2025 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.couple",
+      "jurisdictionCode": "US",
+      "value": 1450,
+      "unit": "USD per month",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "SSA 2025 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.individual",
+      "jurisdictionCode": "US",
+      "value": 994,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "SSA 2026 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.couple",
+      "jurisdictionCode": "US",
+      "value": 1491,
+      "unit": "USD per month",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "SSA 2026 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/ssi/text-benefits-ussi.htm"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.individual",
+      "jurisdictionCode": "US",
+      "value": 1029,
+      "unit": "USD per month",
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "SSA 2027 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/oact/cola/SSI.html"
+    },
+    {
+      "key": "ssi.federal_benefit_rate.couple",
+      "jurisdictionCode": "US",
+      "value": 1544,
+      "unit": "USD per month",
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "SSA 2027 SSI Federal Payment Amounts",
+      "sourceUrl": "https://www.ssa.gov/oact/cola/SSI.html"
+    },
+    {
+      "key": "ssi.student_earned_income_exclusion",
+      "jurisdictionCode": "US",
+      "value": { "monthly": 2350, "annual": 9460 },
+      "unit": "USD per month and calendar year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "SSA Student Earned Income Exclusion for SSI, 2025",
+      "sourceUrl": "https://www.ssa.gov/OACT/cola/studentEIE.html"
+    },
+    {
+      "key": "ssi.student_earned_income_exclusion",
+      "jurisdictionCode": "US",
+      "value": { "monthly": 2410, "annual": 9730 },
+      "unit": "USD per month and calendar year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "SSA Student Earned Income Exclusion for SSI, 2026",
+      "sourceUrl": "https://www.ssa.gov/OACT/cola/studentEIE.html"
+    },
+    {
+      "key": "ssi.student_earned_income_exclusion",
+      "jurisdictionCode": "US",
+      "value": { "monthly": 2500, "annual": 10080 },
+      "unit": "USD per month and calendar year",
+      "effectiveFrom": "2027-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "SSA 2027 Cost-of-Living Adjustment Fact Sheet",
+      "sourceUrl": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "US",
+      "value": 120,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "US",
+      "value": 120,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-URBAN",
+      "value": 156,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-URBAN",
+      "value": 162,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-RURAL1",
+      "value": 198,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-RURAL1",
+      "value": 207,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-RURAL2",
+      "value": 243,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AK-RURAL2",
+      "value": 252,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "HI",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "HI",
+      "value": 189,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "GU",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "GU",
+      "value": 180,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AS",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "AS",
+      "value": 180,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "PR",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "PR",
+      "value": 180,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "VI",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "VI",
+      "value": 180,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "MP",
+      "value": 177,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2025 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "sebt.total_summer_benefit",
+      "jurisdictionCode": "MP",
+      "value": 180,
+      "unit": "USD per eligible child per summer",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "USDA Summer EBT for Children Program — 2026 Benefit Levels",
+      "sourceUrl": "https://www.fns.usda.gov/sebt/fr-042226"
+    },
+    {
+      "key": "sebt.income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 185,
+      "unit": "percent",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 292.8, Summer EBT income eligibility",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-292"
+    },
+    {
+      "key": "sebt.benefit_months",
+      "jurisdictionCode": "US",
+      "value": 3,
+      "unit": "months per summer",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "42 U.S.C. § 1762, Summer EBT annual benefit level",
+      "sourceUrl": "https://www.fns.usda.gov/summer/sunbucks/fr-031025"
+    },
+    {
+      "key": "wic.income_limit_percent_fpl",
+      "jurisdictionCode": "US",
+      "value": 185,
+      "unit": "percent",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": null,
+      "status": "approved",
+      "citation": "7 CFR § 246.7(d)(1)",
+      "sourceUrl": "https://www.ecfr.gov/current/title-7/subtitle-B/chapter-II/subchapter-C/part-246/section-246.7"
+    }
+  ]
+}

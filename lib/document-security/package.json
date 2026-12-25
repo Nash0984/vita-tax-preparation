@@ -1,0 +1,17 @@
+{
+  "name": "@workspace/document-security",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./source/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run source",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "vitest": "^4.1.12"
+  }
+}

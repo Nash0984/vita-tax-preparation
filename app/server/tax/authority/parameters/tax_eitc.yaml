@@ -1,0 +1,48 @@
+tax_eitc.investment_income_limit_cents:
+  description: TAX_EITC investment_income_limit_cents
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        IRS Rev. Proc. 2024-40 § 2.06(2) (irs.gov/pub/irs-drop/rp-24-40.pdf,
+        read 2026-10-23): TY2025 excessive investment income. The earned
+        income credit is not allowed if the aggregate amount of disqualified
+        income exceeds $11,950
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 32(i)(1), (j)(1); Rev. Proc. 2024-40 § 2.06(2)
+      value_cents: 1195000
+      value_percent: null
+      value_text: null
+tax_eitc.max_credit_3plus_children_cents:
+  description: TAX_EITC max_credit_3plus_children_cents
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        IRS Rev. Proc. 2024-40 § 2.06(1) table (irs.gov/pub/irs-drop/rp-24-40.pdf,
+        read 2026-10-23) — TY2025 maximum amount of credit, three or more
+        qualifying children: $8,046
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 32(b); Rev. Proc. 2024-40 § 2.06(1)
+      value_cents: 804600
+      value_percent: null
+      value_text: null
+tax_eitc.min_referral_credit_cents:
+  description: TAX_EITC min_referral_credit_cents
+  values:
+    - end_date: null
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        JAWN EITC cross-enrollment policy — $200 minimum referral threshold
+        (operational; ADR-028)
+      start_date: '2025-10-01'
+      status: approved
+      statutory_citation: JAWN operational referral policy, ADR-028 (not an IRS credit eligibility threshold)
+      value_cents: 20000
+      value_percent: null
+      value_text: null

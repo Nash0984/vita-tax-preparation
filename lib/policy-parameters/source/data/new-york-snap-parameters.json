@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedTier": 0,
+  "jurisdictionAliases": {},
+  "parameters": [
+    {
+      "key": "snap.bbce.gross_income_limit_percent_fpl_by_household_type",
+      "jurisdictionCode": "NY",
+      "value": {
+        "elderly_disabled_or_dependent_care": 200,
+        "earned_income": 150,
+        "other": 130
+      },
+      "unit": "percent",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "New York OTDA SNAP income guidelines, effective October 1, 2026",
+      "sourceUrl": "https://otda.ny.gov/programs/snap"
+    },
+    {
+      "key": "snap.bbce.gross_income_limit_percent_fpl_by_household_type",
+      "jurisdictionCode": "NYC",
+      "value": {
+        "elderly_disabled_or_dependent_care": 200,
+        "earned_income": 150,
+        "other": 130
+      },
+      "unit": "percent",
+      "effectiveFrom": "2026-10-01",
+      "effectiveThrough": "2027-09-30",
+      "status": "approved",
+      "citation": "New York OTDA SNAP income guidelines, effective October 1, 2026",
+      "sourceUrl": "https://otda.ny.gov/programs/snap"
+    }
+  ]
+}

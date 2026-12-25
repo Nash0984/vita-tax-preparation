@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "declarationMap": true,
+    "emitDeclarationOnly": true,
+    "outDir": "dist",
+    "rootDir": "source",
+    "types": ["node"]
+  },
+  "include": ["source"],
+  "exclude": ["source/**/*.test.ts"]
+}

@@ -1,0 +1,162 @@
+{
+    "activation": "No database data, approval principals, or production publication were changed.",
+    "exactRecursiveCoverageCommand": "node lib/policy-parameters/source/check-migrated-policy-literals.mjs --inventory-json",
+    "coverageInterpretation": "The output retains every discovered source row and reports exact FPL program, jurisdiction, intended category/key, declared period or unresolved date expression, unit, and source-line references. Candidate counts and mappings are not national completeness or verification proof. Existing completed parameterization is retained.",
+    "verifiedCorrections": [
+      {
+        "program": "FPL",
+        "jurisdictions": ["US", "AK", "HI"],
+        "category": "2026 HHS annual guidelines, household sizes 1–8 and additional persons",
+        "unit": "USD annually",
+        "effectiveFrom": "2026-01-13",
+        "priorPeriodThrough": "2026-01-12",
+        "correction": "The legal effective date is January 13, not the January 15 publication date. Program-specific adoption dates remain separate.",
+        "sourceUrl": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/html/2026-00755.htm",
+        "parameterFile": "lib/policy-parameters/source/data/federal-benefit-parameters.json"
+      },
+      {
+        "program": "MEDICAID",
+        "jurisdictions": ["AL"],
+        "category": "children, distinct from separate ALL Kids CHIP",
+        "unit": "percent of FPL",
+        "effectiveFrom": "2026-02-01",
+        "correctedValue": 146,
+        "displacedValue": 312,
+        "sourceUrl": "https://www.alabamapublichealth.gov/allkids/income.html",
+        "consumer": "artifacts/jawn-iee/source/api/db/authority/sources/axiomData/al.rules.ts",
+        "correctionBoundary": "The 2026 ALL Kids source separately describes a 317% CHIP band. Published monthly-dollar rounding is not replaced by an invented exact lower-bound eligibility rule."
+      },
+      {
+        "program": "TAX_EITC",
+        "jurisdictions": ["US"],
+        "category": "tax year 2025, three or more qualifying children",
+        "unit": "USD cents",
+        "effectiveFrom": "2025-01-01",
+        "effectiveThrough": "2025-12-31",
+        "correctedValue": 804600,
+        "displacedValue": 805000,
+        "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+        "parameterKey": "federal.income_tax.eitc.2025",
+        "publicationFile": "artifacts/jawn-vita-efile-diy/server/tax/authority/parameters/tax_eitc.yaml"
+      },
+      {
+        "program": "TAX_EITC",
+        "jurisdictions": ["MD"],
+        "category": "Form 502 nonrefundable EITC export, distinct from refundable and unmarried-childless worksheets",
+        "unit": "decimal rate converted to percent string",
+        "taxYears": [2024, 2025],
+        "parameterKeys": ["maryland.income_tax.resident_worksheets.2024", "maryland.income_tax.resident_worksheets.2025"],
+        "binding": "getMarylandEitcParameters(taxYear).stateNonrefundableRate",
+        "evidence": "Reuse the existing evidence-bearing Maryland worksheet parameters and calculation rates; both XML generators now resolve that same authority."
+      },
+      {
+        "program": "TAX_EITC",
+        "jurisdictions": ["DC"],
+        "category": "2025 childless income eligibility, distinct from federal childless limits",
+        "unit": "USD cents",
+        "effectiveFrom": "2025-01-01",
+        "effectiveThrough": "2025-12-31",
+        "inclusiveIncomeCap": 3094100,
+        "parameterKey": "dc.income_tax.eitc.childless_income_limit_inclusive_cents.2025",
+        "sourceUrl": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf",
+        "binding": "The case-bound strict-less-than Z3 limit adds one cent to the inclusive source cap. Qualifying-child cases retain their federal-linked limit. Unsupported periods require explicit missing-policy review."
+      },
+      {
+        "program": "TAX_EITC",
+        "category": "2025 source-table rate corrections; decimal fractions of federal credit",
+        "effectiveFrom": "2025-01-01",
+        "effectiveThrough": "2025-12-31",
+        "corrections": [
+          {"jurisdiction": "DC", "prior": 0.7, "corrected": 1, "scope": "qualifying children; childless worksheet remains separate", "sourceUrl": "https://otr.cfo.dc.gov/fr/node/1797756"},
+          {"jurisdiction": "IN", "prior": 0.09, "corrected": 0.1, "refundability": "refundable", "sourceUrl": "https://forms.in.gov/Download.aspx?id=16909"},
+          {"jurisdiction": "PA", "prior": 0, "corrected": 0.1, "refundability": "refundable Working Pennsylvanians Tax Credit", "sourceUrl": "https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/personal-income-tax/working-pennsylvanians-tax-credit"},
+          {"jurisdiction": "VA", "prior": 0.15, "corrected": 0.2, "scope": "refundable or nonrefundable option; refundable increase applies TY2025–2026", "sourceUrl": "https://www.tax.virginia.gov/sites/default/files/inline-files/2025-legislative-summary.pdf"},
+          {"jurisdiction": "CO", "prior": 0.38, "corrected": 0.5, "sourceUrl": "https://tax.colorado.gov/sites/default/files/documents/ITT_Earned_Income_Tax_Credit_Apr_2025.pdf"},
+          {"jurisdiction": "MA", "prior": 0.3, "corrected": 0.4, "sourceUrl": "https://www.mass.gov/info-details/massachusetts-earned-income-tax-credit-eitc"},
+          {"jurisdiction": "MT", "prior": 0.03, "corrected": 0.1, "scope": "TY2025; 20% starts TY2026", "sourceUrl": "https://revenue.mt.gov/files/forms/Montana-Individual-Income-Tax-Return-Form-2-Instructions/2025_Montana_Individual_Income_Tax_Return_Form_2_Instructions.pdf"},
+          {
+            "jurisdiction": "CT",
+            "prior": 0.415,
+            "corrected": 0.4,
+            "scope": "TY2025 refundable base component only; an eligible taxpayer with at least one qualifying child receives one additional 25000-cent supplement, not an amount per child. Full-year residency and separate-state/joint-federal AGI allocation remain separate executable conditions.",
+            "sourceUrl": "https://portal.ct.gov/-/media/drs/forms/2025/income/schedule-ct-eitc_1225.pdf?rev=3bec76477ad04dd6ae508a5b5c0e6641",
+            "documentSha256": "79d54adb622d36651adee69d0148cc98d1b3c1a463b0b5b86b4553737a7d3c45",
+            "retrievedOn": "2026-10-25",
+            "supportingQuotes": ["Connecticut EITC rate: 40% (.40)", "If Yes, enter $250.00."],
+            "sourceLocations": ["2025 Schedule CT-EITC page 2 line 9", "2025 Schedule CT-EITC page 2 line 15a"],
+            "additionalComponent": {"valueCents": 25000, "condition": "one supplement per eligible taxpayer with at least one qualifying child, not per child", "bindingBoundary": "This source-table scalar does not implement a complete Connecticut credit calculation."},
+            "periodEvidenceUrl": "https://portal.ct.gov/drs/miscellaneous-taxes/other-tax-page/state-tax-developments/2025-developments/income-tax",
+            "periodQuote": "The legislation is effective from passage and applicable to taxable years commencing on or after January 1, 2025."
+          },
+          {
+            "jurisdiction": "HI",
+            "prior": 0.2,
+            "priorRefundable": false,
+            "priorCitation": "HRS § 235-55.85",
+            "corrected": 0.4,
+            "refundability": "refundable new credit under HRS § 235-55.75; legacy 2022 nonrefundable carryover is a distinct component",
+            "scope": "TY2025 new credit; part-year/nonresident proration requires actual Hawaii and federal AGI, the form's rounding and nonpositive-AGI cases, and matching federal filing status/dependents. Do not fabricate a residency ratio.",
+            "sourceUrl": "https://files.hawaii.gov/tax/forms/current/n356_i.pdf",
+            "documentSha256": "1e6da9c86bcd6e3105b698554f571534044d22ca076b6c9e38d640d2e71377c5",
+            "retrievedOn": "2026-10-25",
+            "sourceLocations": ["Form N-356 (Rev. 2025), Part II line 3", "page 2 General Instructions", "Part III carryover note"],
+            "supportingQuotes": ["Multiply line 2 by 40%", "The earned income tax credit is refundable and 40% of the federal earned income credit claimed on the taxpayer's federal income tax return.", "Unused tax credits from tax year 2022 cannot be carried over for taxable years beginning after December 31, 2025."]
+          },
+          {
+            "jurisdiction": "UT",
+            "prior": 0,
+            "corrected": 0.2,
+            "refundability": "nonrefundable",
+            "scope": "TY2025 component is the lesser of 20% of same-year federal EITC and actual Utah W-2 wages, subject to tax liability and applicable apportionment. No carryforward or carryback; missing wage facts cannot become an invented cap.",
+            "sourceUrl": "https://le.utah.gov/xcode/Title59/Chapter10/59-10-S1044.html",
+            "supportingQuotes": ["a qualifying claimant may claim a nonrefundable earned income tax credit equal to the lesser of:", "20% of the amount of the federal earned income tax credit that the qualifying claimant was entitled to claim on a federal income tax return for the current taxable year; and", "the total Utah wages reported on the qualifying claimant's W-2 form for the current taxable year."],
+            "retrievedOn": "2026-10-25",
+            "statuteEffectiveFrom": "2023-05-03"
+          },
+          {
+            "jurisdiction": "OH",
+            "priorRefundable": true,
+            "corrected": 0.3,
+            "refundability": "nonrefundable",
+            "scope": "TY2025 credit capped at remaining tax after preceding nonrefundable credits; rate unchanged",
+            "sourceUrl": "https://codes.ohio.gov/ohio-revised-code/section-5747.71",
+            "supportingQuotes": ["There is hereby allowed a nonrefundable credit against a taxpayer's aggregate tax liability", "The credit shall equal thirty per cent of the federal credit allowed for the taxable year."],
+            "retrievedOn": "2026-10-25",
+            "statuteEffectiveFrom": "2019-07-03"
+          }
+        ],
+        "sourceFile": "artifacts/jawn-iee/source/api/config/stateEitcTables.ts",
+        "runtimeBoundary": "The source table is not an approved database row and is not a runtime fallback. IEE runtime state rates still resolve the database authority and reject missing or conflicting policy."
+      }
+    ],
+    "openEvidenceScopes": [
+      {
+        "program": "MEDICAID",
+        "sourceFile": "artifacts/jawn-iee/source/engine/policy/parameters/medicaid.yaml",
+        "sourceClaimedPeriodFrom": "2025-10-01",
+        "sourceClaimedPeriodThrough": null,
+        "unit": "percent of FPL",
+        "categories": [
+          {"key": "medicaid.income_limit_pct", "jurisdictions": ["AK","AZ","AR","CA","CO","CT","DE","HI","ID","IL","IN","IA","KY","LA","ME","MD","MA","MI","MN","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SD","UT","VT","VA","WA","WV","DC","TN","WI","AL","FL","GA","KS","MS","SC","TX","WY"]},
+          {"key": "medicaid.pregnant_income_limit_fpl_pct", "jurisdictions": ["UT","IN","MI","MD","PA","VA","CA","DC","NM","GA","WA","CO","NJ","DE","MA","NC","TN","AZ","MN","WI","MT","OR","WY","ND","SD","VT","WV","KY","MO","LA","SC","AL","NH","ME","AK","HI","RI","TX","FL","OH","IL","US"]},
+          {"key": "medicaid.children_income_limit_fpl_pct", "jurisdictions": ["UT","IN","MI","MD","PA","VA","CA","DC","NM","GA","WA","CO","NJ","DE","MA","NC","TN","AZ","MN","WI","MT","OR","WY","ND","SD","VT","WV","KY","MO","LA","SC","NH","ME","AK","HI","RI","TX","FL","OH","IL","US"]}
+        ],
+        "discrepancy": "The cited CMS eligibility-level page is a December 1, 2023 snapshot, not proof of the YAML's FY2026 label or October 1, 2025 effective dates. Preserve the law and values as Tier 0 source content; reconcile the source's actual applicable periods without inventing adoption dates. Alabama children are separately corrected above.",
+        "sourceUrl": "https://www.medicaid.gov/medicaid/national-medicaid-chip-program-information/medicaid-childrens-health-insurance-program-basic-health-program-eligibility-levels"
+      },
+      {
+        "program": "MEDICAID",
+        "category": "Georgia Pathways and Maryland MEDASSIST declared source periods",
+        "jurisdictions": ["GA", "MD"],
+        "sourcePeriods": ["FY2026", "MD_FY2026", null],
+        "binding": "At the solver binding boundary, the explicit source namespace ga_medicaid maps to MEDICAID and MD_MEDASSIST maps to MEDASSIST. Georgia Pathways uses MEDICAID.pathways_income_limit_fpl_pct rather than the general Medicaid adult threshold; MEDASSIST uses its own MEDASSIST.income_limit_fpl_pct authority. Unknown namespaces are not stripped or aliased. Missing exact dated records require standard explicit missing-policy review.",
+        "registryIntegrationTest": "artifacts/jawn-iee/source/engine/z3/incomeFplPolicyBinding.integration.test.ts",
+        "boundary": "Exact source instances, line numbers, locally declared date-constant values, and unresolved date expressions remain in fplScopeCoverage. Do not silently alias MEDASSIST to a different program or infer dates from the fiscal-year label."
+      }
+    ],
+    "databaseEvidenceBoundary": {
+      "managedDevelopmentSnapshot": "heliumdb had zero rows in the inspected jawn_iee program_parameters, jurisdiction_eitc_rates, federal_poverty_levels, eitc_tables, ssi_program_limits, and federal_benefit_params tables.",
+      "dedicatedRuntimeRead": "The existing IEE runtime connection could not establish its product-bound session for a read-only policy query.",
+      "interpretation": "An empty managed database snapshot does not erase source content or prove the state of the separate runtime database. No alternate target, policy fallback, approval identity, or database setup was substituted."
+    }
+  }

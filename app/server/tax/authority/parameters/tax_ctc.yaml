@@ -1,0 +1,64 @@
+tax_ctc.amount_per_child_dollars:
+  description: TAX_CTC amount_per_child_dollars
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        26 U.S.C. § 24(h)(2), as amended by Pub. L. 119-21 § 70104(a)(2)
+        (uscode.house.gov, read 2026-10-23) — TY2025 CTC: $2,200 per
+        qualifying child. Indexed for inflation after 2025 under § 24(i)(2).
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 24(a), (h)(2); Pub. L. 119-21 § 70104(a)(2)
+      value_cents: 220000
+      value_percent: null
+      value_text: null
+tax_ctc.phaseout_rate_dollars_per_1k:
+  description: TAX_CTC phaseout_rate_dollars_per_1k
+  values:
+    - end_date: null
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        26 U.S.C. § 24(b)(1) (uscode.house.gov, read 2026-10-23) — credit
+        reduced by $50 for each $1,000 (or fraction thereof) of modified AGI
+        over the threshold amount. Not indexed.
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 24(b)(1)
+      value_cents: null
+      value_percent: null
+      value_text: '50'
+tax_ctc.phaseout_start_joint_dollars:
+  description: TAX_CTC phaseout_start_joint_dollars
+  values:
+    - end_date: null
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        26 U.S.C. § 24(h)(3), as amended by Pub. L. 119-21 § 70104(a)
+        (uscode.house.gov, read 2026-10-23) — threshold amount $400,000 for a
+        joint return. Not indexed.
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 24(h)(3)
+      value_cents: 40000000
+      value_percent: null
+      value_text: null
+tax_ctc.phaseout_start_single_dollars:
+  description: TAX_CTC phaseout_start_single_dollars
+  values:
+    - end_date: null
+      jurisdiction_code: US
+      jurisdiction_layer: federal
+      source_publication: >-
+        26 U.S.C. § 24(h)(3), as amended by Pub. L. 119-21 § 70104(a)
+        (uscode.house.gov, read 2026-10-23) — threshold amount $200,000 in any
+        case other than a joint return. Not indexed.
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: IRC § 24(h)(3)
+      value_cents: 20000000
+      value_percent: null
+      value_text: null

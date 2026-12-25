@@ -1,0 +1,1884 @@
+/**
+ * Canonical API contract — end-to-end through the REAL mounted express app via
+ * supertest, backed by the in-memory fake DB. Exercises the full happy-path
+ * surface plus the security-critical negative cases.
+ */
+
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  beforeAll,
+} from 'vitest';
+import request from 'supertest';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { fakeDb } from '../utils/fakeDb';
+import { mefAcknowledgement } from '../fixtures/mefAcknowledgement';
+
+const sessionStoreHarness = vi.hoisted(() => ({
+  rows: new Map<string, { session: unknown; expired: boolean }>(),
+}));
+vi.mock('../../server/platform/logger.service', () => {
+  const stub = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() };
+  return { logger: stub, createLogger: () => stub, redact: (x: unknown) => x };
+});
+vi.mock('drizzle-orm', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('drizzle-orm')>();
+  const { makeDrizzleOperatorMocks } =
+    await import('../utils/drizzleOperators');
+  return makeDrizzleOperatorMocks(actual as any);
+});
+vi.mock('../../server/platform/db', () => {
+  let tenantId = 'default';
+  return {
+    db: fakeDb,
+    // Test double for the mandatory PostgreSQL session store. Production code
+    // never substitutes an in-memory store when its database is unavailable.
+    pool: (() => {
+      return {
+        query: async (sql: string, params: unknown[] = []) => {
+          if (sql.startsWith('SELECT sess')) {
+            const entry = sessionStoreHarness.rows.get(params[0] as string);
+            const session = entry && !entry.expired ? entry.session : undefined;
+            return { rows: session ? [{ sess: session }] : [] };
+          }
+          if (
+            sql.startsWith('INSERT INTO') &&
+            sql.includes('(sess, expire, sid)')
+          ) {
+            sessionStoreHarness.rows.set(params[2] as string, {
+              session: params[0],
+              expired: false,
+            });
+            return { rows: [{ sid: params[2] }] };
+          }
+          if (sql.startsWith('DELETE FROM'))
+            sessionStoreHarness.rows.delete(params[0] as string);
+          return { rows: [] };
+        },
+      };
+    })(),
+    isDatabaseConfigured: () => true,
+    getPool: () => ({}),
+    closeDatabase: async () => {},
+    getCurrentTenantId: () => tenantId,
+    withAuthenticationBootstrap: async (
+      run: (database: typeof fakeDb) => Promise<unknown>,
+    ) => run(fakeDb),
+    withTenantDatabaseContext: async (
+      id: string,
+      run: () => Promise<unknown>,
+    ) => {
+      const prior = tenantId;
+      tenantId = id;
+      try {
+        return await run();
+      } finally {
+        tenantId = prior;
+      }
+    },
+    beginTenantDatabaseContext: async (id: string) => {
+      const prior = tenantId;
+      return {
+        run: (run: () => void) => {
+          tenantId = id;
+          run();
+        },
+        finalize: async () => {
+          tenantId = prior;
+        },
+      };
+    },
+  };
+});
+
+import { createApp } from '../../server/app';
+import { Form1040XmlGenerator } from '../../server/tax/form1040XmlGenerator';
+import { hashPassword } from '../../server/identity/auth';
+import {
+  assertReadyForQueue,
+  captureConsent,
+} from '../../server/filing/consentSignature.service';
+import { IRC_7216_FORM_VERSIONS } from '../../server/filing/taxpayerConsent.service';
+import { MEF_SUBMISSION_ID_HEADER } from '../../server/filing/mefSubmissionId';
+import { auditLogs } from '@shared/schema';
+import {
+  users,
+  federalTaxReturns,
+  efileTransmissions,
+  consentRecords,
+  signatureRecords,
+  volunteerCertifications,
+  vitaIntakeSessions,
+  eroAttestations,
+  vitaWebauthnCredentials,
+} from '@shared/schema';
+
+const MEF = 'https://127.0.0.1:9443/mef';
+let app: ReturnType<typeof createApp>;
+
+function seedUser(u: {
+  id: string;
+  username: string;
+  role: string;
+  tenantId?: string;
+  certificationLevel?: 'basic' | 'advanced' | null;
+  certificationExpiry?: Date | null;
+  mfaEnrolledAt?: Date | null;
+}) {
+  const isQualityReviewer = u.role === 'vita_quality_reviewer';
+  fakeDb.rows(users).push({
+    id: u.id,
+    username: u.username,
+    password_hash: hashPassword('pw-' + u.username),
+    role: u.role,
+    tenant_id: u.tenantId || 'default',
+    active: true,
+    session_version: 0,
+    mfa_enrolled_at:
+      'mfaEnrolledAt' in u
+        ? u.mfaEnrolledAt
+        : u.role === 'taxpayer'
+          ? null
+          : new Date(),
+  });
+  const level =
+    'certificationLevel' in u
+      ? u.certificationLevel
+      : isQualityReviewer
+        ? 'basic'
+        : null;
+  if (level) {
+    fakeDb.rows(volunteerCertifications).push({
+      id: `cert-${u.id}`,
+      tenant_id: u.tenantId || 'default',
+      volunteer_user_id: u.id,
+      level,
+      certification_number: `CERT-${u.id}`,
+      issued_at: new Date(Date.now() - 86400000),
+      expires_at: u.certificationExpiry ?? new Date(Date.now() + 86400000),
+      verification_status: 'verified',
+      verified_by_user_id: 'u-admin',
+      verified_at: new Date(),
+    });
+  }
+}
+
+function seedReturn(r: {
+  id: string;
+  tenantId?: string;
+  taxpayerUserId?: string;
+  efileStatus?: string;
+  workflowState?: string;
+}) {
+  const tenantId = r.tenantId || 'default';
+  const intakeSessionId = `${r.id}-intake`;
+  fakeDb.rows(vitaIntakeSessions).push({
+    id: intakeSessionId,
+    tenant_id: tenantId,
+    assigned_volunteer_id: 'u-preparer',
+    workflow_state: r.workflowState,
+  });
+  fakeDb.rows(federalTaxReturns).push({
+    id: r.id,
+    tenant_id: tenantId,
+    intake_session_id: intakeSessionId,
+    taxpayer_user_id: r.taxpayerUserId ?? null,
+    tax_year: 2024,
+    filing_status: 'single',
+    efile_status: r.efileStatus || 'draft',
+    retry_count: 0,
+    form1040_data: {
+      taxpayerInfo: {
+        firstName: 'Test',
+        lastName: 'Filer',
+        ssn: '900-00-1234',
+        age: 40,
+      },
+      address: {
+        street: '1 Main',
+        city: 'Baltimore',
+        state: 'MD',
+        zipCode: '21201',
+        county: 'baltimore_city',
+      },
+      income: { w2Income: 4500000 },
+    },
+    form1040_xml: '<Return><Doc/></Return>',
+  });
+}
+
+const STAFF_ROLES = [
+  'vita_preparer',
+  'vita_quality_reviewer',
+  'vita_site_coordinator',
+  'admin',
+];
+
+async function login(
+  agent: ReturnType<typeof request.agent>,
+  username: string,
+) {
+  const res = await agent
+    .post('/api/auth/login')
+    .send({ username, password: 'pw-' + username });
+  const user = fakeDb.rows(users).find((row) => row.username === username);
+  if (user && STAFF_ROLES.includes(user.role)) {
+    expect(res.status, JSON.stringify(res.body)).toBe(401);
+    expect(res.body.error.code).toBe('MFA_REQUIRED');
+    // Stand in for the browser's WebAuthn ceremony by storing the session the
+    // passkey step produces. The ceremony itself runs against the real routes
+    // in 'staff passkey sign-in' below.
+    sessionRecordFor(sessionIdFromCookie(res.headers['set-cookie']?.join(','))).session = JSON.stringify({
+      cookie: { originalMaxAge: 28800000, httpOnly: true, sameSite: 'lax' },
+      userId: user.id,
+      userSessionVersion: user.session_version ?? 0,
+      productId: 'jawn_vita_efile_diy',
+      mfaVerified: true,
+    });
+  }
+  return res;
+}
+
+function stubFetch(handler: (url: string, init: any) => any) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: any, init: any) => handler(String(url), init)) as any,
+  );
+}
+
+type LiveRoute = { method: string; path: string };
+
+/**
+ * Express 4 keeps the original route paths on Route objects but stores mount
+ * paths as compiled regexps. All route mounts in this app are static prefixes;
+ * turn those live stack regexps back into prefixes while recursively walking
+ * the routers actually mounted by createApp.
+ */
+function mountedPrefix(regexp: RegExp | undefined): string {
+  if (!regexp) return '';
+  let source = regexp.source.replace(/\\\//g, '/');
+  source = source.replace(/^\^/, '');
+  const lookahead = source.indexOf('(?=');
+  if (lookahead !== -1) source = source.slice(0, lookahead);
+  source = source.replace(/\/\?$/, '');
+  if (source === '/' || source === '') return '';
+  if (
+    [...'(){}[]?+*|'].some((character) => source.includes(character)) ||
+    source.includes('\\')
+  )
+    throw new Error(
+      `Cannot derive a static Express mount prefix from ${regexp}`,
+    );
+  return source;
+}
+
+function liveRoutes(application: ReturnType<typeof createApp>): LiveRoute[] {
+  const found: LiveRoute[] = [];
+  const visit = (stack: any[], prefix: string) => {
+    for (const layer of stack) {
+      if (layer.route) {
+        const paths = Array.isArray(layer.route.path)
+          ? layer.route.path
+          : [layer.route.path];
+        const methods = Object.keys(layer.route.methods)
+          .filter((method) => method !== '_all')
+          .map((method) => method.toUpperCase());
+        if (layer.route.methods._all) methods.push('ALL');
+        for (const routePath of paths) {
+          if (typeof routePath !== 'string')
+            throw new Error(
+              `Unsupported live Express route path: ${String(routePath)}`,
+            );
+          const fullPath = `${prefix}/${routePath}`.replace(/\/+/g, '/');
+          for (const method of methods) found.push({ method, path: fullPath });
+        }
+      } else if (layer.handle?.stack) {
+        visit(layer.handle.stack, `${prefix}${mountedPrefix(layer.regexp)}`);
+      }
+    }
+  };
+  visit((application as any)._router.stack, '');
+  return found;
+}
+
+function requestPathFor(routePath: string): string {
+  return routePath
+    .replace(/:([A-Za-z0-9_]+)/g, 'authz-probe')
+    .replace(/\*/g, 'authz-probe');
+}
+
+function sessionIdFromCookie(cookieHeader: string | undefined): string {
+  const cookie = cookieHeader
+    ?.split(/,(?=\s*vita\.sid=)/)
+    .find((value) => value.trim().startsWith('vita.sid='));
+  if (!cookie) throw new Error('Session cookie was not issued');
+  return decodeURIComponent(cookie.split(';', 1)[0].slice('vita.sid='.length))
+    .replace(/^s:/, '')
+    .split('.', 1)[0];
+}
+
+function sessionRecordFor(sid: string) {
+  const record = sessionStoreHarness.rows.get(sid);
+  if (!record) throw new Error(`Expected persisted fake session ${sid}`);
+  return record;
+}
+
+beforeAll(() => {
+  process.env.NODE_ENV = 'test';
+  process.env.jawn_vita_efile_diy_session_secret = 'test-session-secret';
+  process.env.AUDIT_HMAC_KEY = 'test-hmac-key';
+  process.env.jawn_vita_efile_diy_signature_key = 'test-sig-key';
+  app = createApp({ sessionCookieSecure: false });
+});
+
+const BUILT_XML = '<Return><ReturnHeader><OriginatorGrp><EFIN>123456</EFIN></OriginatorGrp></ReturnHeader></Return>';
+
+beforeEach(() => {
+  // The Form 1040 XML generator is covered by its own tests; here it stands in
+  // so attestation can build the XML the taxpayer signs.
+  vi.spyOn(Form1040XmlGenerator.prototype, 'generateForm1040XML').mockResolvedValue(
+    BUILT_XML,
+  );
+  fakeDb.reset();
+  sessionStoreHarness.rows.clear();
+  process.env.jawn_vita_efile_diy_mef_endpoint = MEF;
+  process.env.jawn_vita_efile_diy_mef_efin = '123456';
+  seedUser({ id: 'u-taxpayer', username: 'taxpayer', role: 'taxpayer' });
+  seedUser({ id: 'u-taxpayer2', username: 'taxpayer2', role: 'taxpayer' });
+  seedUser({
+    id: 'u-preparer',
+    username: 'preparer',
+    role: 'vita_preparer',
+  });
+  seedUser({
+    id: 'u-reviewer',
+    username: 'reviewer',
+    role: 'vita_quality_reviewer',
+  });
+  seedUser({
+    id: 'u-reviewer-no-cert',
+    username: 'reviewer-no-cert',
+    role: 'vita_quality_reviewer',
+    certificationLevel: null,
+  });
+  seedUser({
+    id: 'u-admin',
+    username: 'admin',
+    role: 'admin',
+    mfaEnrolledAt: new Date(),
+  });
+  fakeDb.rows(vitaIntakeSessions).push({
+    id: 'intake-lifecycle',
+    tenant_id: 'default',
+    assigned_volunteer_id: 'u-preparer',
+    taxpayer_user_id: 'u-taxpayer',
+  });
+  // A return in ANOTHER tenant, and another taxpayer's return in this tenant.
+  seedUser({
+    id: 'u-other',
+    username: 'other',
+    role: 'taxpayer',
+    tenantId: 'tenant-x',
+  });
+  seedReturn({
+    id: 'ret-crosstenant',
+    tenantId: 'tenant-x',
+    taxpayerUserId: 'u-other',
+  });
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('auth contract', () => {
+  it('login returns {user:{...}} and /me reflects the session', async () => {
+    const agent = request.agent(app);
+    const res = await login(agent, 'taxpayer');
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({
+      username: 'taxpayer',
+      role: 'taxpayer',
+      tenantId: 'default',
+    });
+
+    const me = await agent.get('/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.body.user.username).toBe('taxpayer');
+
+    const out = await agent.post('/api/auth/logout');
+    expect(out.status).toBe(200);
+    const me2 = await agent.get('/api/auth/me');
+    expect(me2.status).toBe(401);
+    expect(me2.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('bad credentials -> 401 error envelope', async () => {
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'preparer', password: 'wrong' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+});
+
+describe('full canonical lifecycle', () => {
+  it('create -> list -> consent -> signature -> attest -> review -> submit -> status -> correct -> reconstruct', async () => {
+    const preparer = request.agent(app);
+    const reviewer = request.agent(app);
+    const admin = request.agent(app);
+    const taxpayer = request.agent(app); // u-taxpayer, the return owner
+    await login(preparer, 'preparer');
+    await login(reviewer, 'reviewer');
+    await login(admin, 'admin');
+    await login(taxpayer, 'taxpayer');
+
+    // Create a return (preparer).
+    const created = await preparer.post('/api/returns').send({
+      intakeSessionId: 'intake-lifecycle',
+      taxYear: 2024,
+      filingStatus: 'single',
+      form1040Data: {
+        taxpayerInfo: {
+          firstName: 'Ada',
+          lastName: 'Filer',
+          ssn: '900-00-5678',
+          age: 35,
+        },
+        address: {
+          street: '2 Elm',
+          city: 'Baltimore',
+          state: 'MD',
+          zipCode: '21202',
+          county: 'baltimore_city',
+        },
+        income: { w2Income: 4500000 },
+      },
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const returnId = created.body.return.id;
+    expect(returnId).toBeTruthy();
+    // The owner comes from the intake session, not from the request.
+    expect(created.body.return.taxpayerUserId).toBe('u-taxpayer');
+
+    // GET /api/returns (preparer sees tenant returns).
+    const list = await preparer.get('/api/returns');
+    expect(list.status).toBe(200);
+    expect(Array.isArray(list.body.returns)).toBe(true);
+    expect(list.body.returns.some((r: any) => r.id === returnId)).toBe(true);
+
+    // Calculate.
+    const calc = await preparer.post(`/api/returns/${returnId}/calculate`);
+    expect(calc.status).toBe(200);
+    expect(calc.body.calculation).toBeTruthy();
+
+    // The taxpayer cannot sign before the preparer finishes the return.
+    const early = await taxpayer.post('/api/signature').send({
+      returnId,
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Ada Filer',
+    });
+    expect(early.status).toBe(422);
+    expect(early.body.error.code).toBe('RETURN_NOT_READY');
+
+    // Preparer attestation builds the filing XML the taxpayer then signs.
+    const attest = await preparer
+      .post('/api/attestation')
+      .send({ returnId, attestationText: 'I attest' });
+    expect(attest.status, JSON.stringify(attest.body)).toBe(201);
+
+    // Consent MUST be created by the OWNING taxpayer (not staff).
+    const consent = await taxpayer.post('/api/consent').send({
+      returnId,
+      consentType: 'irs_efile',
+      formVersion: '2024',
+      agreed: true,
+    });
+    expect(consent.status).toBe(201);
+    expect(consent.body.consent.id).toBeTruthy();
+
+    // Taxpayer signature by the OWNING taxpayer — server computes the hash itself.
+    const sig = await taxpayer.post('/api/signature').send({
+      returnId,
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Ada Filer',
+    });
+    expect(sig.status, JSON.stringify(sig.body)).toBe(201);
+    expect(sig.body.signature.id).toBeTruthy();
+
+    // Quality review by a DIFFERENT user.
+    const review = await reviewer
+      .post('/api/quality-review')
+      .send({ returnId });
+    expect(review.status).toBe(200);
+
+    // Submit (queue for transmission) — stub MeF as transient so a retry is scheduled.
+    stubFetch(() => ({ status: 500, text: async () => 'melt' }));
+    const submit = await reviewer
+      .post(`/api/efile/${returnId}/submit`)
+      .send({});
+    expect([202, 422]).toContain(submit.status);
+    expect(submit.body.federalReturnId).toBe(returnId);
+
+    // Status shape.
+    const status = await preparer.get(`/api/efile/${returnId}/status`);
+    expect(status.status).toBe(200);
+    expect(status.body).toHaveProperty('status');
+    expect(status.body).toHaveProperty('retryCount');
+    expect(Array.isArray(status.body.attempts)).toBe(true);
+    expect(status.body.attempts.length).toBeGreaterThanOrEqual(1);
+
+    // Retry (transient -> retryable).
+    stubFetch(() => ({ status: 500, text: async () => 'melt again' }));
+    const retry = await reviewer.post(`/api/efile/${returnId}/retry`).send({});
+    expect([202, 422]).toContain(retry.status);
+
+    // Drive to a permanent rejection so we can correct.
+    stubFetch((_url, init) => ({
+      status: 200,
+      text: async () =>
+        mefAcknowledgement(init.headers[MEF_SUBMISSION_ID_HEADER], 'Rejected', 'R0000-902', 'Dup'),
+    }));
+    await reviewer.post(`/api/efile/${returnId}/retry`).send({});
+
+    // Correct -> amended return id.
+    const correct = await preparer
+      .post(`/api/efile/${returnId}/correct`)
+      .send({ reason: 'fix ssn' });
+    expect(correct.status).toBe(201);
+    expect(correct.body.amendedReturnId).toBeTruthy();
+
+    // Admin audit reconstruction -> { events, chainValid }.
+    const recon = await admin.get(`/api/admin/audit/reconstruct/${returnId}`);
+    expect(recon.status).toBe(200);
+    expect(recon.body).toHaveProperty('events');
+    expect(recon.body).toHaveProperty('chainValid');
+    expect(recon.body.chainValid).toBe(true);
+    const actions = recon.body.events.map((e: any) => e.action);
+    expect(actions).toContain('VITA_CONSENT_CAPTURED');
+    expect(actions).toContain('VITA_SIGNATURE_RECORDED');
+    expect(actions).toContain('VITA_QUALITY_REVIEW');
+  });
+});
+
+describe('security negative cases', () => {
+  it('denies anonymous access to every live protected route and classifies public routes explicitly', async () => {
+    // These routes are intentionally reachable without an authenticated user:
+    // health is public; login and invitation activation use their own
+    // credentials/capabilities; authority appointment requires its registrar
+    // secret; the retired bootstrap routes return a public 410; help search
+    // reads only shared public help text and is rate limited; the password
+    // policy read returns rule numbers only, so sign-up forms can show hints.
+    const intentionalPublicRoutes: LiveRoute[] = [
+      { method: 'GET', path: '/api/health' },
+      { method: 'GET', path: '/api/vita/search' },
+      { method: 'ALL', path: '/api/auth/initial-admin' },
+      { method: 'GET', path: '/api/auth/initial-admin/status' },
+      { method: 'POST', path: '/api/auth/authority/appointments' },
+      { method: 'POST', path: '/api/auth/authority/invitations/activate' },
+      { method: 'POST', path: '/api/auth/login' },
+      {method: 'GET', path: '/api/auth/password-policy'},
+    ];
+    const key = ({ method, path }: LiveRoute) => `${method} ${path}`;
+    const allRoutes = liveRoutes(app);
+    const registered = new Set(allRoutes.map(key));
+    const unregisteredClassifications = intentionalPublicRoutes
+      .map(key)
+      .filter((route) => !registered.has(route));
+    expect(
+      unregisteredClassifications,
+      'public classifications must match live Express routes',
+    ).toEqual([]);
+    const publicRoutes = new Set(intentionalPublicRoutes.map(key));
+    const classifications = new Map<string, string>(
+      intentionalPublicRoutes.map((route): [string, string] => [
+        key(route),
+        'intentional-public',
+      ]),
+    );
+
+    const results: Array<{ route: string; status: number; code?: string }> = [];
+    for (const route of allRoutes) {
+      if (publicRoutes.has(key(route))) continue;
+      const method = route.method.toLowerCase();
+      const response = await (request(app) as any)
+        [method](requestPathFor(route.path))
+        .send({});
+      results.push({
+        route: key(route),
+        status: response.status,
+        code: response.body?.error?.code,
+      });
+      if (response.status === 401 && response.body?.error?.code)
+        classifications.set(key(route), 'protected-by-anonymous-denial');
+    }
+    const notDenied = results.filter(
+      ({ status, code }) => status !== 401 || !code,
+    );
+    expect(
+      notDenied,
+      'anonymous requests must receive an authentication denial for every protected live route',
+    ).toEqual([]);
+    const unclassifiedRoutes = [...new Set(allRoutes.map(key))].filter(
+      (route) => !classifications.has(route),
+    );
+    expect(
+      unclassifiedRoutes,
+      'every live method/path must have an explicit public classification or an observed protection denial',
+    ).toEqual([]);
+  });
+
+  it('serves help search without sign-in and keeps other /api/vita routes guarded', async () => {
+    const search = await request(app).get('/api/vita/search?q=refund');
+    expect(search.status).toBe(200);
+    expect(search.body.results.map((r: { id: string }) => r.id)).toContain(
+      'refund-time',
+    );
+    expect(search.headers['set-cookie']).toBeUndefined();
+    const documents = await request(app).get('/api/vita/documents');
+    expect(documents.status).toBe(401);
+  });
+
+  it('rejects a session bound to another product', async () => {
+    const preparer = request.agent(app);
+    const loginResponse = await login(preparer, 'preparer');
+    const sid = sessionIdFromCookie(
+      loginResponse.headers['set-cookie']?.join(','),
+    );
+    const record = sessionRecordFor(sid);
+    const session =
+      typeof record.session === 'string'
+        ? JSON.parse(record.session)
+        : { ...(record.session as object) };
+    session.productId = 'jawn_other_product';
+    record.session = JSON.stringify(session);
+
+    const response = await preparer.get('/api/returns');
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('rejects expired and revoked session-store records', async () => {
+    const expiredAgent = request.agent(app);
+    const expiredLogin = await login(expiredAgent, 'preparer');
+    const expiredSid = sessionIdFromCookie(
+      expiredLogin.headers['set-cookie']?.join(','),
+    );
+    sessionRecordFor(expiredSid).expired = true;
+    const expired = await expiredAgent.get('/api/returns');
+    expect(expired.status).toBe(401);
+    expect(expired.body.error.code).toBe('UNAUTHENTICATED');
+
+    const revokedAgent = request.agent(app);
+    const revokedLogin = await login(revokedAgent, 'taxpayer');
+    const revokedSid = sessionIdFromCookie(
+      revokedLogin.headers['set-cookie']?.join(','),
+    );
+    sessionStoreHarness.rows.delete(revokedSid);
+    const revoked = await revokedAgent.get('/api/returns');
+    expect(revoked.status).toBe(401);
+    expect(revoked.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('denies an administrator session without verified MFA', async () => {
+    const admin = request.agent(app);
+    const loginResponse = await login(admin, 'admin');
+    expect(loginResponse.status).toBe(401);
+    const sid = sessionIdFromCookie(loginResponse.headers['set-cookie']?.join(','));
+    const record = sessionRecordFor(sid);
+    const session = JSON.parse(record.session as string);
+    session.mfaVerified = false;
+    record.session = JSON.stringify(session);
+
+    // A staff session without a verified passkey is not signed in at all.
+    const response = await admin.get('/api/admin/site/dashboard');
+    expect(response.status).toBe(401);
+  });
+
+  it('denies an authenticated taxpayer from an administrator-only route', async () => {
+    const taxpayer = request.agent(app);
+    await login(taxpayer, 'taxpayer');
+    const response = await taxpayer.get('/api/admin/site/dashboard');
+    expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('cross-tenant returnId -> 404 (no existence leak)', async () => {
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer'); // tenant 'default'
+    const res = await preparer.get('/api/returns/ret-crosstenant'); // belongs to tenant-x
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+  });
+
+  it("taxpayer accessing another taxpayer's return -> 404", async () => {
+    // Seed a return owned by u-taxpayer in this tenant.
+    seedReturn({ id: 'ret-owned', taxpayerUserId: 'u-taxpayer' });
+    const other = request.agent(app);
+    await login(other, 'taxpayer2');
+    const res = await other.get('/api/returns/ret-owned');
+    expect(res.status).toBe(404);
+  });
+
+  it('taxpayer only sees their OWN returns in the list', async () => {
+    seedReturn({ id: 'ret-mine', taxpayerUserId: 'u-taxpayer' });
+    seedReturn({ id: 'ret-theirs', taxpayerUserId: 'u-taxpayer2' });
+    const tp = request.agent(app);
+    await login(tp, 'taxpayer');
+    const res = await tp.get('/api/returns');
+    expect(res.status).toBe(200);
+    const ids = res.body.returns.map((r: any) => r.id);
+    expect(ids).toContain('ret-mine');
+    expect(ids).not.toContain('ret-theirs');
+  });
+
+  it('reviewer === preparer -> 422 SOD_VIOLATION', async () => {
+    seedReturn({ id: 'ret-sod', taxpayerUserId: 'u-taxpayer' });
+    // Preparer attests AND is also a reviewer-capable admin? Use one admin acting as both.
+    const admin = request.agent(app);
+    await login(admin, 'admin');
+    await admin
+      .post('/api/attestation')
+      .send({ returnId: 'ret-sod', attestationText: 'I attest' });
+    const review = await admin
+      .post('/api/quality-review')
+      .send({ returnId: 'ret-sod' });
+    expect(review.status).toBe(422);
+    expect(review.body.error.code).toBe('SOD_VIOLATION');
+  });
+
+  it('reviewer without active certification -> 403 CERTIFICATION_REQUIRED', async () => {
+    seedReturn({ id: 'ret-missing-cert', taxpayerUserId: 'u-taxpayer' });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    await preparer
+      .post('/api/attestation')
+      .send({ returnId: 'ret-missing-cert', attestationText: 'I attest' });
+
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer-no-cert');
+    const review = await reviewer
+      .post('/api/quality-review')
+      .send({ returnId: 'ret-missing-cert' });
+
+    expect(review.status).toBe(403);
+    expect(review.body.error.code).toBe('CERTIFICATION_REQUIRED');
+
+    fakeDb.rows(volunteerCertifications).push({
+      id: 'cert-reviewer-no-cert',
+      tenant_id: 'default',
+      volunteer_user_id: 'u-reviewer-no-cert',
+      level: 'basic',
+      certification_number: 'CERT-REVIEWER-NO-CERT',
+      issued_at: new Date(Date.now() - 86400000),
+      expires_at: new Date(Date.now() + 86400000),
+      verification_status: 'verified',
+      verified_by_user_id: 'u-admin',
+      verified_at: new Date(),
+    });
+
+    const authorizedReview = await reviewer
+      .post('/api/quality-review')
+      .send({ returnId: 'ret-missing-cert' });
+    expect(authorizedReview.status).toBe(200);
+
+    const authoritativeCertification = fakeDb
+      .rows(volunteerCertifications)
+      .find((row) => row.id === 'cert-reviewer-no-cert')!;
+    authoritativeCertification.expires_at = new Date(Date.now() - 1);
+    const expiredReadiness = await assertReadyForQueue(
+      'ret-missing-cert',
+      'default',
+    );
+    expect(expiredReadiness.ready).toBe(false);
+    expect(expiredReadiness.missing).toContain('reviewer_certification');
+
+    authoritativeCertification.expires_at = new Date(Date.now() + 86400000);
+    authoritativeCertification.verification_status = 'rejected';
+    const rejectedReadiness = await assertReadyForQueue(
+      'ret-missing-cert',
+      'default',
+    );
+    expect(rejectedReadiness.ready).toBe(false);
+    expect(rejectedReadiness.missing).toContain('reviewer_certification');
+  });
+
+  it('unauthenticated request -> 401', async () => {
+    const res = await request(app).get('/api/returns');
+    expect(res.status).toBe(401);
+  });
+
+  it('taxpayer cannot create returns (role gate) -> 403', async () => {
+    const tp = request.agent(app);
+    await login(tp, 'taxpayer');
+    const res = await tp.post('/api/returns').send({ taxYear: 2024 });
+    expect(res.status).toBe(403);
+  });
+
+  it('preparer cannot create a return from another user’s unassigned intake', async () => {
+    fakeDb.rows(vitaIntakeSessions).push({
+      id: 'intake-assigned-to-other',
+      tenant_id: 'default',
+      assigned_volunteer_id: 'someone-else',
+    });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+
+    const res = await preparer.post('/api/returns').send({
+      intakeSessionId: 'intake-assigned-to-other',
+      taxYear: 2024,
+    });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(fakeDb.rows(federalTaxReturns)).toHaveLength(1);
+  });
+});
+
+describe('consent request timing (26 CFR 301.7216-3(b)(2))', () => {
+  const DENIED_ACTION = 'VITA_CONSENT_REQUEST_AFTER_RETURN_PROVIDED_DENIED';
+
+  // Use and disclosure consents have their own routes and detail fields.
+  const irc7216Details = {
+    preparerName: 'Eastside VITA Site',
+    purpose: 'Check whether you may get other benefits',
+    informationCovered: 'Your household size and total income',
+    signedName: 'Test Filer',
+    agreed: true,
+  };
+
+  async function postConsent(returnId: string, consentType: string) {
+    const taxpayer = request.agent(app);
+    await login(taxpayer, 'taxpayer');
+    if (consentType === 'use') {
+      return taxpayer
+        .post('/api/consent/use')
+        .send({ returnId, ...irc7216Details });
+    }
+    if (consentType === 'disclosure') {
+      return taxpayer.post('/api/consent/disclose').send({
+        returnId,
+        ...irc7216Details,
+        recipientName: 'County benefits office',
+      });
+    }
+    // Only the IRS e-file consent takes a client form version; the others are
+    // server governed and refuse one.
+    const formVersion = consentType === 'irs_efile' ? { formVersion: '2024' } : {};
+    return taxpayer
+      .post('/api/consent')
+      .send({ returnId, consentType, agreed: true, ...formVersion });
+  }
+
+  function deniedAuditFor(returnId: string): boolean {
+    return fakeDb
+      .rows(auditLogs)
+      .some((row) => row.action === DENIED_ACTION && row.resource_id === returnId);
+  }
+
+  function seedQualityReview(returnId: string): void {
+    fakeDb.rows(eroAttestations).push({
+      id: `${returnId}-attestation`,
+      tenant_id: 'default',
+      return_id: returnId,
+      preparer_user_id: 'u-preparer',
+      reviewer_user_id: 'u-reviewer',
+      attested_at: new Date(),
+      reviewed_at: new Date(),
+    });
+  }
+
+  function seedTaxpayerSignature(returnId: string): void {
+    fakeDb.rows(signatureRecords).push({
+      id: `${returnId}-signature`,
+      tenant_id: 'default',
+      return_id: returnId,
+      signer_user_id: 'u-taxpayer',
+      signer_role: 'taxpayer',
+      document_hash: 'deadbeef',
+      signature_method: 'typed_name',
+      hmac: '00',
+    });
+  }
+
+  function removeIntakeSession(returnId: string): void {
+    const sessions = fakeDb.rows(vitaIntakeSessions);
+    const index = sessions.findIndex((row) => row.id === `${returnId}-intake`);
+    sessions.splice(index, 1);
+  }
+
+  it.each([
+    { workflowState: 'prep_preparing', why: 'the return is still being prepared' },
+    {
+      workflowState: 'review_info_requested',
+      why: 'information is requested before any signature request',
+    },
+    { workflowState: 'file_not_filing', why: 'no return was given for signature' },
+  ])('records a benefits consent when $why ($workflowState)', async ({ workflowState }) => {
+    const returnId = `ret-timing-ok-${workflowState}`;
+    seedReturn({ id: returnId, taxpayerUserId: 'u-taxpayer', workflowState });
+    const res = await postConsent(returnId, 'benefits_cross_enrollment');
+    expect(res.status).toBe(201);
+    expect(fakeDb.rows(consentRecords)).toHaveLength(1);
+  });
+
+  it.each([
+    {
+      case: 'the intake session is at review_signature_requested',
+      consentType: 'benefits_cross_enrollment',
+      workflowState: 'review_signature_requested',
+      prepare: (_returnId: string): void => undefined,
+    },
+    {
+      case: 'a quality review was recorded and the state moved back to prep_preparing',
+      consentType: 'disclosure',
+      workflowState: 'prep_preparing',
+      prepare: seedQualityReview,
+    },
+    {
+      case: 'the taxpayer signed and the state moved back to prep_preparing',
+      consentType: 'use',
+      workflowState: 'prep_preparing',
+      prepare: seedTaxpayerSignature,
+    },
+    {
+      case: 'the linked intake session cannot be loaded',
+      consentType: 'benefits_cross_enrollment',
+      workflowState: 'prep_preparing',
+      prepare: removeIntakeSession,
+    },
+  ])('refuses a $consentType consent when $case', async ({ consentType, workflowState, prepare }) => {
+    const returnId = `ret-timing-refused-${consentType}-${workflowState}`;
+    seedReturn({ id: returnId, taxpayerUserId: 'u-taxpayer', workflowState });
+    prepare(returnId);
+    const res = await postConsent(returnId, consentType);
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+    expect(deniedAuditFor(returnId)).toBe(true);
+  });
+
+  it('refuses a benefits consent once the e-file status has left draft', async () => {
+    seedReturn({
+      id: 'ret-timing-ready',
+      taxpayerUserId: 'u-taxpayer',
+      efileStatus: 'ready',
+      workflowState: 'prep_preparing',
+    });
+    const res = await postConsent('ret-timing-ready', 'benefits_cross_enrollment');
+    expect(res.status).toBe(403);
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+    expect(deniedAuditFor('ret-timing-ready')).toBe(true);
+  });
+
+  it('still records the IRS e-file consent after the return is given for signature', async () => {
+    seedReturn({
+      id: 'ret-timing-efile',
+      taxpayerUserId: 'u-taxpayer',
+      workflowState: 'review_signature_requested',
+    });
+    seedQualityReview('ret-timing-efile');
+    const res = await postConsent('ret-timing-efile', 'irs_efile');
+    expect(res.status).toBe(201);
+    expect(deniedAuditFor('ret-timing-efile')).toBe(false);
+  });
+});
+
+describe('staff passkey sign-in (SEC-005)', () => {
+  const rpId = 'localhost';
+  const origin = 'http://localhost';
+
+  beforeEach(() => {
+    process.env.jawn_vita_efile_diy_webauthn_rp_id = rpId;
+    process.env.jawn_vita_efile_diy_webauthn_origin = origin;
+  });
+
+  /** Bind a test authenticator to a user, as a finished registration would. */
+  function bindAuthenticator(userId: string) {
+    const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+    const jwk = publicKey.export({ format: 'jwk' });
+    const credentialId = Buffer.from(randomUUID()).toString('base64url');
+    // COSE EC2 / ES256 public key. The verifier checks the signature.
+    const coseKey = Buffer.concat([
+      Buffer.from([0xa5, 0x01, 0x02, 0x03, 0x26, 0x20, 0x01, 0x21, 0x58, 0x20]),
+      Buffer.from(jwk.x!, 'base64url'),
+      Buffer.from([0x22, 0x58, 0x20]),
+      Buffer.from(jwk.y!, 'base64url'),
+    ]).toString('base64url');
+    fakeDb.rows(vitaWebauthnCredentials).push({
+      id: randomUUID(),
+      user_id: userId,
+      tenant_id: 'default',
+      credential_id: credentialId,
+      public_key: coseKey,
+      counter: 0,
+      transports: null,
+    });
+    return { credentialId, privateKey };
+  }
+
+  function assertion(
+    challenge: string,
+    authenticator: ReturnType<typeof bindAuthenticator>,
+  ) {
+    const clientDataJSON = Buffer.from(
+      JSON.stringify({ type: 'webauthn.get', challenge, origin }),
+    );
+    const counter = Buffer.alloc(4);
+    counter.writeUInt32BE(1);
+    const authenticatorData = Buffer.concat([
+      createHash('sha256').update(rpId).digest(),
+      Buffer.from([0x05]), // user present + user verified
+      counter,
+    ]);
+    const signature = sign(
+      'sha256',
+      Buffer.concat([authenticatorData, createHash('sha256').update(clientDataJSON).digest()]),
+      authenticator.privateKey,
+    );
+    return {
+      id: authenticator.credentialId,
+      rawId: authenticator.credentialId,
+      type: 'public-key',
+      response: {
+        clientDataJSON: clientDataJSON.toString('base64url'),
+        authenticatorData: authenticatorData.toString('base64url'),
+        signature: signature.toString('base64url'),
+      },
+      clientExtensionResults: {},
+    };
+  }
+
+  it.each(['preparer', 'reviewer'])(
+    'a %s password alone does not sign in; the passkey does',
+    async (username) => {
+      const user = fakeDb.rows(users).find((row) => row.username === username)!;
+      const authenticator = bindAuthenticator(user.id);
+      const agent = request.agent(app);
+      const res = await agent
+        .post('/api/auth/login')
+        .send({ username, password: 'pw-' + username });
+      expect(res.status).toBe(401);
+      expect(res.body.error.code).toBe('MFA_REQUIRED');
+      expect((await agent.get('/api/auth/me')).status).toBe(401);
+      expect((await agent.get('/api/returns')).status).toBe(401);
+
+      const options = await agent.get('/api/auth/mfa/authentication/options');
+      expect(options.status, JSON.stringify(options.body)).toBe(200);
+      const verified = await agent
+        .post('/api/auth/mfa/authentication/verify')
+        .send(assertion(options.body.challenge, authenticator));
+      expect(verified.status, JSON.stringify(verified.body)).toBe(200);
+      expect(verified.body.mfaVerified).toBe(true);
+      const me = await agent.get('/api/auth/me');
+      expect(me.status).toBe(200);
+      expect(me.body.user.id).toBe(user.id);
+      expect((await agent.get('/api/returns')).status).toBe(200);
+    },
+  );
+
+  it('a wrong passkey signature does not sign in', async () => {
+    const user = fakeDb.rows(users).find((row) => row.username === 'preparer')!;
+    const authenticator = bindAuthenticator(user.id);
+    const agent = request.agent(app);
+    await agent.post('/api/auth/login').send({ username: 'preparer', password: 'pw-preparer' });
+    const options = await agent.get('/api/auth/mfa/authentication/options');
+    const forged = assertion('not-the-challenge', authenticator);
+    const verified = await agent.post('/api/auth/mfa/authentication/verify').send(forged);
+    expect(verified.status).toBe(403);
+    expect(options.status).toBe(200);
+    expect((await agent.get('/api/auth/me')).status).toBe(401);
+  });
+
+  it('a staff user with no passkey is sent to set one up, without signing in', async () => {
+    seedUser({ id: 'u-new-preparer', username: 'new-preparer', role: 'vita_preparer', mfaEnrolledAt: null });
+    const agent = request.agent(app);
+    const res = await agent
+      .post('/api/auth/login')
+      .send({ username: 'new-preparer', password: 'pw-new-preparer' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('MFA_ENROLLMENT_REQUIRED');
+    expect((await agent.get('/api/auth/me')).status).toBe(401);
+    const options = await agent.get('/api/auth/mfa/registration/options');
+    expect(options.status, JSON.stringify(options.body)).toBe(200);
+    expect(options.body.authenticatorSelection.userVerification).toBe('required');
+  });
+
+  it('a password alone cannot add a second passkey to an enrolled account', async () => {
+    const agent = request.agent(app);
+    await agent.post('/api/auth/login').send({ username: 'preparer', password: 'pw-preparer' });
+    const options = await agent.get('/api/auth/mfa/registration/options');
+    expect(options.status).toBe(401);
+  });
+
+  it('issues a new session id at the password step and again at the passkey step', async () => {
+    const user = fakeDb.rows(users).find((row) => row.username === 'preparer')!;
+    const authenticator = bindAuthenticator(user.id);
+    const agent = request.agent(app);
+    // Plant a session id before sign-in.
+    const planted = await agent.post('/api/auth/login').send({ username: 'taxpayer', password: 'wrong' });
+    const plantedCookie = planted.headers['set-cookie']?.join(',');
+    const passwordStep = await agent
+      .post('/api/auth/login')
+      .send({ username: 'preparer', password: 'pw-preparer' });
+    const pendingSid = sessionIdFromCookie(passwordStep.headers['set-cookie']?.join(','));
+    if (plantedCookie) expect(pendingSid).not.toBe(sessionIdFromCookie(plantedCookie));
+    const options = await agent.get('/api/auth/mfa/authentication/options');
+    const verified = await agent
+      .post('/api/auth/mfa/authentication/verify')
+      .send(assertion(options.body.challenge, authenticator));
+    expect(verified.status).toBe(200);
+    const signedInSid = sessionIdFromCookie(verified.headers['set-cookie']?.join(','));
+    expect(signedInSid).not.toBe(pendingSid);
+    expect(sessionStoreHarness.rows.has(pendingSid)).toBe(false);
+  });
+
+  it('a taxpayer still signs in with a password', async () => {
+    const agent = request.agent(app);
+    const res = await login(agent, 'taxpayer');
+    expect(res.status).toBe(200);
+    expect((await agent.get('/api/auth/me')).status).toBe(200);
+  });
+});
+
+describe('return fields a preparer may not set', () => {
+  it.each([
+    ['taxpayerUserId', 'u-taxpayer2'],
+    ['efileStatus', 'accepted'],
+    ['submissionId', '1234562024045abc1234'],
+    ['form1040Xml', '<Return><Forged/></Return>'],
+    ['qualityReview', { generatedXml: { form1040: '<Return/>' } }],
+    ['tenantId', 'tenant-x'],
+  ])('POST /api/returns refuses %s with 422 and creates nothing', async (field, value) => {
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const before = fakeDb.rows(federalTaxReturns).length;
+    const res = await preparer.post('/api/returns').send({
+      intakeSessionId: 'intake-lifecycle',
+      taxYear: 2024,
+      [field]: value,
+    });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RETURN_FIELDS_NOT_EDITABLE');
+    expect(fakeDb.rows(federalTaxReturns)).toHaveLength(before);
+  });
+
+  it.each([
+    ['taxpayerUserId', 'u-taxpayer2'],
+    ['efileStatus', 'accepted'],
+    ['form1040Xml', '<Return><Forged/></Return>'],
+  ])('PATCH /api/returns/:id refuses %s and leaves the return unchanged', async (field, value) => {
+    seedReturn({ id: 'ret-patch', taxpayerUserId: 'u-taxpayer', efileStatus: 'ready' });
+    fakeDb.rows(vitaIntakeSessions).find((r) => r.id === 'ret-patch-intake')!.assigned_volunteer_id = 'u-preparer';
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const res = await preparer.patch('/api/returns/ret-patch').send({ [field]: value });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RETURN_FIELDS_NOT_EDITABLE');
+    const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-patch')!;
+    expect(row.taxpayer_user_id).toBe('u-taxpayer');
+    expect(row.efile_status).toBe('ready');
+    expect(row.form1040_xml).toBe('<Return><Doc/></Return>');
+  });
+
+  it('a content change clears the XML, attestation and review so the old signature no longer verifies', async () => {
+    seedReturn({ id: 'ret-edit', taxpayerUserId: 'u-taxpayer', efileStatus: 'ready' });
+    fakeDb.rows(vitaIntakeSessions).find((r) => r.id === 'ret-edit-intake')!.assigned_volunteer_id = 'u-preparer';
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const res = await preparer.patch('/api/returns/ret-edit').send({ filingStatus: 'head_of_household' });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-edit')!;
+    expect(row.form1040_xml).toBeNull();
+    expect(row.efile_status).toBe('draft');
+    const readiness = await assertReadyForQueue('ret-edit', 'default');
+    expect(readiness.missing).toEqual(
+      expect.arrayContaining(['form1040_xml', 'taxpayer_signature']),
+    );
+  });
+
+  it('recalculating clears the XML so the old signature no longer verifies', async () => {
+    seedReturn({ id: 'ret-calc', taxpayerUserId: 'u-taxpayer', efileStatus: 'ready' });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const res = await preparer.post('/api/returns/ret-calc/calculate');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    const row = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-calc')!;
+    expect(row.form1040_xml).toBeNull();
+    expect(row.efile_status).toBe('draft');
+  });
+
+  it('a sent return cannot be edited', async () => {
+    seedReturn({ id: 'ret-sent', taxpayerUserId: 'u-taxpayer', efileStatus: 'accepted' });
+    fakeDb.rows(vitaIntakeSessions).find((r) => r.id === 'ret-sent-intake')!.assigned_volunteer_id = 'u-preparer';
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const res = await preparer.patch('/api/returns/ret-sent').send({ filingStatus: 'single' });
+    expect(res.status).toBe(409);
+    expect(fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-sent')!.efile_status).toBe('accepted');
+  });
+});
+
+describe('MeF acknowledgement route', () => {
+  it('refuses a typed status and accepts only acknowledgement XML', async () => {
+    seedReturn({ id: 'ret-ack', taxpayerUserId: 'u-taxpayer', efileStatus: 'transmitted' });
+    const row = fakeDb.rows(federalTaxReturns).find(r => r.id === 'ret-ack')!;
+    row.submission_id = '1234562024045abc1234';
+    row.efile_transmission_id = 'attempt-ack';
+    fakeDb.rows(efileTransmissions).push({
+      id: row.efile_transmission_id,
+      tenant_id: 'default',
+      return_id: row.id,
+      return_type: 'federal',
+      submission_id: row.submission_id,
+      attempt: 1,
+    });
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    const typed = await reviewer
+      .post('/api/efile/ret-ack/acknowledgement')
+      .send({ transmissionId: 'x', status: 'accepted' });
+    expect(typed.status).toBe(422);
+    expect(fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-ack')!.efile_status).toBe('transmitted');
+
+    const ack = await reviewer.post('/api/efile/ret-ack/acknowledgement').send({
+      acknowledgementXml: mefAcknowledgement('1234562024045abc1234'),
+    });
+    expect(ack.status, JSON.stringify(ack.body)).toBe(200);
+    expect(ack.body.acknowledgementStatus).toBe('accepted');
+    expect(fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-ack')!.efile_status).toBe('accepted');
+  });
+});
+
+describe('taxpayer-artifact forgery (signer identity, not role labels)', () => {
+  function auditActions(): string[] {
+    return fakeDb.rows(auditLogs).map((r) => r.action);
+  }
+
+  it('staff cannot create taxpayer e-file CONSENT -> 403, audited, readiness unsatisfied', async () => {
+    seedReturn({ id: 'ret-forge-c', taxpayerUserId: 'u-taxpayer' });
+    for (const staff of ['preparer', 'reviewer']) {
+      const agent = request.agent(app);
+      await login(agent, staff);
+      const res = await agent.post('/api/consent').send({
+        returnId: 'ret-forge-c',
+        consentType: 'irs_efile',
+        formVersion: '2024',
+        agreed: true,
+      });
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    }
+    expect(auditActions()).toContain('VITA_CONSENT_FORGERY_DENIED');
+    // No valid consent exists -> readiness still misses it.
+    const readiness = await assertReadyForQueue('ret-forge-c', 'default');
+    expect(readiness.ready).toBe(false);
+    expect(readiness.missing).toContain('consent_record');
+  });
+
+  it('staff cannot create taxpayer SIGNATURE -> 403, audited, readiness unsatisfied', async () => {
+    seedReturn({ id: 'ret-forge-s', taxpayerUserId: 'u-taxpayer' });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const res = await preparer.post('/api/signature').send({
+      returnId: 'ret-forge-s',
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Not Me',
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(auditActions()).toContain('VITA_SIGNATURE_FORGERY_DENIED');
+    const readiness = await assertReadyForQueue('ret-forge-s', 'default');
+    expect(readiness.missing).toContain('taxpayer_signature');
+  });
+
+  it('non-owner taxpayer cannot create consent/signature -> 404 (non-enumerating)', async () => {
+    seedReturn({ id: 'ret-forge-o', taxpayerUserId: 'u-taxpayer' });
+    const other = request.agent(app);
+    await login(other, 'taxpayer2');
+    const c = await other.post('/api/consent').send({
+      returnId: 'ret-forge-o',
+      consentType: 'irs_efile',
+      formVersion: '2024',
+      agreed: true,
+    });
+    expect(c.status).toBe(404);
+    const s = await other.post('/api/signature').send({
+      returnId: 'ret-forge-o',
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'x',
+    });
+    expect(s.status).toBe(404);
+  });
+
+  it('forged/legacy artifacts with WRONG userIds fail assertReadyForQueue', async () => {
+    seedReturn({ id: 'ret-dirty', taxpayerUserId: 'u-taxpayer' });
+    // Simulate dirty/legacy data: consent + signature authored by a NON-owner
+    // (e.g. staff), inserted directly bypassing the route enforcement.
+    fakeDb.rows(consentRecords).push({
+      id: 'c-dirty',
+      tenant_id: 'default',
+      return_id: 'ret-dirty',
+      user_id: 'u-preparer', // NOT the owner
+      consent_type: 'irs_efile',
+      form_version: '2024',
+    });
+    fakeDb.rows(signatureRecords).push({
+      id: 's-dirty',
+      tenant_id: 'default',
+      return_id: 'ret-dirty',
+      signer_user_id: 'u-preparer', // NOT the owner
+      signer_role: 'taxpayer',
+      document_hash: 'deadbeef',
+      signature_method: 'typed_name',
+      hmac: '00',
+    });
+    const readiness = await assertReadyForQueue('ret-dirty', 'default');
+    expect(readiness.ready).toBe(false);
+    expect(readiness.missing).toContain('consent_record');
+    expect(readiness.missing).toContain('taxpayer_signature');
+  });
+
+  it('wrong consentType (not irs_efile) is not accepted as valid consent', async () => {
+    seedReturn({ id: 'ret-wrongtype', taxpayerUserId: 'u-taxpayer' });
+    fakeDb.rows(consentRecords).push({
+      id: 'c-wrongtype',
+      tenant_id: 'default',
+      return_id: 'ret-wrongtype',
+      user_id: 'u-taxpayer', // right owner, wrong type
+      consent_type: 'use_disclosure',
+      form_version: '2024',
+    });
+    const readiness = await assertReadyForQueue('ret-wrongtype', 'default');
+    expect(readiness.missing).toContain('consent_record');
+  });
+});
+
+describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', () => {
+  const useBody = {
+    preparerName: 'Eastside VITA Site',
+    purpose: 'Check whether you may get other benefits',
+    informationCovered: 'Your household size and total income',
+    signedName: 'Test Filer',
+    agreed: true,
+  };
+  const discloseBody = { ...useBody, recipientName: 'County benefits office' };
+
+  async function taxpayer() {
+    seedReturn({ id: 'ret-7216', taxpayerUserId: 'u-taxpayer' });
+    const agent = request.agent(app);
+    await login(agent, 'taxpayer');
+    return agent;
+  }
+  function auditActions(): string[] {
+    return fakeDb.rows(auditLogs).map((r) => r.action);
+  }
+
+  it('records a signed consent to use with every required detail and a copy', async () => {
+    const agent = await taxpayer();
+    const before = Date.now();
+    const res = await agent
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...useBody });
+    expect(res.status).toBe(201);
+    const copy = res.body.consent;
+    expect(copy).toMatchObject({
+      returnId: 'ret-7216',
+      consentType: 'use',
+      formVersion: IRC_7216_FORM_VERSIONS.use,
+      preparerName: useBody.preparerName,
+      purpose: useBody.purpose,
+      informationCovered: useBody.informationCovered,
+      signedName: useBody.signedName,
+      recipientName: null,
+      revokedAt: null,
+    });
+    // No end date set: one year after signing (301.7216-3(b)(5)).
+    const signedAt = new Date(copy.signedAt);
+    const expected = new Date(signedAt);
+    expected.setUTCFullYear(expected.getUTCFullYear() + 1);
+    expect(new Date(copy.expiresAt).toISOString()).toBe(expected.toISOString());
+    // The copy is given at signing (301.7216-3(c)(3)) and signing is now.
+    expect(copy.copyGivenAt).toBe(copy.signedAt);
+    expect(signedAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    const stored = fakeDb.rows(consentRecords).find((r) => r.id === copy.id);
+    expect(stored).toMatchObject({
+      user_id: 'u-taxpayer',
+      signed_name: 'Test Filer',
+    });
+    expect(auditActions()).toContain('VITA_CONSENT_CAPTURED');
+    const audit = fakeDb
+      .rows(auditLogs)
+      .find((r) => r.action === 'VITA_CONSENT_CAPTURED');
+    expect(JSON.stringify(audit)).not.toContain('Test Filer');
+  });
+
+  it('records a consent to disclose only with a named recipient and keeps the end date', async () => {
+    const agent = await taxpayer();
+    const noRecipient = await agent
+      .post('/api/consent/disclose')
+      .send({ returnId: 'ret-7216', ...useBody });
+    expect(noRecipient.status).toBe(400);
+    expect(noRecipient.body.error.message).toBe(
+      'Enter who receives the information.',
+    );
+    const end = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    const res = await agent
+      .post('/api/consent/disclose')
+      .send({ returnId: 'ret-7216', ...discloseBody, expiresOn: end });
+    expect(res.status).toBe(201);
+    expect(res.body.consent).toMatchObject({
+      consentType: 'disclosure',
+      formVersion: IRC_7216_FORM_VERSIONS.disclosure,
+      recipientName: 'County benefits office',
+      expiresAt: `${end}T23:59:59.999Z`,
+    });
+    // Use and disclosure are separate documents (301.7216-3(c)(1)).
+    const mixed = await agent
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...discloseBody });
+    expect(mixed.status).toBe(400);
+  });
+
+  it('refuses a consent that lacks a required field or affirmative agreement', async () => {
+    const agent = await taxpayer();
+    for (const field of [
+      'preparerName',
+      'purpose',
+      'informationCovered',
+      'signedName',
+    ]) {
+      for (const value of [undefined, '   ']) {
+        const body: Record<string, unknown> = {
+          returnId: 'ret-7216',
+          ...useBody,
+        };
+        if (value === undefined) delete body[field];
+        else body[field] = value;
+        const res = await agent.post('/api/consent/use').send(body);
+        expect(res.status, `${field}=${String(value)}`).toBe(400);
+        expect(res.body.error.code).toBe('INVALID_INPUT');
+      }
+    }
+    for (const agreed of [false, undefined, 'yes']) {
+      const res = await agent
+        .post('/api/consent/use')
+        .send({ returnId: 'ret-7216', ...useBody, agreed });
+      expect(res.status).toBe(400);
+    }
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+  });
+
+  it('refuses backdated consent and an end date that is not in the future', async () => {
+    const agent = await taxpayer();
+    for (const extra of [
+      { signedAt: '2020-01-01T00:00:00Z' },
+      { grantedAt: '2020-01-01T00:00:00Z' },
+      { copyGivenAt: '2020-01-01T00:00:00Z' },
+      { formVersion: 'client-wording' },
+    ]) {
+      const res = await agent
+        .post('/api/consent/use')
+        .send({ returnId: 'ret-7216', ...useBody, ...extra });
+      expect(res.status).toBe(400);
+    }
+    // The signing day is the earliest calendar date of now anywhere (UTC-12),
+    // so the screen's local "tomorrow" is always accepted.
+    const earliestToday = new Date(Date.now() - 12 * 60 * 60 * 1000)
+      .toISOString()
+      .slice(0, 10);
+    for (const expiresOn of ['2020-01-01', earliestToday]) {
+      const refused = await agent
+        .post('/api/consent/use')
+        .send({ returnId: 'ret-7216', ...useBody, expiresOn });
+      expect(refused.status, expiresOn).toBe(400);
+      expect(refused.body.error.message).toBe(
+        'Choose an end date after today.',
+      );
+    }
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+    const nextDay = new Date(`${earliestToday}T12:00:00Z`);
+    nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+    const accepted = await agent.post('/api/consent/use').send({
+      returnId: 'ret-7216',
+      ...useBody,
+      expiresOn: nextDay.toISOString().slice(0, 10),
+    });
+    expect(accepted.status).toBe(201);
+  });
+
+  it('refuses a bare use or disclosure consent on POST /api/consent', async () => {
+    const agent = await taxpayer();
+    for (const consentType of ['use', 'disclosure']) {
+      const res = await agent
+        .post('/api/consent')
+        .send({ returnId: 'ret-7216', consentType, agreed: true });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('CONSENT_DETAILS_REQUIRED');
+    }
+    await expect(
+      captureConsent({
+        tenantId: 'default',
+        returnId: 'ret-7216',
+        userId: 'u-taxpayer',
+        consentType: 'use',
+        formVersion: IRC_7216_FORM_VERSIONS.use,
+      }),
+    ).rejects.toMatchObject({ code: 'CONSENT_DETAILS_REQUIRED' });
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+  });
+
+  it('lets only the owning taxpayer sign: staff get 403 and an audit row, others 404', async () => {
+    seedReturn({ id: 'ret-7216', taxpayerUserId: 'u-taxpayer' });
+    for (const staff of ['preparer', 'reviewer']) {
+      const agent = request.agent(app);
+      await login(agent, staff);
+      for (const path of ['/api/consent/use', '/api/consent/disclose']) {
+        const res = await agent
+          .post(path)
+          .send({ returnId: 'ret-7216', ...discloseBody });
+        if (path.endsWith('/use')) {
+          expect(res.status).toBe(400);
+          continue;
+        }
+        expect(res.status).toBe(403);
+        expect(res.body.error.code).toBe('FORBIDDEN');
+      }
+      const use = await agent
+        .post('/api/consent/use')
+        .send({ returnId: 'ret-7216', ...useBody });
+      expect(use.status).toBe(403);
+    }
+    expect(auditActions()).toContain('VITA_CONSENT_FORGERY_DENIED');
+    const other = request.agent(app);
+    await login(other, 'taxpayer2');
+    const res = await other
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...useBody });
+    expect(res.status).toBe(404);
+    expect(fakeDb.rows(consentRecords)).toHaveLength(0);
+  });
+
+  it('never makes a use or disclosure consent a condition of filing', async () => {
+    const agent = await taxpayer();
+    // A use consent alone is not the e-file consent.
+    await agent
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...useBody });
+    expect(
+      (await assertReadyForQueue('ret-7216', 'default')).missing,
+    ).toContain('consent_record');
+    // Revoke it: the return then has no use or disclosure consent at all.
+    const [use] = fakeDb.rows(consentRecords);
+    await agent.post(`/api/consent/${use.id}/revoke`);
+    await agent
+      .post('/api/consent')
+      .send({ returnId: 'ret-7216', consentType: 'irs_efile', agreed: true });
+    // Preparer attestation builds the XML the taxpayer signs.
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    await preparer
+      .post('/api/attestation')
+      .send({ returnId: 'ret-7216', attestationText: 'I attest' });
+    await agent.post('/api/signature').send({
+      returnId: 'ret-7216',
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Test Filer',
+    });
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    expect(
+      (
+        await reviewer
+          .post('/api/quality-review')
+          .send({ returnId: 'ret-7216' })
+      ).status,
+    ).toBe(200);
+    expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({
+      ready: true,
+      missing: [],
+    });
+  });
+
+  it('lets only the taxpayer who gave a consent revoke it, once, with audit rows', async () => {
+    const agent = await taxpayer();
+    const created = await agent
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...useBody });
+    const id = created.body.consent.id;
+
+    const staff = request.agent(app);
+    await login(staff, 'preparer');
+    expect((await staff.post(`/api/consent/${id}/revoke`)).status).toBe(403);
+    const other = request.agent(app);
+    await login(other, 'taxpayer2');
+    expect((await other.post(`/api/consent/${id}/revoke`)).status).toBe(404);
+    expect(
+      (await agent.post('/api/consent/no-such-consent/revoke')).status,
+    ).toBe(404);
+    expect(fakeDb.rows(consentRecords)[0].revoked_at ?? null).toBeNull();
+
+    const revoked = await agent.post(`/api/consent/${id}/revoke`);
+    expect(revoked.status).toBe(200);
+    expect(revoked.body.consent.revokedAt).toEqual(expect.any(String));
+    expect(fakeDb.rows(consentRecords)[0].revoked_at).toBeInstanceOf(Date);
+    const again = await agent.post(`/api/consent/${id}/revoke`);
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('CONSENT_ALREADY_REVOKED');
+    const actions = auditActions();
+    expect(actions).toContain('VITA_CONSENT_REVOKED');
+    expect(
+      actions.filter((a) => a === 'VITA_CONSENT_REVOKE_DENIED').length,
+    ).toBe(3);
+  });
+
+  it('stops counting a revoked e-file consent toward filing readiness', async () => {
+    const agent = await taxpayer();
+    const efile = await agent
+      .post('/api/consent')
+      .send({ returnId: 'ret-7216', consentType: 'irs_efile', agreed: true });
+    expect(
+      (await assertReadyForQueue('ret-7216', 'default')).missing,
+    ).not.toContain('consent_record');
+    expect(
+      (await agent.post(`/api/consent/${efile.body.consent.id}/revoke`)).status,
+    ).toBe(200);
+    expect(
+      (await assertReadyForQueue('ret-7216', 'default')).missing,
+    ).toContain('consent_record');
+  });
+
+  it('lists only the owning taxpayer the consents on a return, revoked ones marked', async () => {
+    const agent = await taxpayer();
+    const use = await agent
+      .post('/api/consent/use')
+      .send({ returnId: 'ret-7216', ...useBody });
+    const share = await agent
+      .post('/api/consent/disclose')
+      .send({ returnId: 'ret-7216', ...discloseBody });
+    await agent.post(`/api/consent/${use.body.consent.id}/revoke`);
+
+    const res = await agent.get('/api/consent').query({ returnId: 'ret-7216' });
+    expect(res.status).toBe(200);
+    const byId = new Map(
+      res.body.consents.map((c: { id: string }) => [c.id, c]),
+    );
+    expect(byId.size).toBe(2);
+    expect(byId.get(use.body.consent.id)).toMatchObject({
+      consentType: 'use',
+      purpose: useBody.purpose,
+      informationCovered: useBody.informationCovered,
+      recipientName: null,
+      revokedAt: expect.any(String),
+    });
+    expect(byId.get(share.body.consent.id)).toMatchObject({
+      consentType: 'disclosure',
+      recipientName: discloseBody.recipientName,
+      signedAt: share.body.consent.signedAt,
+      expiresAt: share.body.consent.expiresAt,
+      revokedAt: null,
+    });
+    // The list carries no other taxpayer data.
+    for (const consent of res.body.consents) {
+      expect(Object.keys(consent).sort()).toEqual(
+        [
+          'consentType',
+          'expiresAt',
+          'id',
+          'informationCovered',
+          'purpose',
+          'recipientName',
+          'revokedAt',
+          'signedAt',
+        ].sort(),
+      );
+    }
+
+    const other = request.agent(app);
+    await login(other, 'taxpayer2');
+    const otherRes = await other
+      .get('/api/consent')
+      .query({ returnId: 'ret-7216' });
+    expect(otherRes.status).toBe(404);
+    for (const staff of ['preparer', 'reviewer']) {
+      const staffAgent = request.agent(app);
+      await login(staffAgent, staff);
+      const staffRes = await staffAgent
+        .get('/api/consent')
+        .query({ returnId: 'ret-7216' });
+      expect(staffRes.status).toBe(403);
+    }
+    expect(auditActions()).toEqual(
+      expect.arrayContaining(['VITA_RETURN_ACCESS_DENIED', 'VITA_RBAC_DENIED']),
+    );
+    for (const query of [
+      {},
+      { returnId: '' },
+      { returnId: 'ret-7216', x: 1 },
+    ]) {
+      expect((await agent.get('/api/consent').query(query)).status).toBe(400);
+    }
+  });
+
+  it('denies every consent route without sign-in', async () => {
+    for (const path of [
+      '/api/consent/use',
+      '/api/consent/disclose',
+      '/api/consent/x/revoke',
+    ]) {
+      expect((await request(app).post(path).send({})).status).toBe(401);
+    }
+    expect(
+      (await request(app).get('/api/consent').query({ returnId: 'ret-7216' }))
+        .status,
+    ).toBe(401);
+  });
+});
+
+describe('return changes after the taxpayer signs', () => {
+  async function signedReturn(id: string) {
+    seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+    const taxpayer = request.agent(app);
+    await login(taxpayer, 'taxpayer');
+    const sign = () =>
+      taxpayer.post('/api/signature').send({
+        returnId: id,
+        signerRole: 'taxpayer',
+        signatureMethod: 'typed_name',
+        typedName: 'Ada Filer',
+      });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    // Preparer attestation builds the XML the taxpayer signs.
+    const attest = () =>
+      preparer
+        .post('/api/attestation')
+        .send({ returnId: id, attestationText: 'I attest' });
+    expect((await attest()).status).toBe(201);
+    expect((await sign()).status).toBe(201);
+    return { preparer, sign, attest };
+  }
+
+  it('an edit after signing blocks the queue until the taxpayer signs again', async () => {
+    const { preparer, sign, attest } = await signedReturn('ret-edit-after-sign');
+    let readiness = await assertReadyForQueue('ret-edit-after-sign', 'default');
+    expect(readiness.missing).not.toContain(
+      'taxpayer_signature_matches_return',
+    );
+
+    // Change the income and keep the rest of the form, so it can be rebuilt.
+    const signedForm = fakeDb
+      .rows(federalTaxReturns)
+      .find((r) => r.id === 'ret-edit-after-sign')!.form1040_data;
+    const edit = await preparer
+      .patch('/api/returns/ret-edit-after-sign')
+      .send({
+        form1040Data: { ...signedForm, income: { w2Income: 9900000 } },
+      });
+    expect(edit.status).toBe(200);
+    const edited = fakeDb
+      .rows(federalTaxReturns)
+      .find((r) => r.id === 'ret-edit-after-sign')!;
+    expect(edited.quality_review?.generatedXml).toBeUndefined();
+    expect(edited.form1040_xml ?? null).toBeNull();
+    expect(edited.refund_amount ?? null).toBeNull();
+    readiness = await assertReadyForQueue('ret-edit-after-sign', 'default');
+    expect(readiness.ready).toBe(false);
+    expect(readiness.missing).toContain('taxpayer_signature_matches_return');
+
+    // The edit voided the XML and attestation; the preparer rebuilds them.
+    const reattested = await attest();
+    expect(reattested.status, JSON.stringify(reattested.body)).toBe(201);
+    const resigned = await sign();
+    expect(resigned.status, JSON.stringify(resigned.body)).toBe(201);
+    readiness = await assertReadyForQueue('ret-edit-after-sign', 'default');
+    expect(readiness.missing).not.toContain(
+      'taxpayer_signature_matches_return',
+    );
+  });
+
+  it('an edit after the quality review blocks the queue until it is reviewed again', async () => {
+    const { preparer, sign, attest } = await signedReturn(
+      'ret-edit-after-review',
+    );
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    const review = () =>
+      reviewer
+        .post('/api/quality-review')
+        .send({ returnId: 'ret-edit-after-review' });
+    expect((await review()).status).toBeLessThan(300);
+    let readiness = await assertReadyForQueue(
+      'ret-edit-after-review',
+      'default',
+    );
+    expect(readiness.missing).not.toContain('quality_review_matches_return');
+
+    await preparer
+      .patch('/api/returns/ret-edit-after-review')
+      .send({ filingStatus: 'head_of_household' });
+    readiness = await assertReadyForQueue('ret-edit-after-review', 'default');
+    expect(readiness.missing).toContain('quality_review_matches_return');
+
+    // The edit voided the XML and attestation; rebuild, re-sign, re-review.
+    expect((await attest()).status).toBe(201);
+    expect((await sign()).status).toBe(201);
+    expect((await review()).status).toBeLessThan(300);
+    readiness = await assertReadyForQueue('ret-edit-after-review', 'default');
+    expect(readiness.missing).not.toContain('quality_review_matches_return');
+  });
+
+  it('a preparer cannot set e-file status or figures through PATCH', async () => {
+    const { preparer } = await signedReturn('ret-mass-assign');
+    const statusBefore = fakeDb
+      .rows(federalTaxReturns)
+      .find((r) => r.id === 'ret-mass-assign')!.efile_status;
+    const res = await preparer
+      .patch('/api/returns/ret-mass-assign')
+      .send({ efileStatus: 'accepted', refundAmount: 999999 });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RETURN_FIELDS_NOT_EDITABLE');
+    const row = fakeDb
+      .rows(federalTaxReturns)
+      .find((r) => r.id === 'ret-mass-assign')!;
+    expect(row.efile_status).toBe(statusBefore);
+  });
+
+  it('a new return without a tax year is refused', async () => {
+    const preparer = request.agent(app);
+    await login(preparer, 'admin');
+    const res = await preparer.post('/api/returns').send({});
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('RETURN_FIELDS_NOT_EDITABLE');
+    expect(res.body.error.details).toContain('taxYear');
+  });
+
+  it('a queued return cannot be edited or recalculated', async () => {
+    seedReturn({
+      id: 'ret-queued',
+      taxpayerUserId: 'u-taxpayer',
+      efileStatus: 'queued',
+    });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const edit = await preparer
+      .patch('/api/returns/ret-queued')
+      .send({ filingStatus: 'married_filing_jointly' });
+    expect(edit.status).toBe(409);
+    expect(edit.body.error.code).toBe('RETURN_LOCKED_FOR_EFILE');
+    const calc = await preparer.post('/api/returns/ret-queued/calculate');
+    expect(calc.status).toBe(409);
+  });
+});

@@ -1,0 +1,184 @@
+import type { ReactNode } from 'react';
+import { useRouter, matchPath } from './lib/router';
+import { hasRole, useAuth } from './lib/auth';
+import { Spinner, Alert, Button } from './components/ui-lite';
+import { Link } from './lib/router';
+import Layout from './components/Layout';
+import Login from './pages/Login';
+import InitialAdminSetup from './pages/InitialAdminSetup';
+import TaxpayerDashboard from './pages/TaxpayerDashboard';
+import VitaIntake from './pages/VitaIntake';
+import ConsentSignature from './pages/ConsentSignature';
+import ConsentToUse from './pages/ConsentToUse';
+import ConsentToDisclose from './pages/ConsentToDisclose';
+import ReviewQueue from './pages/ReviewQueue';
+import VitaKnowledgeBase from './pages/VitaKnowledgeBase';
+import VitaRulesAdmin from './pages/VitaRulesAdmin';
+import VitaDocuments from './pages/VitaDocuments';
+import VitaCalculator from './pages/VitaCalculator';
+import VitaSiteAdmin from './pages/VitaSiteAdmin';
+import VitaOnboarding from './pages/VitaOnboarding';
+import EFileDashboard from './pages/EFileDashboard';
+import VitaCounselorAssistant from './pages/VitaCounselorAssistant';
+import VitaChat from './pages/VitaChat';
+import EitcInteractiveAtlas from './pages/EitcInteractiveAtlas';
+import AccessibilityStatement from './pages/legal/AccessibilityStatement';
+import PostFilingDashboard from './pages/post-filing/Dashboard';
+import PostFilingCaseDetail from './pages/post-filing/CaseDetail';
+
+/** Wrap a page that requires the user to be signed in. */
+function RequireAuth({ children }: { children: ReactNode }) {
+  const { user, loading } = useAuth();
+  const { navigate } = useRouter();
+  if (loading) return <Spinner label="Loading" />;
+  if (!user) {
+    return (
+      <Alert tone="info" title="Please sign in">
+        <p>You need to sign in to view this page.</p>
+        <Button onClick={() => navigate('/login')}>Go to sign in</Button>
+      </Alert>
+    );
+  }
+  return <>{children}</>;
+}
+
+function RequireRole({
+  roles,
+  children,
+}: {
+  roles: string[];
+  children: ReactNode;
+}) {
+  const { user } = useAuth();
+  if (!hasRole(user, roles)) {
+    return (
+      <Alert tone="warning" title="Role-specific access required">
+        <p>Your current VITA role does not permit this workflow.</p>
+      </Alert>
+    );
+  }
+  return <>{children}</>;
+}
+
+function NotFound() {
+  return (
+    <Alert tone="warning" title="Page not found">
+      <p>We could not find that page.</p>
+      <Link to="/dashboard">Go to my taxes</Link>
+    </Alert>
+  );
+}
+
+const STAFF_ROLES = [
+  'vita_preparer',
+  'vita_quality_reviewer',
+  'vita_site_coordinator',
+  'admin',
+];
+const COORDINATOR_ROLES = ['vita_site_coordinator', 'admin'];
+
+/** Pages anyone can open without signing in. */
+const PUBLIC_PAGES: Record<string, () => ReactNode> = {
+  '/login': () => <Login />,
+  '/initial-admin': () => <InitialAdminSetup />,
+  '/accessibility': () => <AccessibilityStatement />,
+  '/help': () => <VitaKnowledgeBase />,
+};
+
+/**
+ * Signed-in pages by exact path. `roles` mirrors the server guard for the
+ * page's main endpoint; no `roles` means any signed-in user.
+ */
+const SIGNED_IN_PAGES: Record<
+  string,
+  { page: () => ReactNode; roles?: string[] }
+> = {
+  '/dashboard': { page: () => <TaxpayerDashboard /> },
+  '/intake': { page: () => <VitaIntake /> },
+  '/documents': { page: () => <VitaDocuments /> },
+  '/calculator': { page: () => <VitaCalculator />, roles: STAFF_ROLES },
+  // IRC 7216 consents. The server accepts only the taxpayer who owns the
+  // return, so the screens are for the taxpayer role.
+  '/consent-to-use': { page: () => <ConsentToUse />, roles: ['taxpayer'] },
+  '/consent-to-disclose': {
+    page: () => <ConsentToDisclose />,
+    roles: ['taxpayer'],
+  },
+  '/quality-review': { page: () => <ReviewQueue /> },
+  '/site-admin': { page: () => <VitaSiteAdmin />, roles: COORDINATOR_ROLES },
+  '/onboarding': { page: () => <VitaOnboarding />, roles: COORDINATOR_ROLES },
+  '/efile': { page: () => <EFileDashboard />, roles: STAFF_ROLES },
+  '/counselor': { page: () => <VitaCounselorAssistant /> },
+  '/chat': { page: () => <VitaChat /> },
+  '/eitc-reference': { page: () => <EitcInteractiveAtlas /> },
+  '/post-filing': { page: () => <PostFilingDashboard /> },
+  '/admin/rules': { page: () => <VitaRulesAdmin /> },
+};
+
+function SignedInPage({
+  page,
+  roles,
+}: {
+  page: () => ReactNode;
+  roles?: string[];
+}) {
+  return (
+    <RequireAuth>
+      {roles ? <RequireRole roles={roles}>{page()}</RequireRole> : page()}
+    </RequireAuth>
+  );
+}
+
+/** Pages whose path carries an id. */
+function PathWithIdRoutes({ path }: { path: string }) {
+  const consentMatch = matchPath('/consent/:id', path);
+  if (consentMatch) {
+    // POST /api/consent and the taxpayer signature accept only the taxpayer
+    // who owns the return.
+    return (
+      <SignedInPage
+        roles={['taxpayer']}
+        page={() => <ConsentSignature returnId={consentMatch.params.id} />}
+      />
+    );
+  }
+  const caseMatch = matchPath('/post-filing/:id', path);
+  if (caseMatch) {
+    return (
+      <SignedInPage
+        page={() => <PostFilingCaseDetail id={caseMatch.params.id} />}
+      />
+    );
+  }
+  return <NotFound />;
+}
+
+function Routes() {
+  const { path } = useRouter();
+  const { user, loading } = useAuth();
+
+  const publicPage = PUBLIC_PAGES[path];
+  if (publicPage) return <>{publicPage()}</>;
+
+  // Landing: send signed-in users to their dashboard, others to sign in.
+  if (path === '/' || path === '') {
+    if (loading) return <Spinner label="Loading" />;
+    return user ? (
+      <SignedInPage page={() => <TaxpayerDashboard />} />
+    ) : (
+      <Login />
+    );
+  }
+
+  const signedIn = SIGNED_IN_PAGES[path];
+  if (signedIn) return <SignedInPage {...signedIn} />;
+  return <PathWithIdRoutes path={path} />;
+}
+
+export default function App() {
+  return (
+    <Layout>
+      <Routes />
+    </Layout>
+  );
+}

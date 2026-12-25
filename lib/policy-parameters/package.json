@@ -1,0 +1,26 @@
+{
+  "name": "@workspace/policy-parameters",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./source/index.ts",
+    "./data": "./source/data/federal-benefit-parameters.json",
+    "./income-tax-data": "./source/data/income-tax-parameters.json",
+    "./maryland-income-tax-data": "./source/data/maryland-income-tax-parameters.json",
+    "./maryland-state-tax-table-data": "./source/data/maryland-state-tax-tables.json"
+  },
+  "scripts": {
+    "check:repository-policy-literals": "node source/check-migrated-policy-literals.mjs",
+    "inventory:policy-literals": "node source/check-migrated-policy-literals.mjs --inventory-json",
+    "test": "tsx --test source/index.test.ts"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "manifestId": "jawn.vita-tax-parameters.v1",
+  "ownerApprovedTier": 0,
+  "status": "draft_for_governed_publication",
+  "product": "jawn_vita_efile_diy",
+  "service": "tax",
+  "sources": [
+    {
+      "path": "tax_ctc.yaml",
+      "program": "CTC",
+      "jurisdiction": "US",
+      "variant": "federal",
+      "effectiveDatePolicy": "effective-dated values are immutable after publication"
+    },
+    {
+      "path": "tax_eitc.yaml",
+      "program": "EITC",
+      "jurisdiction": "US",
+      "variant": "federal",
+      "effectiveDatePolicy": "effective-dated values are immutable after publication"
+    },
+    {
+      "path": "tax_pa40.yaml",
+      "program": "income_tax",
+      "jurisdiction": "US-PA-PHL",
+      "variant": "local_and_state",
+      "effectiveDatePolicy": "effective-dated values are immutable after publication"
+    }
+  ],
+  "authorityLimit": "Source projections only; no external tax-authority, IRS, state, local, MeF, or production-transmission claim."
+}

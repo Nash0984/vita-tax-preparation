@@ -1,0 +1,683 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "recursive workspace inventory of executable policy logic, structured policy data, database rows, migrations, seeds, tests, generated outputs, and research artifacts"
+  ],
+  "ownerApproval": {
+    "tier": 0,
+    "scope": "All discovered policy parameter candidates in the recursive JAWN corpus",
+    "basis": "The owner confirmed that all discovered policy parameter sources are intended for Tier 0 and that sources have been found for the policy needs.",
+    "standingPromotionPermission": "The owner explicitly grants permission to promote anything awaiting Tier 0 approval; do not request that same promotion decision again.",
+    "verificationBoundary": "Owner approval does not substitute for verifying each value, unit, effective period, program, jurisdiction, category, case fact, or runtime binding."
+  },
+  "continuationBoundary": "The owner states that these rules and parameters were placed on disk after their applicable law was found years earlier. Reuse existing law, research, completed parameterization, and captured evidence. A missing citation field, draft label, or generated representation does not mean the source never existed and does not reopen Tier 0 approval.",
+  "sourceReconciliationFile": "source-reconciliation.json",
+  "includedMaterial": [
+    "all jawn_* product artifacts and their recursive source directories",
+    "shared packages, scripts, and root-level application code",
+    "tests, fixtures, schemas, SQL migrations, and seeds",
+    "JSON, JSONL, YAML, CSV, and other structured policy data",
+    "generated bundles, rule inventories, reports, and archived research outputs",
+    "database catalog and row evidence where available",
+    "third-party model code and data as comparative evidence, never as JAWN authority"
+  ],
+  "ruleSourceFamilies": [
+    {
+      "id": "iee-formal-and-jurisdiction-rules",
+      "paths": [
+        "artifacts/jawn-iee/source/api/db/authority/sources/axiomData",
+        "artifacts/jawn-iee/source/engine/z3",
+        "artifacts/jawn-iee/source/engine/policy/governedRules",
+        "artifacts/jawn-iee/source/engine/policy/ontologies"
+      ],
+      "role": "Z3 eligibility axioms and jurisdiction-specific rule logic",
+      "parameterBoundary": "Rule records and parameter records both remain candidates. A governing rule may supply its own calculation values, and one source may support several rules or parameters; do not require duplicated values in a separate store. The recursive checker reports remaining numeric Z3 FPL expressions as open candidates; each active rule still needs its own program, jurisdiction, period, parameter key, and source reconciliation."
+    },
+    {
+      "id": "iee-benefit-calculations",
+      "paths": [
+        "artifacts/jawn-iee/source/programs",
+        "artifacts/jawn-iee/source/engine/hybrid",
+        "artifacts/jawn-iee/source/engine/policy/adapters",
+        "artifacts/jawn-iee/source/engine/policy/parameters"
+      ],
+      "role": "Benefit eligibility, amount calculations, program parameter files, and hybrid decision pipeline",
+      "parameterBoundary": "Each jurisdiction/program instance resolves its own effective values; no numeric policy fallback is permitted."
+    },
+    {
+      "id": "tax-filing-engines",
+      "paths": [
+        "artifacts/jawn-vita-efile-diy/server/tax",
+        "artifacts/jawn-vita-efile",
+        "artifacts/jawn-iee/source/programs/vita",
+        "artifacts/jawn-iee/source/api/routes/publicTax.routes.ts",
+        "artifacts/jawn-iee/source/api/routes/taxFiling.routes.ts"
+      ],
+      "role": "Federal and state tax filing, tax credits, state brackets, and local tax schedules",
+      "parameterBoundary": "Federal, state, county, and tax-year values are separately scoped; missing values require manual review."
+    },
+    {
+      "id": "quality-control",
+      "paths": [
+        "artifacts/jawn-quality-control/source",
+        "artifacts/jawn-iee/source/quality-control",
+        "artifacts/jawn-iee/source/api/routes/qc"
+      ],
+      "role": "QC thresholds, case review, error-rate calculations, and policy comparisons",
+      "parameterBoundary": "QC measures and approval controls remain distinct from applicant eligibility thresholds."
+    },
+    {
+      "id": "portal-and-mobile-calculations",
+      "paths": [
+        "artifacts/jawn-benefits-portal",
+        "artifacts/jawn-benefits-mobile"
+      ],
+      "role": "Applicant and worker experiences that display or calculate public-benefit values",
+      "parameterBoundary": "Display and screening paths use the same exact approved value or clearly require manual review; no local copies."
+    },
+    {
+      "id": "policy-reference-and-research",
+      "paths": ["artifacts/jawn-policy-reference", "research", "outputs"],
+      "role": "Policy source material, research, and generated inventories used to locate candidate rules and values",
+      "parameterBoundary": "Research and generated snapshots are leads; verify current executable use and primary sources before treating a value as authority."
+    },
+    {
+      "id": "document-processing-and-intelligence",
+      "paths": [
+        "artifacts/jawn-iee/source/documents",
+        "artifacts/jawn-vita-efile-diy/server/documents",
+        "artifacts/jawn-quality-control/source"
+      ],
+      "role": "Document intake, OCR, classification, extraction, evidence rules, and structured facts supplied to eligibility and case review",
+      "parameterBoundary": "Preserve document intelligence. Evidence requirements and confidence policy are inventoried alongside benefit values; a method name does not establish that it invokes Z3."
+    },
+    {
+      "id": "database-definitions-and-data",
+      "paths": ["artifacts", "lib"],
+      "role": "Recursive database schemas, migrations, seeds, table rows, and initialization logic",
+      "parameterBoundary": "Inspect actual rows and every schema source; comments and table names do not establish approval or effective status."
+    }
+  ],
+  "evidenceRequirements": {
+    "approval": "The owner approves policy use; verify primary-source support and the actual effective period separately. Comments, labels, and publication format neither establish approval nor justify excluding a rule or value.",
+    "primarySource": "One authoritative source may support multiple rules and parameters, and the same source may support both. Map each candidate to the relevant source section, table, or row and applicable period; do not require a distinct document or source record for every value.",
+    "runtime": "A candidate is active only after tracing its executable call path; generated output and research are not assumed to run."
+  },
+  "generatedOutputFinding": {
+    "paths": [
+      "artifacts/jawn-vita-efile/dist",
+      "artifacts/jawn-vita-efile-diy/dist",
+      "artifacts/jawn-iee/dist",
+      "artifacts/jawn-quality-control/dist",
+      "outputs"
+    ],
+    "status": "Generated output contains policy literals and rule snapshots that may differ from current source. Inspect it for discrepancies, trace each value to its source, and regenerate from maintained inputs rather than editing bundles by hand."
+  },
+  "databaseSnapshotObservations": [
+    {
+      "environment": "Replit-managed development database",
+      "observedOn": "2026-10-22",
+      "table": "jawn_qc.qc_policy_control_thresholds",
+      "rowCount": 86,
+      "jurisdictionProgramRows": [
+        {"jurisdictionCode": "MD", "programCode": "general", "rowCount": 8, "keyPattern": "fpl_200_monthly_cents_hh1..8"},
+        {"jurisdictionCode": "MD", "programCode": "tanf", "rowCount": 8, "keyPattern": "state_max_cents_hh1..8"},
+        {"jurisdictionCode": "NJ", "programCode": "tanf", "rowCount": 8, "keyPattern": "state_max_cents_hh1..8"},
+        {"jurisdictionCode": "PA", "programCode": "general", "rowCount": 8, "keyPattern": "fpl_160_monthly_cents_hh1..8"},
+        {"jurisdictionCode": "PA", "programCode": "tanf", "rowCount": 8, "keyPattern": "state_max_cents_hh1..8"},
+        {"jurisdictionCode": "US", "programCode": "general", "rowCount": 24, "keyPattern": "fpl_100|130|138_monthly_cents_hh1..8"},
+        {"jurisdictionCode": "US", "programCode": "medicaid", "rowCount": 2, "keyPattern": "income_variance_anomaly_pct|magi_income_anomaly_cents"},
+        {"jurisdictionCode": "US", "programCode": "sebt", "rowCount": 1, "keyPattern": "standard_benefit_cents"},
+        {"jurisdictionCode": "US", "programCode": "snap", "rowCount": 13, "keyPattern": "resource limits, household deductions, and anomaly thresholds"},
+        {"jurisdictionCode": "US", "programCode": "ssi", "rowCount": 3, "keyPattern": "federal benefit rate and resource limits"},
+        {"jurisdictionCode": "US", "programCode": "tanf", "rowCount": 2, "keyPattern": "earned/unearned income anomaly thresholds"},
+        {"jurisdictionCode": "US", "programCode": "vita", "rowCount": 1, "keyPattern": "eitc_phaseout_signal_cents"}
+      ],
+      "schemaObservation": "The observed table schema has a single effective_date field and lacks source_id, expiration_date, superseded_at, approval_tier, approved_by, and approved_at, while the current QC reader selects those fields.",
+      "boundary": "This is a dated snapshot of one managed development database, not a claim that other databases, files, rules, migrations, or seeds lack these values. Preserve all 86 rows and reconcile them with their actual source and runtime use."
+    },
+    {
+      "environment": "Replit-managed development database",
+      "observedOn": "2026-10-22",
+      "table": "jawn_iee.program_parameters",
+      "rowCount": 0,
+      "boundary": "This is one development database snapshot only. It does not establish that approved Medicaid records are absent from other databases, versioned policy files, rules, seeds, migrations, or generated outputs."
+    },
+    {
+      "environment": "Replit-managed development database",
+      "observedOn": "2026-10-22",
+      "table": "jawn_iee.medicaid_magi_rules",
+      "rowCount": 0,
+      "boundary": "This is one development database snapshot only. Preserve the table shape and continue tracing the Medicaid MAGI rule data in every other source."
+    },
+    {
+      "environment": "Replit-managed development database",
+      "observedOn": "2026-10-22",
+      "table": "jawn_iee.medicaid_non_magi_rules",
+      "rowCount": 0,
+      "boundary": "This is one development database snapshot only. Preserve the table shape and continue tracing non-MAGI, aged, blind, disabled, SSI-linked, and spend-down rule data in every other source."
+    }
+  ],
+  "recoveredCandidates": [
+    {
+      "id": "diy-state-tax-credit-rules-and-embedded-values",
+      "status": "TIER_0_APPROVED_CURRENT_BINDINGS_TRACED_REMAINING_SCOPES_EXPLICIT",
+      "sourceSnapshotTaxYear": 2024,
+      "currentRuleTaxYear": 2025,
+      "priorExclusion": "Previously treated as publication-only Rules as Code and excluded from parameter-candidate review. That exclusion was incorrect; all rules and embedded values are restored to the candidate set.",
+      "programJurisdictions": [
+        {"jurisdictionCode": "CA", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "CA", "programCode": "TAX_CTC"},
+        {"jurisdictionCode": "DC", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "IN", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "MD", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "MI", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "NM", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "PA", "programCode": "TAX_EITC"},
+        {"jurisdictionCode": "VA", "programCode": "TAX_EITC"}
+      ],
+      "ruleFileInstances": 18,
+      "candidateValues": [
+        {
+          "name": "JURISDICTION_EITC_TAX_YEAR",
+          "value": 2024,
+          "unit": "tax year"
+        },
+        {
+          "name": "FEDERAL_EITC_AGI_CEILING_CENTS",
+          "value": 5989900,
+          "unit": "USD cents"
+        },
+        {
+          "name": "CA_CALEITC_AGI_CEILING_CENTS",
+          "value": 3113700,
+          "unit": "USD cents"
+        },
+        {
+          "name": "CA_YCTC_AGI_CEILING_CENTS",
+          "value": "alias of CA_CALEITC_AGI_CEILING_CENTS",
+          "unit": "USD cents"
+        },
+        {
+          "name": "jurisdiction-specific EITC match rates and refundability rules",
+          "value": "Embedded in rule descriptions and Z3 logic; capture each jurisdiction separately during tracing.",
+          "unit": "rate and rule behavior"
+        }
+      ],
+      "sourcePaths": [
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/jurisdiction-eitc-tables.ts",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/state-tax-credits-index.ts",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/eitc",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/eitc-variant-2",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/ctc",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/state/ctc-variant-2",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/publication.ts",
+        "artifacts/jawn-iee/source/api/db/authority/sources/seedZ3FormalRules.ts",
+        "artifacts/jawn-iee/source/api/db/authority/formalEligibilityRules.ts",
+        "artifacts/jawn-iee/source/api/config/stateEitcTables.ts",
+        "artifacts/jawn-iee/source/api/config/calEitcTable.ts",
+        "artifacts/jawn-iee/source/shared/config/jurisdictionEitcTables.ts",
+        "artifacts/jawn-iee/source/shared/config/eitcfederaltables.ts",
+        "artifacts/jawn-benefits-portal/shared/config/jurisdictionEitcTables.ts",
+        "artifacts/jawn-benefits-portal/shared/config/eitcfederaltables.ts"
+      ],
+      "sourceTrace": "The former TY2024 embedded ceilings are historical source evidence, not live constants. Current source modules use case- and tax-year-bound federal, California, YCTC, and DC policy parameters. Rate/refundability corrections and exact open source-period scopes are documented in source-reconciliation.json. Preserve each jurisdiction/program instance and prior law evidence."
+    },
+    {
+      "id": "maryland-form-502-eitc-percentage",
+      "status": "TIER_0_APPROVED_RECONCILED_TAX_YEARS_2024_2025",
+      "programJurisdictions": [
+        {"jurisdictionCode": "MD", "programCode": "TAX_EITC"}
+      ],
+      "candidateValues": [
+        {
+          "name": "EITCPercentage",
+          "value": "50",
+          "unit": "percent string in generated Form 502 XML"
+        }
+      ],
+      "sourcePaths": [
+        "artifacts/jawn-vita-efile-diy/server/tax/form502XmlGenerator.ts",
+        "artifacts/jawn-iee/source/programs/vita/form502XmlGenerator.service.ts"
+      ],
+      "resolvedTrace": "Both XML generators now resolve getMarylandEitcParameters(options.taxYear).stateNonrefundableRate from the existing Maryland worksheet authority. The 2024 and 2025 records carry their existing official-PDF evidence; unsupported years fail explicitly rather than exporting a fixed 50."
+    },
+    {
+      "id": "diy-federal-eitc-yaml-values",
+      "status": "TIER_0_APPROVED_CORRECTED_TAX_YEAR_2025",
+      "programJurisdictions": [
+        {"jurisdictionCode": "US", "programCode": "TAX_EITC"}
+      ],
+      "candidateValues": [
+        {
+          "name": "tax_eitc.max_credit_3plus_children_cents",
+          "value": 805000,
+          "unit": "USD cents"
+        },
+        {
+          "name": "tax_eitc.min_referral_credit_cents",
+          "value": 20000,
+          "unit": "USD cents"
+        }
+      ],
+      "sourcePaths": [
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/parameters/tax_eitc.yaml",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/parameters/manifest.json",
+        "artifacts/jawn-vita-efile-diy/server/tax/authority/publication.ts"
+      ],
+      "resolvedTrace": "The TY2025 maximum is corrected to 804600 cents and agrees with the effective shared federal EITC parameter. The 20000-cent referral minimum remains the owner-approved JAWN operational rule, not an IRS eligibility limit. The publication carries Tier 0 owner approval without pretending that publication changes the runtime database."
+    }
+  ],
+  "preservedHistoricalSources": [
+    {
+      "path": "artifacts/jawn-vita-efile-diy/server/tax/authority/programs/federal/income-tax/history/tax-year-source-2020-2024.json",
+      "purpose": "Preserve every unique value from the former TypeScript publication table, including historical federal brackets, CTC/EITC, Maryland deductions, and pension limits. Current calculations resolve operational parameter records, not this source snapshot.",
+      "representation": "Unbounded bracket limits use JSON null instead of JavaScript Infinity."
+    },
+    {
+      "path": "artifacts/jawn-iee/source/engine/policy/parameters/history/chip-income-limits-source.json",
+      "purpose": "Preserve displaced jurisdiction percentages and citations without using a generic or prior-period calculation fallback."
+    },
+    {
+      "path": "lib/policy-parameters/source/data/history/nyc-sna-legacy-values.json",
+      "purpose": "Retain displaced NYC SNA numerical values as historical evidence; they are not calculation inputs or substitutes for current approved policy."
+    },
+    {
+      "path": "artifacts/jawn-iee/source/api/config/stateEitcTables.ts",
+      "purpose": "Preserved state EITC candidate source. Its earlier inactive/legacy classification does not exclude its rules or unique values; trace all contents and consumers alongside the restored candidate set."
+    },
+    {
+      "path": "artifacts/jawn-vita-efile",
+      "purpose": "The screenshot-indicated sibling tax directory was recursively checked and contains no files in this workspace snapshot; jawn_iee and jawn_vita_efile_diy contain the tax source."
+    }
+  ],
+  "entries": [
+    {
+      "keyPattern": "maryland.income_tax.state_tax_table.<tax-year>",
+      "source": "lib/policy-parameters/source/data/maryland-state-tax-tables.json",
+      "consumers": [
+        "jawn_vita_efile_diy Form 502 published state-tax-table calculation"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "2024 and 2025 complete published state-table intervals; the owner-approved $35,950 row upper-bound correction retains the printed $21,000 value and original PDF digest. The separate computation worksheet applies above the published table range."
+    },
+    {
+      "key": "fpl.annual.household_guideline",
+      "source": "lib/policy-parameters/source/data/federal-benefit-parameters.json",
+      "consumers": [
+        "SNAP",
+        "jawn_iee eligibility and cross-enrollment contexts",
+        "SSI quality-control features",
+        "WIC quality-control features"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "snap.*",
+      "source": [
+        "lib/policy-parameters/source/data/federal-benefit-parameters.json",
+        "lib/policy-parameters/source/data/new-york-snap-parameters.json"
+      ],
+      "consumers": [
+        "jawn_iee SNAP benefit calculation and screening",
+        "jawn_portal eligibility-worker SNAP gross-limit display"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "snap.bbce.gross_income_limit_percent_fpl.<household-category>",
+      "source": "lib/policy-parameters/source/data/new-york-snap-parameters.json",
+      "consumers": [
+        "jawn_iee New York State SNAP income test",
+        "jawn_iee New York City SNAP income test"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Separate effective NY and NYC policy records; household facts determine the category; no shared jurisdiction shortcut."
+    },
+    {
+      "key": "SNAP/gross_income_limit_percent_fpl",
+      "source": "approved, effective, exact-jurisdiction jawn_iee.program_parameters rows",
+      "consumers": ["jawn_iee cross-enrollment SNAP screening"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Resolve by exact jurisdiction and screening date; never substitute federal or neighboring-jurisdiction values."
+    },
+    {
+      "keyPattern": "qc.<program>.<jurisdiction>.<threshold>",
+      "source": "jawn_qc.qc_policy_control_thresholds and versioned owner-approved policy data",
+      "consumers": [
+        "jawn_qc quality-control thresholds",
+        "jawn_iee QC ingestion and benefit-specific policy comparison"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Keep QC measures distinct from applicant eligibility parameters; use the exact program, jurisdiction, and effective date."
+    },
+    {
+      "keyPattern": "ssi.*",
+      "source": "lib/policy-parameters/source/data/federal-benefit-parameters.json",
+      "consumers": [
+        "jawn_iee SSI quality-control features",
+        "historical QC ingestion"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "federal.income_tax.brackets.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_vita_efile_diy federal filing calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "federal.income_tax.amt.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_iee federal AMT tax-year calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "2025 filing-status-specific exemption and 28-percent-rate threshold values are resolved from the IRS tax-year source."
+    },
+    {
+      "keyPattern": "federal.income_tax.standard_deduction.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_vita_efile_diy and jawn_iee tax calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "federal.income_tax.ctc.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["federal child tax credit calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "federal.income_tax.eitc.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["federal EITC calculations and QC features"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records"
+    },
+    {
+      "keyPattern": "md.income_tax.brackets.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_vita_efile_diy Maryland filing calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective records for 2024 and 2025"
+    },
+    {
+      "keyPattern": "state.income_tax.brackets.<jurisdiction>.<tax-year>",
+      "source": "approved product database records or versioned policy data",
+      "consumers": ["jawn_iee public tax calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "runtime lookup requires one approved, effective jurisdiction/year value; absent or ambiguous data returns manual review"
+    },
+    {
+      "keyPattern": "state.income_tax.standard_deduction.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_iee state tax calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "lookup requires one approved, effective jurisdiction/year value; absence is not inferred from a table name and returns manual review"
+    },
+    {
+      "keyPattern": "state.eitc.match_rate",
+      "source": "approved effective rows in jurisdiction_eitc_rates",
+      "consumers": ["jawn_iee and jawn_qc state EITC calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "runtime lookup requires one approved, effective record; no static fallback"
+    },
+    {
+      "keyPattern": "maryland.local_income_tax.rate.<county>.<tax-year>",
+      "source": "lib/policy-parameters/source/data/maryland-income-tax-parameters.json",
+      "consumers": ["jawn_vita_efile_diy county tax calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "2024 and 2025 official county schedules; Anne Arundel marginal rates and Frederick whole-income bands remain distinct"
+    },
+    {
+      "keyPattern": "maryland.income_tax.resident_worksheets.<tax-year>",
+      "source": "lib/policy-parameters/source/data/maryland-income-tax-parameters.json",
+      "consumers": [
+        "jawn_vita_efile_diy Maryland standard deductions, exemptions, and state/local earned-income credits"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "2024 and 2025 primary-source records with exact official-PDF digests and separate nonrefundable/refundable worksheet mechanics"
+    },
+    {
+      "keyPattern": "california.income_tax.eitc.<tax-year>",
+      "source": "lib/policy-parameters/source/data/income-tax-parameters.json",
+      "consumers": ["jawn_iee California EITC calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "TY2025 versioned record"
+    },
+    {
+      "key": "vita.due_diligence.penalty_per_failure",
+      "source": "approved effective federal VITA program_parameters row",
+      "consumers": ["jawn_iee public EITC configuration"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "no static fallback"
+    },
+    {
+      "key": "vita.income_limit_cents",
+      "source": "exact US federal approved, effective jawn_iee.program_parameters row",
+      "consumers": ["jawn_iee Z3 VITA eligibility"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "The inspected development database snapshot contained no VITA program_parameters row. This does not establish that the value or governing rule is absent: trace VITA data files, federal tax records, Z3 rules, seeds, migrations, generated outputs, and filing calculations before concluding coverage."
+    },
+    {
+      "key": "wic.income_limit_percent_fpl",
+      "source": "lib/policy-parameters/source/data/federal-benefit-parameters.json",
+      "consumers": ["WIC screening and quality-control features"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "versioned approved/effective record"
+    },
+    {
+      "keyPattern": "<LIHEAP|HEAT|EAP>/income_limit_percent_fpl",
+      "source": "exact-jurisdiction, effective program parameter or policy data for the distinct state program",
+      "consumers": [
+        "jawn_iee Z3 LIHEAP eligibility",
+        "jawn_iee cross-enrollment screening",
+        "LIHEAP QC ingestion"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Exact jurisdiction and calculation date are required. The Replit-managed shared database has no rows in jawn_iee.program_parameters; current Neon jawn_iee has no user tables. Neither result proves that other code, files, or connected sources lack approved values.",
+      "observedCodeCandidatesNotRuntimeAuthority": {
+        "incomeLimitPercentFpl": {
+          "MD": 175,
+          "UT": 150,
+          "IN": 150,
+          "MI": 110,
+          "PA": 150,
+          "VA": 150,
+          "unspecifiedJurisdictionDefault": 150
+        },
+        "nearLimitScreenPercentFpl": 200,
+        "dependentAgeChecksYears": {
+          "olderMemberAtLeast": 60,
+          "youngChildBelow": 6
+        },
+        "applicationPeriods": {
+          "LIHEAP": "November - April (varies by state)",
+          "HEAT": "October - September",
+          "EAP": "October - April",
+          "OHEP": "October - May"
+        },
+        "estimatedBenefitText": "Up to $2,000 in energy assistance",
+        "notes": [
+          "Indiana candidate says the program also uses 60% State Median Income.",
+          "Michigan candidate says crisis eligibility reaches 150% FPL."
+        ]
+      }
+    },
+    {
+      "key": "liheap.household_benefit_schedule",
+      "source": "approved, effective exact-jurisdiction household benefit schedule",
+      "consumers": ["jawn_iee Z3 LIHEAP benefit calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Trace the existing LIHEAP household schedules, energy tiers, parameter YAML, Z3 rules, and calculation paths by jurisdiction and period. Do not discard a value or rule because a database snapshot is empty or a source is labeled legacy; preserve every candidate until primary-source reconciliation."
+    },
+    {
+      "keyPattern": "ccdf.state_median_income_eligibility_limit",
+      "source": "jurisdiction-specific CCDF policy data, SMI tables, Z3 rules, seeds, and migrations",
+      "consumers": ["CCDF QC ingestion"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Resolve each jurisdiction's own SMI rule and parameter from all available CCDF files and runtime sources; do not replace it with FPL or treat missing rows in one database as absence."
+    },
+    {
+      "keyPattern": "sebt.*",
+      "source": "lib/policy-parameters/source/data/federal-benefit-parameters.json",
+      "consumers": [
+        "SEBT QC feature calculations",
+        "jawn_iee Summer EBT benefit calculation"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Preserve federal and jurisdiction-specific USDA benefit rules and historical periods. Trace the versioned data files, Z3 rules, database rows, seeds, migrations, and calculation callers; no earlier-year, other-jurisdiction, or other-tenant substitution."
+    },
+    {
+      "keyPattern": "MEDICAID/income_limit_pct",
+      "source": "artifacts/jawn-iee/source/engine/policy/parameters/medicaid.yaml",
+      "consumers": [
+        "jawn_iee Medicaid jurisdiction adapters",
+        "jawn_iee Medicaid eligibility calculations"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Jurisdiction-specific candidate values exist. Verify each value and effective period against primary authority; preserve prior periods and do not treat YAML status or source labels as proof."
+    },
+    {
+      "keyPattern": "MEDICAID/pregnant_income_limit_fpl_pct",
+      "source": "artifacts/jawn-iee/source/engine/policy/parameters/medicaid.yaml",
+      "consumers": ["jawn_iee Medicaid pregnancy coverage calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Jurisdiction-specific candidate values exist. Verify each value and effective period against primary authority; preserve prior periods and do not treat YAML status or source labels as proof."
+    },
+    {
+      "keyPattern": "MEDICAID/children_income_limit_fpl_pct",
+      "source": "artifacts/jawn-iee/source/engine/policy/parameters/medicaid.yaml",
+      "consumers": ["jawn_iee Medicaid child coverage calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Jurisdiction-specific candidate values exist. Keep Medicaid and CHIP distinct; verify each value and effective period against primary authority."
+    },
+    {
+      "keyPattern": "MEDICAID/medicaid_monthly_income_limit_<jurisdiction>_<coverage-group>_<household-size>person",
+      "source": "approved effective program_parameters records or jurisdiction-specific versioned policy data, plus Medicaid YAML, Z3 axioms, JSON rule data, migrations, seeds, and shared primary authority evidence",
+      "consumers": [
+        "jawn_iee Medicaid eligibility calculation",
+        "jawn_iee Medicaid QC features",
+        "jawn_qc Medicaid QC features"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Require the exact jurisdiction, coverage group, household size, and effective period. Do not substitute another jurisdiction, a US record, SNAP thresholds, general FPL percentages, or a Medicaid group inferred from household composition. MAGI Medicaid, non-MAGI categories, CHIP, Marketplace eligibility, and local jurisdictions remain distinct candidates."
+    },
+    {
+      "keyPattern": "MEDICAID/magi_income_disregard_percent",
+      "source": "effective federal or jurisdiction-scoped Medicaid policy data and primary authority",
+      "consumers": ["jawn_iee MAGI Medicaid calculations"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "The current MAGI calculation contains a fixed 5% disregard. Verify its scope and effective period, then resolve it as policy data rather than a code literal."
+    },
+    {
+      "key": "CHIP/chip_fpl_percent",
+      "source": "approved, effective, non-superseded program_parameters rows",
+      "consumers": ["jawn_iee CHIP eligibility calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Trace the active CHIP parameter YAML, state-specific eligibility rules, historical source values, seeds, and runtime consumers. Preserve each jurisdiction and period; do not classify a candidate as unused from comments or one database query."
+    },
+    {
+      "keyPattern": "section8.<very_low_ami_pct|extremely_low_ami_pct|tenant_payment_pct>",
+      "source": "PHA- and jurisdiction-specific versioned data, Z3 rules, program parameters, and source schedules",
+      "consumers": ["jawn_iee Section 8 eligibility and tenant-payment calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "The calculation resolves exact dated parameters and requires one matching effective income-schedule row for jurisdiction, fiscal year, household size, and optional PHA. Missing, ambiguous, or invalid rows require manual review. Keep the source seed and YAML candidates in the inventory; the direct table query in this run did not establish row absence."
+    },
+    {
+      "keyPattern": "section8.income_schedule.<jurisdiction>.<pha>.<fiscal-year>.<household-size>",
+      "source": "jawn_iee section8_income_schedule records, the recursive HUD FY2025 data seed, versioned policy files, and HUD income-limit/FMR schedules",
+      "consumers": ["jawn_iee Section 8 income screening and subsidy estimate"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "The seed contains distinct jurisdiction and PHA candidate schedules with household-size calculations. Reconcile every value and effective period to the applicable HUD primary schedule; do not substitute national averages, an AMI formula, or another PHA when the exact row is missing."
+    },
+    {
+      "keyPattern": "NSLP.<free_income_limit_percent_fpl|reduced_income_limit_percent_fpl>",
+      "source": "USDA and jurisdiction-specific school-meal rules, versioned data, Z3 axioms, seeds, and program parameters",
+      "consumers": ["jawn_iee National School Lunch and School Breakfast eligibility"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Keep school-meal eligibility, household benefits, reimbursement rules, and their calculation values in the candidate inventory. Trace their distinct program behavior and source periods; reimbursement or in-kind form is not a reason to exclude the rules."
+    },
+    {
+      "keyPattern": "federal.income_tax.cdcc.<tax-year>",
+      "source": "approved, effective versioned income-tax parameter data",
+      "consumers": ["jawn_iee Child and Dependent Care Credit calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Exact tax-year parameters are required; no fixed expense cap, AGI threshold, or rate schedule is used as a runtime fallback."
+    },
+    {
+      "keyPattern": "federal.income_tax.aotc.<tax-year>",
+      "source": "approved, effective versioned income-tax parameter data",
+      "consumers": ["jawn_iee American Opportunity Tax Credit calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "Exact tax-year parameters and student-specific adjusted qualified expenses are required; child ages do not imply college enrollment or credit eligibility."
+    },
+    {
+      "keyPattern": "state.eitc.<jurisdiction>.<tax-year>",
+      "source": "approved, effective jurisdiction-specific policy data",
+      "consumers": [
+        "jawn_vita_efile_diy state tax-credit rule publication",
+        "jawn_iee and jawn_qc state EITC calculations"
+      ],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "The jurisdiction EITC data is consumed by IEE seed and Z3 axiom construction, while separate tax calculations resolve their own dated parameters. Treat these rule/data values as active candidates, keep every state and tax year distinct, and reconcile them with the state-tax rule files and primary sources; an empty database snapshot does not erase them."
+    },
+    {
+      "key": "SEBT/operational_limits",
+      "source": "sebt_program_limits for the request tenant and exact calculation year",
+      "consumers": ["jawn_iee Summer EBT eligibility calculation"],
+      "missingBehavior": "MANUAL_REVIEW_REQUIRED",
+      "status": "one effective active row required; conflicting benefit/income values, prior-year rows, and generic tenant substitution are rejected"
+    }
+  ],
+  "authorityBoundary": "Rules as Code can contain executable rules and embedded policy values and remains in the candidate set. Its format, comments, or publication role alone neither excludes a candidate nor establishes approval; trace the runtime source and map related values to shared evidence where appropriate rather than requiring a separate source for each value.",
+  "screenerFallbacks": [
+    {
+      "formerPath": "jawn_iee benefits cross-enrollment screening",
+      "programs": ["SNAP", "MEDICAID", "TANF", "SSI", "EITC", "VITA"],
+      "formerValuesRemoved": [
+        "SNAP 2024 household-size allotments: 291, 535, 766, 973, 1155, 1386, 1532, 1751 dollars per month",
+        "SNAP household-size increment above 8: 219 dollars per month",
+        "SNAP gross-income estimate based on 30 percent of gross income",
+        "SNAP eligibility indicated by EITC receipt",
+        "Medicaid 138 percent FPL and marketplace 200 percent FPL shortcuts",
+        "Medicaid child age boundary 19 years",
+        "TANF 50 and 100 percent FPL shortcuts",
+        "SSI age 65, 100 percent FPL, and 20000 dollar AGI heuristics",
+        "SSI 943 dollars per month (2024)",
+        "EITC referral thresholds 200 and 1000 dollars",
+        "VITA 73000 dollar referral income claim"
+      ],
+      "amountSource": "jurisdiction-, program-, category-, and effective-date-specific policy values and the product's program rules engine",
+      "missingBehavior": "return a program-specific manual-review result; do not treat tax AGI as benefit countable income, infer category facts, or report an ineligibility finding from incomplete screening data",
+      "status": "All former literals remain preserved as candidates for source reconciliation. The current tax-data screen lacks the facts needed for a full Medicaid, TANF, SSI, or SNAP determination; it now surfaces manual review instead of applying the old shortcuts."
+    },
+    {
+      "formerPath": "jawn_iee eligibility screener GET and POST",
+      "programs": ["SNAP", "MEDICAID", "TANF", "LIHEAP", "SSI"],
+      "formerValuesRemoved": [
+        "MEDICAID 500",
+        "LIHEAP 150",
+        "SSI 943",
+        "household maximum defaults"
+      ],
+      "amountSource": "eligibility engine calculation result or a benefit-specific approved parameter calculation",
+      "missingBehavior": "omit the dollar estimate and require manual review; Medicaid coverage is not represented as a fabricated cash amount"
+    },
+    {
+      "formerPath": "jawn_iee eligibility screener tax-credit and Philadelphia estimate maps",
+      "formerValuesRemoved": [
+        "annual statutory maxima",
+        "Philadelphia average-savings approximations",
+        "PA_EITC approximation"
+      ],
+      "amountSource": "tax-year and household-specific approved calculation",
+      "missingBehavior": "omit the dollar estimate and require manual review"
+    }
+  ],
+  "databaseBoundary": "Do not point calculations to newly created empty rebuild databases. Existing databases remain unchanged."
+}

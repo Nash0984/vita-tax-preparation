@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Local regression contract for selected amount elements, not an IRS XSD. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+  targetNamespace="http://www.irs.gov/efile" elementFormDefault="qualified">
+  <xs:element name="IRS1040">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="WagesSalariesAndTipsAmt" type="xs:nonNegativeInteger"/>
+        <xs:element name="CapitalGainLossAmt" type="xs:integer"/>
+        <xs:element name="TotalAdditionalIncomeAmt" type="xs:integer"/>
+        <xs:element name="AdjustedGrossIncomeAmt" type="xs:integer"/>
+        <xs:element name="TaxableIncomeAmt" type="xs:nonNegativeInteger"/>
+        <xs:element name="TaxAmt" type="xs:nonNegativeInteger"/>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

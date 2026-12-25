@@ -1,0 +1,674 @@
+/**
+ * IRS consent capture + e-signature ceremony (Form 8879-style).
+ *
+ * - captureConsent: records an IRS consent (form version, IP, userAgent). A
+ *   'use' or 'disclosure' consent must carry its IRC 7216 details; the checks
+ *   and revokeConsent are in taxpayerConsent.service.ts.
+ * - recordSignature: performs the signature ceremony — documentHash = sha256 of
+ *   the return XML/PDF, HMAC using AUDIT_HMAC_KEY (fallback jawn_vita_efile_diy_signature_key).
+ * - verifySignature: recompute + timing-safe compare.
+ * - assertReadyForQueue: a return CANNOT enter the e-file queue without:
+ *     consent record + a taxpayer signature that verifies against the exact
+ *     stored Form 1040 XML that will be sent + preparer attestation + quality
+ *     review by a DIFFERENT user (separation of duties).
+ * - voidFilingApprovals: any change to a return's content clears its XML
+ *     and preparer attestation; the review hash and signature stop matching,
+ *     so the return must be rebuilt, reviewed and signed again before it
+ *     can be sent.
+ */
+
+import crypto from 'node:crypto';
+import { and, eq } from 'drizzle-orm';
+import { db } from '../platform/db';
+import {
+  consentRecords,
+  signatureRecords,
+  eroAttestations,
+  federalTaxReturns,
+  marylandTaxReturns,
+} from '@shared/schema';
+import type {
+  ConsentRecord,
+  FederalTaxReturn,
+  SignatureRecord,
+} from '@shared/schema';
+import { recordAudit, recordRequiredAudit } from '../compliance/audit';
+import { createLogger } from '../platform/logger.service';
+import { vitaCertificationValidationService } from '../tax/vitaCertificationValidation.service';
+import { requireProductTenantId } from '../platform/tenantContext';
+import {
+  assertTaxpayerConsentDetails,
+  detailColumns,
+  type TaxpayerConsentDetails,
+} from './taxpayerConsent.service';
+
+const logger = createLogger('consentSignature');
+
+const BENEFITS_ARTIFACT_PAYLOAD = {
+  artifactVersion: '1.0.0',
+  recipient: 'jawn_iee',
+  purpose: 'VITA_FTI_TO_BENEFITS_CROSS_ENROLLMENT',
+  disclosedFields: [
+    'annualIncome',
+    'householdSize',
+    'children',
+    'adults',
+    'hasElderlyMember',
+    'jurisdictionCode',
+    'taxYear',
+  ],
+  validityHours: 24,
+} as const;
+const BENEFITS_ARTIFACT_DIGEST = crypto
+  .createHash('sha256')
+  .update(JSON.stringify(BENEFITS_ARTIFACT_PAYLOAD), 'utf8')
+  .digest('hex');
+
+/** Server-governed consent language identity; never accept a client replacement. */
+export const BENEFITS_CROSS_ENROLLMENT_CONSENT_ARTIFACT = {
+  ...BENEFITS_ARTIFACT_PAYLOAD,
+  digest: `sha256:${BENEFITS_ARTIFACT_DIGEST}`,
+} as const;
+export const BENEFITS_CROSS_ENROLLMENT_FORM_VERSION =
+  `benefits-cross-enrollment:${BENEFITS_CROSS_ENROLLMENT_CONSENT_ARTIFACT.artifactVersion}:${BENEFITS_CROSS_ENROLLMENT_CONSENT_ARTIFACT.digest}` as const;
+
+/**
+ * Consent purposes are intentionally distinct.  `irs_efile` is the only
+ * purpose that can satisfy the transmission gate; disclosure/use consents
+ * must never be treated as an e-file authorization by string similarity.
+ */
+export const VITA_CONSENT_TYPES = [
+  'irs_efile',
+  'disclosure',
+  'use',
+  'benefits_cross_enrollment',
+] as const;
+export type VitaConsentType = (typeof VITA_CONSENT_TYPES)[number];
+
+function signingKey(): string {
+  const key =
+    process.env.AUDIT_HMAC_KEY || process.env.jawn_vita_efile_diy_signature_key;
+  if (!key) {
+    throw new Error(
+      'Signature key not configured. Set AUDIT_HMAC_KEY (or jawn_vita_efile_diy_signature_key) before signing.',
+    );
+  }
+  return key;
+}
+
+export function hashDocument(content: string): string {
+  return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
+export function computeHmac(
+  documentHash: string,
+  signerUserId: string,
+  signerRole: string,
+): string {
+  return crypto
+    .createHmac('sha256', signingKey())
+    .update(`${documentHash}:${signerUserId}:${signerRole}`, 'utf8')
+    .digest('hex');
+}
+
+export interface CaptureConsentInput {
+  tenantId: string;
+  intakeSessionId?: string;
+  returnId?: string;
+  userId?: string;
+  consentType: VitaConsentType;
+  formVersion: string;
+  ip?: string;
+  userAgent?: string;
+  /** Required for 'use' and 'disclosure'; refused for other types. */
+  details?: TaxpayerConsentDetails;
+  /** Signing time; the server clock. Never taken from the client. */
+  signedAt?: Date;
+}
+
+function assertKnownConsentArtifact(input: CaptureConsentInput): void {
+  if (!VITA_CONSENT_TYPES.includes(input.consentType)) {
+    throw new Error(`Unsupported VITA consent type: ${input.consentType}`);
+  }
+  if (
+    input.consentType === 'benefits_cross_enrollment' &&
+    input.formVersion !== BENEFITS_CROSS_ENROLLMENT_FORM_VERSION
+  ) {
+    throw Object.assign(
+      new Error(
+        'Benefits cross-enrollment consent must use the server-governed artifact',
+      ),
+      { code: 'INVALID_BENEFITS_CONSENT_ARTIFACT', statusCode: 422 },
+    );
+  }
+}
+
+function consentRow(
+  input: CaptureConsentInput,
+  tenantId: string,
+  signedAt: Date,
+) {
+  return {
+    tenantId,
+    intakeSessionId: input.intakeSessionId ?? null,
+    returnId: input.returnId ?? null,
+    userId: input.userId ?? null,
+    consentType: input.consentType,
+    formVersion: input.formVersion,
+    ip: input.ip ?? null,
+    userAgent: input.userAgent ?? null,
+    grantedAt: signedAt,
+    ...detailColumns(input.details),
+  };
+}
+
+export async function captureConsent(
+  input: CaptureConsentInput,
+): Promise<ConsentRecord> {
+  const tenantId = requireProductTenantId(input.tenantId);
+  assertKnownConsentArtifact(input);
+  const signedAt = input.signedAt ?? new Date();
+  assertTaxpayerConsentDetails(input.consentType, input.details, signedAt);
+  const rows = await db
+    .insert(consentRecords)
+    .values(consentRow(input, tenantId, signedAt))
+    .returning();
+  const record = rows[0];
+  // Scope the audit event to the return (when known) so a return's full history
+  // — including consent — can be reconstructed. Falls back to the consent id.
+  // Keys and dates only: the audit row never stores the typed name or free text.
+  await recordRequiredAudit({
+    tenantId: record.tenantId,
+    userId: record.userId,
+    action: 'VITA_CONSENT_CAPTURED',
+    resourceType: record.returnId ? 'return' : 'consent',
+    resourceId: record.returnId ?? record.id,
+    outcome: 'success',
+    details: {
+      consentType: input.consentType,
+      formVersion: input.formVersion,
+      consentId: record.id,
+      expiresAt: record.expiresAt,
+      copyGivenAt: record.copyGivenAt,
+    },
+  });
+  return record;
+}
+
+export interface RecordSignatureInput {
+  tenantId: string;
+  returnId: string;
+  intakeSessionId?: string;
+  signerUserId: string;
+  signerRole: 'taxpayer' | 'spouse' | 'preparer' | 'ero';
+  documentContent: string; // server-derived return XML / canonical JSON
+  signatureMethod: 'typed_name' | 'pin' | 'click_to_sign';
+  typedName?: string;
+  ip?: string;
+  userAgent?: string;
+}
+
+export async function recordSignature(
+  input: RecordSignatureInput,
+): Promise<SignatureRecord> {
+  const tenantId = requireProductTenantId(input.tenantId);
+  const documentHash = hashDocument(input.documentContent);
+  const hmac = computeHmac(documentHash, input.signerUserId, input.signerRole);
+
+  const rows = await db
+    .insert(signatureRecords)
+    .values({
+      tenantId,
+      returnId: input.returnId,
+      intakeSessionId: input.intakeSessionId ?? null,
+      signerUserId: input.signerUserId,
+      signerRole: input.signerRole,
+      documentHash,
+      signatureMethod: input.signatureMethod,
+      typedName: input.typedName ?? null,
+      hmac,
+      ip: input.ip ?? null,
+      userAgent: input.userAgent ?? null,
+    })
+    .returning();
+
+  const record = rows[0];
+  await recordRequiredAudit({
+    tenantId: record.tenantId,
+    userId: input.signerUserId,
+    action: 'VITA_SIGNATURE_RECORDED',
+    resourceType: 'return',
+    resourceId: input.returnId,
+    outcome: 'success',
+    details: {
+      signerRole: input.signerRole,
+      signatureMethod: input.signatureMethod,
+    },
+  });
+  return record;
+}
+
+/**
+ * The document a taxpayer signs and the IRS receives: the stored Form 1040
+ * XML. There is no fallback; a return without XML cannot be signed or sent.
+ */
+export function filingDocumentFor(
+  ret: Pick<FederalTaxReturn, 'form1040Xml'>,
+): string | null {
+  return ret.form1040Xml ? ret.form1040Xml : null;
+}
+
+/**
+ * The return content a quality review covers: the stored Form 1040 XML when
+ * it exists, otherwise the figures and form data in a fixed order. The
+ * reviewed hash stops matching when the return changes after review.
+ * Signatures cover filingDocumentFor only.
+ */
+export function signedReturnContent(ret: FederalTaxReturn): string {
+  const xml = filingDocumentFor(ret);
+  if (xml) return xml;
+  return JSON.stringify({
+    id: ret.id,
+    taxYear: ret.taxYear,
+    filingStatus: ret.filingStatus ?? null,
+    adjustedGrossIncome: ret.adjustedGrossIncome ?? null,
+    taxableIncome: ret.taxableIncome ?? null,
+    totalTax: ret.totalTax ?? null,
+    refundAmount: ret.refundAmount ?? null,
+    form1040Data: ret.form1040Data ?? null,
+  });
+}
+
+/** Verify a signature record against the current document content. */
+export function verifySignature(
+  record: SignatureRecord,
+  documentContent: string,
+): boolean {
+  const documentHash = hashDocument(documentContent);
+  if (documentHash !== record.documentHash) return false;
+  const expected = computeHmac(
+    documentHash,
+    record.signerUserId || '',
+    record.signerRole,
+  );
+  const a = Buffer.from(expected, 'hex');
+  const b = Buffer.from(record.hmac, 'hex');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * Record a preparer attestation for a return.
+ */
+export async function recordPreparerAttestation(
+  returnId: string,
+  preparerUserId: string,
+  attestationText: string,
+  tenantId: string,
+) {
+  const tenant = requireProductTenantId(tenantId);
+  // One attestation row per return. A new attestation is for newly built XML,
+  // so any earlier quality review no longer applies.
+  const existing = await db
+    .select({ id: eroAttestations.id })
+    .from(eroAttestations)
+    .where(
+      and(
+        eq(eroAttestations.returnId, returnId),
+        eq(eroAttestations.tenantId, tenant),
+      ),
+    );
+  const values = {
+    preparerUserId,
+    attestationText,
+    attestedAt: new Date(),
+    reviewerUserId: null,
+    reviewedAt: null,
+  };
+  const rows =
+    existing.length > 0
+      ? await db
+          .update(eroAttestations)
+          .set(values)
+          .where(
+            and(
+              eq(eroAttestations.returnId, returnId),
+              eq(eroAttestations.tenantId, tenant),
+            ),
+          )
+          .returning()
+      : await db
+          .insert(eroAttestations)
+          .values({ tenantId: tenant, returnId, ...values })
+          .returning();
+  await recordRequiredAudit({
+    tenantId: tenant,
+    userId: preparerUserId,
+    action: 'VITA_PREPARER_ATTESTATION',
+    resourceType: 'return',
+    resourceId: returnId,
+    outcome: 'success',
+  });
+  return rows[0];
+}
+
+/**
+ * Clear everything that approved a return's earlier content: its Form 1040
+ * and Form 502 XML, the preparer attestation and the quality review. Earlier
+ * signatures stay as evidence but no longer verify, because they were made
+ * over XML that is gone. Call after any change to a return that is not sent.
+ */
+export async function voidFilingApprovals(
+  returnId: string,
+  tenantId: string,
+): Promise<void> {
+  const tenant = requireProductTenantId(tenantId);
+  await db
+    .update(federalTaxReturns)
+    .set({ form1040Xml: null, efileStatus: 'draft', updatedAt: new Date() })
+    .where(
+      and(
+        eq(federalTaxReturns.id, returnId),
+        eq(federalTaxReturns.tenantId, tenant),
+      ),
+    );
+  await db
+    .update(marylandTaxReturns)
+    .set({ form502Xml: null, updatedAt: new Date() })
+    .where(
+      and(
+        eq(marylandTaxReturns.federalReturnId, returnId),
+        eq(marylandTaxReturns.tenantId, tenant),
+      ),
+    );
+  // Only the preparer attestation is cleared. reviewed_at stays: it records
+  // that the completed return was given for signature, a fact the consent
+  // guard (26 CFR 301.7216-3(b)(2)) reads and that must never be erased. The
+  // review itself goes stale because reviewedReturnHash no longer matches.
+  await db
+    .update(eroAttestations)
+    .set({ attestedAt: null })
+    .where(
+      and(
+        eq(eroAttestations.returnId, returnId),
+        eq(eroAttestations.tenantId, tenant),
+      ),
+    );
+}
+
+/**
+ * Record a quality review by a reviewer. Enforces SoD: reviewer !== preparer.
+ */
+export async function recordQualityReview(
+  returnId: string,
+  reviewerUserId: string,
+  tenantId: string,
+) {
+  const tenant = requireProductTenantId(tenantId);
+  const existing = await db
+    .select()
+    .from(eroAttestations)
+    .where(
+      and(
+        eq(eroAttestations.returnId, returnId),
+        eq(eroAttestations.tenantId, tenant),
+      ),
+    )
+    .limit(1);
+
+  if (existing.length > 0 && existing[0].preparerUserId === reviewerUserId) {
+    await recordAudit({
+      tenantId: tenant,
+      userId: reviewerUserId,
+      action: 'VITA_SOD_VIOLATION',
+      resourceType: 'return',
+      resourceId: returnId,
+      outcome: 'denied',
+      details: { reason: 'reviewer_equals_preparer' },
+    });
+    const e = new Error(
+      'Separation of duties: quality reviewer cannot be the preparer',
+    );
+    (e as Error & { code?: string }).code = 'SOD_VIOLATION';
+    throw e;
+  }
+
+  if (existing.length > 0 && !existing[0].attestedAt) {
+    const e = new Error(
+      'Cannot record quality review: the preparer has not attested to the current return',
+    );
+    (e as Error & { code?: string }).code = 'NO_PREPARER';
+    throw e;
+  }
+
+  if (existing.length > 0) {
+    const returnRows = await db
+      .select()
+      .from(federalTaxReturns)
+      .where(
+        and(
+          eq(federalTaxReturns.id, returnId),
+          eq(federalTaxReturns.tenantId, tenant),
+        ),
+      )
+      .limit(1);
+    const certification =
+      await vitaCertificationValidationService.validateReviewerCertification(
+        reviewerUserId,
+        returnRows[0]?.form1040Data ?? {},
+        tenant,
+      );
+    if (!certification.isValid) {
+      await recordAudit({
+        tenantId: tenant,
+        userId: reviewerUserId,
+        action: 'VITA_CERTIFICATION_DENIED',
+        resourceType: 'return',
+        resourceId: returnId,
+        outcome: 'denied',
+        details: {
+          requiredCertification: certification.requiredCertification,
+          reviewerCertification: certification.reviewerCertification,
+        },
+      });
+      const e = new Error(
+        certification.errorMessage ??
+          `Active ${certification.requiredCertification} VITA certification is required`,
+      );
+      (e as Error & { code?: string }).code = 'CERTIFICATION_REQUIRED';
+      throw e;
+    }
+
+    const reviewedReturn = returnRows[0];
+    if (!reviewedReturn) {
+      const e = new Error('Cannot record quality review: return not found');
+      (e as Error & { code?: string }).code = 'NOT_FOUND';
+      throw e;
+    }
+    await db
+      .update(eroAttestations)
+      .set({
+        reviewerUserId,
+        reviewedAt: new Date(),
+        reviewedReturnHash: hashDocument(signedReturnContent(reviewedReturn)),
+      })
+      .where(
+        and(
+          eq(eroAttestations.id, existing[0].id),
+          eq(eroAttestations.tenantId, tenant),
+        ),
+      );
+  } else {
+    // No attestation yet — cannot review a return with no preparer.
+    const e = new Error(
+      'Cannot record quality review: no preparer attestation exists for this return',
+    );
+    (e as Error & { code?: string }).code = 'NO_PREPARER';
+    throw e;
+  }
+
+  await recordRequiredAudit({
+    tenantId: tenant,
+    userId: reviewerUserId,
+    action: 'VITA_QUALITY_REVIEW',
+    resourceType: 'return',
+    resourceId: returnId,
+    outcome: 'success',
+  });
+}
+
+/**
+ * True when the return owner gave an IRS e-file consent that is not revoked.
+ * Use and disclosure consents never count here: they are not a condition of
+ * filing (26 CFR 301.7216-3(a)(1)).
+ */
+function hasOwnerEfileConsent(
+  consents: ConsentRecord[],
+  ownerId: string | null,
+): boolean {
+  if (!ownerId) return false;
+  return consents.some(
+    (c) =>
+      c.consentType === 'irs_efile' && !c.revokedAt && c.userId === ownerId,
+  );
+}
+
+export interface QueueReadiness {
+  ready: boolean;
+  missing: string[];
+}
+
+/**
+ * Determine whether a return satisfies all gates required to enter the e-file
+ * queue: consent + taxpayer signature + preparer attestation + quality review by
+ * a DIFFERENT user.
+ *
+ * Identity is validated, not merely existence: the IRS e-file consent must be
+ * the 'irs_efile' type AND authored by the return's OWNING taxpayer, and the
+ * taxpayer signature must be signed by that same owning taxpayer. This defends
+ * against forged/legacy artifacts whose userIds do not match the return owner.
+ */
+export async function assertReadyForQueue(
+  returnId: string,
+  tenantId: string,
+): Promise<QueueReadiness> {
+  const tenant = requireProductTenantId(tenantId);
+  const missing: string[] = [];
+
+  const retRows = await db
+    .select()
+    .from(federalTaxReturns)
+    .where(
+      and(
+        eq(federalTaxReturns.id, returnId),
+        eq(federalTaxReturns.tenantId, tenant),
+      ),
+    )
+    .limit(1);
+  const ret = retRows[0];
+  const ownerId = ret?.taxpayerUserId ?? null;
+  if (!ret) missing.push('return');
+  if (!ownerId) missing.push('return_owner');
+
+  const consents = await db
+    .select()
+    .from(consentRecords)
+    .where(
+      and(
+        eq(consentRecords.returnId, returnId),
+        eq(consentRecords.tenantId, tenant),
+      ),
+    );
+  // A valid e-file consent must be the intended type AND authored by the owner.
+  const validConsent = hasOwnerEfileConsent(consents, ownerId);
+  if (!validConsent) missing.push('consent_record');
+
+  const taxpayerSigs = await db
+    .select()
+    .from(signatureRecords)
+    .where(
+      and(
+        eq(signatureRecords.returnId, returnId),
+        eq(signatureRecords.tenantId, tenant),
+        eq(signatureRecords.signerRole, 'taxpayer'),
+      ),
+    );
+  // The taxpayer signature must be signed by the return's owning taxpayer
+  // and must verify against the exact XML that will be sent (IRS Pub 1345:
+  // the taxpayer signs Form 8879 for the return as transmitted).
+  const document = ret ? filingDocumentFor(ret) : null;
+  if (!document) missing.push('form1040_xml');
+  const ownerSigs = taxpayerSigs.filter(
+    (s) => !!ownerId && s.signerUserId === ownerId,
+  );
+  if (ownerSigs.length === 0) {
+    missing.push('taxpayer_signature');
+  } else if (
+    !document ||
+    !ownerSigs.some((s) => verifySignature(s, document))
+  ) {
+    // The XML changed or was voided after the taxpayer signed.
+    missing.push('taxpayer_signature_matches_return');
+  }
+
+  const attestations = await db
+    .select()
+    .from(eroAttestations)
+    .where(
+      and(
+        eq(eroAttestations.returnId, returnId),
+        eq(eroAttestations.tenantId, tenant),
+      ),
+    )
+    .limit(1);
+
+  if (attestations.length === 0 || !attestations[0].attestedAt) {
+    missing.push('preparer_attestation');
+  }
+  const att = attestations[0];
+  if (!att || !att.reviewerUserId || !att.reviewedAt) {
+    missing.push('quality_review');
+  } else if (att.reviewerUserId === att.preparerUserId) {
+    missing.push('quality_review_different_user');
+  } else {
+    // The review covers the return as it was approved; a later change
+    // needs a new review.
+    if (
+      !ret ||
+      att.reviewedReturnHash !== hashDocument(signedReturnContent(ret))
+    ) {
+      missing.push('quality_review_matches_return');
+    }
+    const certification =
+      await vitaCertificationValidationService.validateReviewerCertification(
+        att.reviewerUserId,
+        ret?.form1040Data ?? {},
+        tenant,
+      );
+    if (!certification.isValid) {
+      missing.push('reviewer_certification');
+    }
+  }
+
+  const ready = missing.length === 0;
+  if (!ready) {
+    logger.warn('Return not ready for queue', { returnId, missing });
+  }
+  return { ready, missing };
+}
+
+export const consentSignatureService = {
+  captureConsent,
+  recordSignature,
+  verifySignature,
+  recordPreparerAttestation,
+  recordQualityReview,
+  assertReadyForQueue,
+  signedReturnContent,
+  voidFilingApprovals,
+  filingDocumentFor,
+  hashDocument,
+  computeHmac,
+};
+
+export default consentSignatureService;

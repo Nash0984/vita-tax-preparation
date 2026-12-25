@@ -1,0 +1,22 @@
+{
+  "description": "Preserved values copied from the former NYC SNA fallback table and interface approximation. This file is historical evidence only and is not read by calculations.",
+  "sourceCapture": {
+    "formerRuntimeTableLabel": "NYC_SNA_MONTHLY_STANDARD",
+    "formerApproximationLabel": "NYC_SNA_INCOME_FPL_PCT_APPROX",
+    "sourceCommentYearLabel": 2024,
+    "effectiveFrom": null,
+    "effectiveThrough": null
+  },
+  "monthlyStandardsDollarsByHouseholdSize": {
+    "1": 789,
+    "2": 1038,
+    "3": 1342,
+    "4": 1583,
+    "5": 1848,
+    "6": 2107,
+    "7": 2326,
+    "8": 2570
+  },
+  "interfaceIncomeLimitFplApproximation": 0.38,
+  "runtimeUse": "none"
+}

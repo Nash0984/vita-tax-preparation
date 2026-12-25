@@ -1,0 +1,19 @@
+packages:
+  - app
+  - lib/*
+
+catalog:
+  '@playwright/test': ^1.64.1
+  '@types/node': ^25.9.9
+  '@types/react': ~19.2.18
+  '@types/react-dom': ~19.2.7
+  '@vitejs/plugin-react': ^5.2.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tsx: ^4.23.15
+  typescript: ~5.9.3
+  vite: ^7.3.7
+  zod: ^3.25.76
+
+onlyBuiltDependencies:
+  - esbuild

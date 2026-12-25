@@ -1,0 +1,386 @@
+import { Router, type Request, type Response } from 'express';
+import { z } from 'zod';
+import { storage } from '../intake/storage';
+import { requireAuth } from '../identity/auth';
+import { requireRole } from '../identity/rbac';
+import { audit, recordRequiredDenialAudit } from '../compliance/audit';
+import { voidFilingApprovals } from '../filing/consentSignature.service';
+import {
+  authorizeReturn,
+  authContextFromRequest,
+  SENT_RETURN_STATUSES,
+} from '../filing/returnAccess';
+import {
+  vitaTaxRulesEngine,
+  type VITATaxInput,
+} from '../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
+import { PDFDocument } from 'pdf-lib';
+import {
+  buildReturnDocumentData,
+  numberValue,
+  record,
+} from './returnDocumentData';
+import { Form1040Generator } from '../tax/form1040Generator';
+import { Form502Generator } from '../tax/form502Generator';
+
+const router = Router();
+
+router.use(requireAuth);
+
+const STAFF_ROLES = [
+  'vita_preparer',
+  'vita_quality_reviewer',
+  'vita_site_coordinator',
+  'admin',
+] as const;
+
+
+async function combinePdfBuffers(buffers: Buffer[]): Promise<Buffer> {
+  const combined = await PDFDocument.create();
+  for (const buffer of buffers) {
+    const source = await PDFDocument.load(buffer);
+    const pages = await combined.copyPages(source, source.getPageIndices());
+    pages.forEach((page) => combined.addPage(page));
+  }
+  return Buffer.from(await combined.save());
+}
+
+// GET /api/returns -> { returns: [...] }
+// Taxpayers see only their OWN returns; staff see tenant-scoped returns.
+router.get('/', async (req, res, next) => {
+  try {
+    const ctx = authContextFromRequest(req);
+    const filter =
+      ctx.role === 'taxpayer'
+        ? { tenantId: ctx.tenantId, taxpayerUserId: ctx.userId }
+        : ctx.role === 'vita_preparer'
+          ? { tenantId: ctx.tenantId, assignedVolunteerId: ctx.userId }
+          : { tenantId: ctx.tenantId };
+    const returns = await storage.getFederalTaxReturns(filter);
+    res.json({ returns });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/returns/:id/pdf -> printable taxpayer copy (1040 + 502 when present)
+router.get(
+  '/:id/pdf',
+  audit('VITA_RETURN_PDF_EXPORT', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const federalReturn = await authorizeReturn(
+        ctx,
+        req.params.id as string,
+        {
+          allowTaxpayerOwner: true,
+          roles: [...STAFF_ROLES],
+          action: 'return_pdf_export',
+        },
+      );
+      if (
+        !federalReturn.form1040Data ||
+        typeof federalReturn.form1040Data !== 'object'
+      ) {
+        res.status(422).json({
+          error: {
+            code: 'RETURN_NOT_READY',
+            message:
+              'This return does not have completed tax information to print yet',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+
+      const marylandReturn = await storage.getMarylandTaxReturnByFederalId(
+        federalReturn.id,
+      );
+      const data = buildReturnDocumentData(federalReturn, marylandReturn);
+      const federalPdf = await new Form1040Generator().generateForm1040(
+        data.personalInfo,
+        data.taxInput,
+        data.taxResult,
+        { taxYear: federalReturn.taxYear },
+      );
+      const pdfs = [federalPdf];
+      if (marylandReturn && data.mdPersonalInfo && data.mdInput) {
+        const marylandPdf = await new Form502Generator().generateForm502(
+          data.mdPersonalInfo,
+          data.taxInput,
+          data.taxResult,
+          data.mdInput,
+          { taxYear: federalReturn.taxYear },
+        );
+        pdfs.push(marylandPdf.pdf);
+      }
+      const combined = await combinePdfBuffers(pdfs);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="tax-return-${federalReturn.taxYear}.pdf"`,
+      );
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.send(combined);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// The fields a preparer may set when creating a return. E-file status,
+// generated XML, review records and calculated figures come from their own
+// server steps, never from the request body.
+const newReturnFields = z
+  .object({
+    intakeSessionId: z.string().trim().min(1).max(128),
+    taxYear: z.number().int().min(2000).max(2100),
+    filingStatus: z.string().max(32).nullable(),
+    form1040Data: z.record(z.string(), z.unknown()).nullable(),
+  })
+  .partial()
+  // The tax year must be stated: the column default would file a 2024 return.
+  // The intake session names the owner, so it is required too.
+  .required({ intakeSessionId: true, taxYear: true })
+  .strict();
+
+// A return queued for or sent to the IRS cannot change here; corrections
+// go through POST /api/efile/:id/correct.
+const RETURN_STATUSES_LOCKED_FOR_EDIT = new Set(SENT_RETURN_STATUSES);
+
+// The only return fields a preparer may set directly. Calculated figures,
+// e-file status, ownership and review records are set by their own steps.
+const editableReturnFields = z
+  .object({
+    filingStatus: z.string().max(32).nullable(),
+    taxYear: z.number().int().min(2000).max(2100),
+    form1040Data: z.record(z.string(), z.unknown()).nullable(),
+  })
+  .partial()
+  .strict();
+
+function refuseReturnFields(
+  req: Request,
+  res: Response,
+  error: z.ZodError,
+  message: string,
+): void {
+  res.status(422).json({
+    error: {
+      code: 'RETURN_FIELDS_NOT_EDITABLE',
+      message,
+      details: error.issues.map((i) => i.path.join('.') || i.message),
+      requestId: req.requestId,
+    },
+  });
+}
+
+function refuseLockedReturn(
+  req: Request,
+  res: Response,
+  efileStatus: string,
+): boolean {
+  if (!RETURN_STATUSES_LOCKED_FOR_EDIT.has(efileStatus)) return false;
+  res.status(409).json({
+    error: {
+      code: 'RETURN_LOCKED_FOR_EFILE',
+      message:
+        'This return is queued for or sent to the IRS. Use the correction step to change it.',
+      requestId: req.requestId,
+    },
+  });
+  return true;
+}
+
+// GET /api/returns/:id -> { return }
+router.get('/:id', async (req, res, next) => {
+  try {
+    const ctx = authContextFromRequest(req);
+    const ret = await authorizeReturn(ctx, req.params.id as string, {
+      allowTaxpayerOwner: true,
+      roles: [...STAFF_ROLES],
+      action: 'return_get',
+    });
+    res.json({ return: ret });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/returns -> { return }
+router.post(
+  '/',
+  requireRole('vita_preparer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_RETURN_CREATE', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const parsed = newReturnFields.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        refuseReturnFields(
+          req,
+          res,
+          parsed.error,
+          'A new return needs intakeSessionId and taxYear and takes only those, filingStatus and form1040Data.',
+        );
+        return;
+      }
+      const { intakeSessionId, ...content } = parsed.data;
+      const intakeSession = await storage.getIntakeSessionForTenant(
+        intakeSessionId,
+        ctx.tenantId,
+      );
+      if (
+        !intakeSession ||
+        (ctx.role === 'vita_preparer' &&
+          intakeSession.assignedVolunteerId !== ctx.userId)
+      ) {
+        await recordRequiredDenialAudit(req, {
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          action: 'VITA_RETURN_ACCESS_DENIED',
+          resourceType: 'intake_session',
+          resourceId: intakeSessionId,
+          outcome: 'denied',
+          details: {
+            reason: intakeSession
+              ? 'intake_session_not_assigned_to_preparer'
+              : 'intake_session_not_found',
+          },
+        });
+        res.status(404).json({
+          error: {
+            code: 'NOT_FOUND',
+            message: 'Intake session not found',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      // The return owner comes from the intake record, never from the caller.
+      const ret = await storage.createFederalTaxReturn({
+        ...content,
+        intakeSessionId,
+        taxpayerUserId: intakeSession.taxpayerUserId ?? null,
+        tenantId: ctx.tenantId,
+      });
+      res.status(201).json({ return: ret });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// PATCH /api/returns/:id -> { return }
+router.patch(
+  '/:id',
+  requireRole('vita_preparer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_RETURN_UPDATE', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const existing = await authorizeReturn(ctx, req.params.id as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
+        action: 'return_update',
+      });
+      if (refuseLockedReturn(req, res, existing.efileStatus)) return;
+      const parsed = editableReturnFields.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        refuseReturnFields(
+          req,
+          res,
+          parsed.error,
+          'Only filingStatus, taxYear and form1040Data can be changed here.',
+        );
+        return;
+      }
+      // Any content change makes the calculated figures stale; the return is
+      // recalculated. voidFilingApprovals clears the XML and the preparer
+      // attestation, so the return needs new XML, a new review and a new
+      // signature before the e-file queue accepts it.
+      const { generatedXml: _staleXml, ...review } =
+        (existing.qualityReview as Record<string, unknown> | null) ?? {};
+      await storage.updateFederalTaxReturn(existing.id, {
+        ...parsed.data,
+        qualityReview: review,
+        adjustedGrossIncome: null,
+        taxableIncome: null,
+        totalTax: null,
+        refundAmount: null,
+      });
+      await voidFilingApprovals(existing.id, existing.tenantId);
+      const ret = await storage.getFederalTaxReturn(existing.id);
+      res.json({ return: ret });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// POST /api/returns/:id/calculate -> { return, calculation }
+router.post(
+  '/:id/calculate',
+  requireRole('vita_preparer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_RETURN_UPDATE', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.id as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
+        action: 'return_calculate',
+      });
+      if (refuseLockedReturn(req, res, ret.efileStatus)) return;
+
+      const data = (ret.form1040Data as Record<string, any>) || {};
+      const income = data.income || {};
+      const investmentIncome =
+        Number(income.interest ?? 0) + Number(income.dividends ?? 0);
+      const input: VITATaxInput = {
+        filingStatus: (ret.filingStatus ||
+          'single') as VITATaxInput['filingStatus'],
+        taxYear: ret.taxYear,
+        wages: Number(income.w2Income ?? income.wages ?? 0),
+        otherIncome: investmentIncome,
+        investmentIncome,
+        selfEmploymentIncome: income.selfEmploymentIncome
+          ? Number(income.selfEmploymentIncome)
+          : undefined,
+        businessExpenses: income.businessExpenses
+          ? Number(income.businessExpenses)
+          : undefined,
+        numberOfQualifyingChildren: Number(
+          data.numberOfQualifyingChildren ?? data.dependents?.length ?? 0,
+        ),
+        dependents: Number(
+          Array.isArray(data.dependents)
+            ? data.dependents.length
+            : (data.dependents ?? 0),
+        ),
+        marylandCounty: data.address?.county || data.marylandCounty || '',
+        marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
+      };
+
+      const calc = await vitaTaxRulesEngine.calculateTax(input);
+
+      await storage.updateFederalTaxReturn(ret.id, {
+        adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
+        taxableIncome: calc.federalTax.taxableIncome,
+        totalTax: calc.federalTax.totalFederalTax,
+        refundAmount: calc.totalRefund,
+      });
+      // New totals change the filing; earlier XML, review and signature lapse.
+      await voidFilingApprovals(ret.id, ret.tenantId);
+      const updated = await storage.getFederalTaxReturn(ret.id);
+
+      res.json({ return: updated, calculation: calc });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+export default router;

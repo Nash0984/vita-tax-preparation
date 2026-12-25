@@ -1,0 +1,38 @@
+{
+  "productId": "jawn_vita_efile_diy",
+  "databaseOwnership": "dedicated_required",
+  "databaseBoundary": {
+    "databaseId": "jawn_vita_efile_diy",
+    "schema": "jawn_vita_efile_diy",
+    "runtimeRole": "jawn_vita_efile_diy_runtime",
+    "migrationOwner": "jawn_vita_efile_diy_migrations",
+    "backupRestoreContract": "jawn_vita_efile_diy_backup_restore",
+    "retentionPolicy": "jawn_vita_efile_diy_retention",
+    "auditStream": "jawn_vita_efile_diy.audit_event"
+  },
+  "authoritativeRecords": [
+    "taxpayer",
+    "taxpayer_consent",
+    "intake_session",
+    "tax_return",
+    "tax_year_configuration",
+    "tax_document",
+    "tax_document_field",
+    "tax_document_extraction_run",
+    "preparer_assignment",
+    "preparer_attestation",
+    "quality_review",
+    "taxpayer_signature",
+    "efile_submission",
+    "efile_submission_attempt",
+    "efile_rejection",
+    "tax_return_correction",
+    "vita_site",
+    "vita_sponsor",
+    "volunteer_certification",
+    "audit_event"
+  ],
+  "serverSideAccessRequired": true,
+  "directClientDatabaseAccessAllowed": false,
+  "implementationStatus": "implemented"
+}

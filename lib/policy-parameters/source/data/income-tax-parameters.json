@@ -1,0 +1,559 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedTier": 0,
+  "jurisdictionAliases": {},
+  "parameters": [
+    {
+      "key": "federal.income_tax.education_credit.phaseout.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "phaseOutStartCents": {"joint":16000000,"other":8000000},
+        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+      },
+      "unit": "USD cents by filing-status group",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 25A(d)(1); IRS Publication 970 (2024)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p970--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.education_credit.phaseout.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "phaseOutStartCents": {"joint":16000000,"other":8000000},
+        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+      },
+      "unit": "USD cents by filing-status group",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 25A(d)(1); IRS Publication 970 (2025)",
+      "sourceUrl": "https://www.irs.gov/publications/p970"
+    },
+    {
+      "key": "federal.income_tax.education_credit.phaseout.2026",
+      "jurisdictionCode": "US",
+      "value": {
+        "phaseOutStartCents": {"joint":16000000,"other":8000000},
+        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+      },
+      "unit": "USD cents by filing-status group",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 25A(d)(1)",
+      "sourceUrl": "https://uscode.house.gov/us/usc/119-118/t26/s25A"
+    },
+    {
+      "key": "federal.income_tax.brackets.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "single": [{"upperLimit":11600,"rate":0.1},{"upperLimit":47150,"rate":0.12},{"upperLimit":100525,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243725,"rate":0.32},{"upperLimit":609350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_jointly": [{"upperLimit":23200,"rate":0.1},{"upperLimit":94300,"rate":0.12},{"upperLimit":201050,"rate":0.22},{"upperLimit":383900,"rate":0.24},{"upperLimit":487450,"rate":0.32},{"upperLimit":731200,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_separately": [{"upperLimit":11600,"rate":0.1},{"upperLimit":47150,"rate":0.12},{"upperLimit":100525,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243725,"rate":0.32},{"upperLimit":365600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "head_of_household": [{"upperLimit":16550,"rate":0.1},{"upperLimit":63100,"rate":0.12},{"upperLimit":100500,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243700,"rate":0.32},{"upperLimit":609350,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+      },
+      "unit": "USD taxable income and marginal rate",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2023-34; tax year 2024 federal income tax brackets",
+      "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
+    },
+    {
+      "key": "federal.income_tax.standard_deduction.2024",
+      "jurisdictionCode": "US",
+      "value": {"single":14600,"married_filing_jointly":29200,"married_filing_separately":14600,"head_of_household":21900,"qualifying_surviving_spouse":29200},
+      "unit": "USD per tax year and filing status",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2023-34; tax year 2024 standard deduction",
+      "sourceUrl": "https://www.irs.gov/newsroom/irs-provides-tax-inflation-adjustments-for-tax-year-2024"
+    },
+    {
+      "key": "federal.income_tax.ctc.2024",
+      "jurisdictionCode": "US",
+      "value": {"perChild":2000,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "unit": "USD per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRS Publication 17, tax year 2024; Internal Revenue Code section 24",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p17--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.eitc_investment_income_limit.2024",
+      "jurisdictionCode": "US",
+      "value": 11600,
+      "unit": "USD per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRS Publication 596, tax year 2024",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p596--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.eitc.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "0":{"earnedIncomeLimit":8260,"maxCredit":632,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":17250,"other":10330},"phaseOutEnd":{"joint":25511,"other":18591}},
+        "1":{"earnedIncomeLimit":12390,"maxCredit":4213,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":56004,"other":49084}},
+        "2":{"earnedIncomeLimit":17400,"maxCredit":6960,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":62688,"other":55768}},
+        "3":{"earnedIncomeLimit":17400,"maxCredit":7830,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":66819,"other":59899}}
+      },
+      "unit": "USD per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRS Publication 596 and Revenue Procedure 2023-34, tax year 2024 EITC",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p596--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.brackets.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "single": [{"upperLimit":11925,"rate":0.1},{"upperLimit":48475,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250525,"rate":0.32},{"upperLimit":626350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_jointly": [{"upperLimit":23850,"rate":0.1},{"upperLimit":96950,"rate":0.12},{"upperLimit":206700,"rate":0.22},{"upperLimit":394600,"rate":0.24},{"upperLimit":501050,"rate":0.32},{"upperLimit":751600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_separately": [{"upperLimit":11925,"rate":0.1},{"upperLimit":48475,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250525,"rate":0.32},{"upperLimit":375800,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "head_of_household": [{"upperLimit":17000,"rate":0.1},{"upperLimit":64850,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250500,"rate":0.32},{"upperLimit":626350,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+      },
+      "unit": "USD taxable income and marginal rate",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Federal income tax rates and brackets; Rev. Proc. 2024-40, as modified by Rev. Proc. 2025-32",
+      "sourceUrl": "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
+    },
+    {
+      "key": "federal.income_tax.brackets.2026",
+      "jurisdictionCode": "US",
+      "value": {
+        "single": [{"upperLimit":12400,"rate":0.1},{"upperLimit":50400,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201775,"rate":0.24},{"upperLimit":256225,"rate":0.32},{"upperLimit":640600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_jointly": [{"upperLimit":24800,"rate":0.1},{"upperLimit":100800,"rate":0.12},{"upperLimit":211400,"rate":0.22},{"upperLimit":403550,"rate":0.24},{"upperLimit":512450,"rate":0.32},{"upperLimit":768700,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "married_filing_separately": [{"upperLimit":12400,"rate":0.1},{"upperLimit":50400,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201775,"rate":0.24},{"upperLimit":256225,"rate":0.32},{"upperLimit":384350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
+        "head_of_household": [{"upperLimit":17700,"rate":0.1},{"upperLimit":67450,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201750,"rate":0.24},{"upperLimit":256200,"rate":0.32},{"upperLimit":640600,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+      },
+      "unit": "USD taxable income and marginal rate",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.01",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    },
+    {
+      "key": "federal.income_tax.standard_deduction.2025",
+      "jurisdictionCode": "US",
+      "value": {"single":15750,"married_filing_jointly":31500,"married_filing_separately":15750,"head_of_household":23625,"qualifying_surviving_spouse":31500},
+      "unit": "USD per tax year and filing status",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2025-32, section 3.01",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    },
+    {
+      "key": "federal.income_tax.standard_deduction.2026",
+      "jurisdictionCode": "US",
+      "value": {"single":16100,"married_filing_jointly":32200,"married_filing_separately":16100,"head_of_household":24150,"qualifying_surviving_spouse":32200},
+      "unit": "USD per tax year and filing status",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.14",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    },
+    {
+      "key": "federal.income_tax.amt.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "single": {"exemptionAmount":88100,"rateThreshold":239100},
+        "married_filing_jointly": {"exemptionAmount":137000,"rateThreshold":239100},
+        "married_filing_separately": {"exemptionAmount":68500,"rateThreshold":119550},
+        "head_of_household": {"exemptionAmount":88100,"rateThreshold":239100},
+        "qualifying_surviving_spouse": {"exemptionAmount":137000,"rateThreshold":239100}
+      },
+      "unit": "USD per tax year and filing status",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2024-40, section 3.11; 2025 Instructions for Form 6251",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
+    },
+    {
+      "key": "federal.income_tax.ctc.2025",
+      "jurisdictionCode": "US",
+      "value": {"perChild":2200,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "unit": "USD per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Child Tax Credit guidance for tax year 2025; One Big Beautiful Bill Act (P.L. 119-21)",
+      "sourceUrl": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
+    },
+    {
+      "key": "federal.income_tax.ctc.2026",
+      "jurisdictionCode": "US",
+      "value": {"perChild":2200,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "unit": "USD per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.05; IRC 24",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    },
+    {
+      "key": "federal.income_tax.eitc_investment_income_limit.2025",
+      "jurisdictionCode": "US",
+      "value": 11950,
+      "unit": "USD per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2024-40, section 2.06(2)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf"
+    },
+    {
+      "key": "federal.income_tax.eitc.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "0":{"earnedIncomeLimit":8490,"maxCredit":649,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":17730,"other":10620},"phaseOutEnd":{"joint":26214,"other":19104}},
+        "1":{"earnedIncomeLimit":12730,"maxCredit":4328,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":57554,"other":50434}},
+        "2":{"earnedIncomeLimit":17880,"maxCredit":7152,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":64430,"other":57310}},
+        "3":{"earnedIncomeLimit":17880,"maxCredit":8046,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":68675,"other":61555}}
+      },
+      "unit": "USD per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2024-40, section 2.06",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "sourceEvidence": {
+        "documentSha256": "4de9db6b6662b5c305a59100a027051628823b42fd5817ea4e383ad4c302af1f",
+        "retrievedAt": "2026-10-25T04:50:42Z",
+        "supportingQuotes": [
+          "For taxable years beginning in 2025, the maximum amount of credit for three or more qualifying children is $8,046.",
+          "Completed phaseout amount: married filing jointly $68,675; all other filing statuses $61,555, for three or more qualifying children."
+        ]
+      }
+    },
+    {
+      "key": "dc.income_tax.eitc.childless_income_limit_inclusive_cents.2025",
+      "jurisdictionCode": "DC",
+      "value": 3094100,
+      "unit": "USD cents per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "DC 2025 D-40 Booklet, childless EITC worksheet, Sections A and C, pages 24–26",
+      "sourceUrl": "https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2025_D40_Book_082026_v1.pdf",
+      "sourceEvidence": {
+        "documentSha256": "6c1df426c2a6b4cdbe5182f7b83b3f9c0cf31011ce177f1ce404ed566d1754d0",
+        "retrievedAt": "2026-10-25T04:55:37Z",
+        "supportingQuotes": [
+          "If your earned income or federal adjusted gross income (fed AGI) is greater than $30,941, STOP, you cannot claim this credit.",
+          "This Earned Income Credit Worksheet is for filers without a qualifying child only."
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.eitc.2026",
+      "jurisdictionCode": "US",
+      "value": {
+        "0":{"earnedIncomeLimit":8680,"maxCredit":664,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":18140,"other":10860},"phaseOutEnd":{"joint":26820,"other":19540}},
+        "1":{"earnedIncomeLimit":13020,"maxCredit":4427,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":58863,"other":51593}},
+        "2":{"earnedIncomeLimit":18290,"maxCredit":7316,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":65899,"other":58629}},
+        "3":{"earnedIncomeLimit":18290,"maxCredit":8231,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":70244,"other":62974}}
+      },
+      "unit": "USD per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.06",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
+    },
+    {
+      "key": "federal.income_tax.cdcc.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "qualifyingExpenseCapDollars": {"onePerson":3000,"multiplePersons":6000},
+        "rate": {"basePercent":35,"minimumPercent":20,"agiReductionStartDollars":15000,"agiReductionStepDollars":2000,"reductionPerStepPercent":1}
+      },
+      "unit": "USD and percent per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 21(a)(2)-(3); IRS Publication 503 (2024)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p503--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.cdcc.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "qualifyingExpenseCapDollars": {"onePerson":3000,"multiplePersons":6000},
+        "rate": {"basePercent":35,"minimumPercent":20,"agiReductionStartDollars":15000,"agiReductionStepDollars":2000,"reductionPerStepPercent":1}
+      },
+      "unit": "USD and percent per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 21(a)(2)-(3); IRS Publication 503 (2025)",
+      "sourceUrl": "https://www.irs.gov/publications/p503"
+    },
+    {
+      "key": "federal.income_tax.aotc.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "maximumQualifiedExpensesPerStudentDollars": 4000,
+        "firstExpenseBandDollars": 2000,
+        "firstBandCreditPercent": 100,
+        "remainingBandCreditPercent": 25,
+        "maximumCreditPerStudentDollars": 2500,
+        "refundableCreditPercent": 40
+      },
+      "unit": "USD and percent per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 25A(b), (d), and (i); IRS Publication 970 (2024)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/p970--2024.pdf"
+    },
+    {
+      "key": "federal.income_tax.aotc.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "maximumQualifiedExpensesPerStudentDollars": 4000,
+        "firstExpenseBandDollars": 2000,
+        "firstBandCreditPercent": 100,
+        "remainingBandCreditPercent": 25,
+        "maximumCreditPerStudentDollars": 2500,
+        "refundableCreditPercent": 40
+      },
+      "unit": "USD and percent per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "26 U.S.C. § 25A(b), (d), and (i); IRS Publication 970 (2025)",
+      "sourceUrl": "https://www.irs.gov/publications/p970"
+    },
+    {
+      "key": "md.income_tax.brackets.2025",
+      "jurisdictionCode": "MD",
+      "value": {
+        "single":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":500000,"rate":0.0575},{"upperLimit":1000000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
+        "married_filing_separately":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":500000,"rate":0.0575},{"upperLimit":1000000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
+        "married_filing_jointly":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":600000,"rate":0.0575},{"upperLimit":1200000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
+        "head_of_household":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":600000,"rate":0.0575},{"upperLimit":1200000,"rate":0.0625},{"upperLimit":null,"rate":0.065}]
+      },
+      "unit": "USD taxable income and marginal rate",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "Comptroller of Maryland, 2025 Maryland Income Tax Rates and Brackets",
+      "sourceUrl": "https://www.marylandtaxes.gov/individual/income/tax-info/tax-rates.php"
+    },
+    {
+      "key": "md.income_tax.brackets.2024",
+      "jurisdictionCode": "MD",
+      "value": {
+        "single":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
+        "married_filing_separately":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
+        "married_filing_jointly":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
+        "head_of_household":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":null,"rate":0.0575}]
+      },
+      "unit": "USD taxable income and marginal rate",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "Comptroller of Maryland, 2024 Maryland State & Local Tax Forms & Instructions, Tax Rate Schedules I and II",
+      "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2024/Resident-Booklet.pdf"
+    },
+    {
+      "key": "california.income_tax.caleitc_income_limit_exclusive_cents.2024",
+      "jurisdictionCode": "CA",
+      "value": 3195100,
+      "unit": "USD cents",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "California Franchise Tax Board, 2024 Form FTB 3514 Instructions, General Information B",
+      "sourceUrl": "https://www.ftb.ca.gov/forms/2024/2024-3514-booklet.pdf"
+    },
+    {
+      "key": "california.income_tax.yctc_income_limit_exclusive_cents.2024",
+      "jurisdictionCode": "CA",
+      "value": 3195100,
+      "unit": "USD cents",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "California Franchise Tax Board, 2024 Form FTB 3514 Instructions, General Information A",
+      "sourceUrl": "https://www.ftb.ca.gov/forms/2024/2024-3514-booklet.pdf"
+    },
+    {
+      "key": "california.income_tax.caleitc_income_limit_exclusive_cents.2025",
+      "jurisdictionCode": "CA",
+      "value": 3290100,
+      "unit": "USD cents",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "California Franchise Tax Board, 2025 Form FTB 3514 Instructions, General Information B",
+      "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html"
+    },
+    {
+      "key": "california.income_tax.yctc_income_limit_exclusive_cents.2025",
+      "jurisdictionCode": "CA",
+      "value": 3290100,
+      "unit": "USD cents",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "California Franchise Tax Board, 2025 Form FTB 3514 Instructions, Young Child Tax Credit",
+      "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514-booklet.html"
+    },
+    {
+      "key": "california.income_tax.eitc.2025",
+      "jurisdictionCode": "CA",
+      "value": {
+        "0": {"minChildren":0,"phaseInRate":0.305,"phaseInEndCents":83600,"maxCreditCents":25500,"phaseOutStartCents":849000,"phaseOutEndCents":2400100},
+        "1": {"minChildren":1,"phaseInRate":0.34,"phaseInEndCents":595600,"maxCreditCents":202500,"phaseOutStartCents":1553700,"phaseOutEndCents":3095000},
+        "2": {"minChildren":2,"phaseInRate":0.4,"phaseInEndCents":839000,"maxCreditCents":335600,"phaseOutStartCents":1653700,"phaseOutEndCents":3095000},
+        "3": {"minChildren":3,"phaseInRate":0.45,"phaseInEndCents":834700,"maxCreditCents":375600,"phaseOutStartCents":1853500,"phaseOutEndCents":3290000}
+      },
+      "unit": "USD cents and rates",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "California Franchise Tax Board, Form 3514 for tax year 2025",
+      "sourceUrl": "https://www.ftb.ca.gov/forms/2025/2025-3514.pdf"
+    },
+    {
+      "key": "pa.tax_forgiveness.schedule_sp.2025",
+      "jurisdictionCode": "PA",
+      "value": {
+        "unmarriedSeparatedDeceased": [
+          [6500,6750,7000,7250,7500,7750,8000,8250,8500,8750],
+          [16000,16250,16500,16750,17000,17250,17500,17750,18000,18250],
+          [25500,25750,26000,26250,26500,26750,27000,27250,27500,27750],
+          [35000,35250,35500,35750,36000,36250,36500,36750,37000,37250],
+          [44500,44750,45000,45250,45500,45750,46000,46250,46500,46750],
+          [54000,54250,54500,54750,55000,55250,55500,55750,56000,56250],
+          [63500,63750,64000,64250,64500,64750,65000,65250,65500,65750],
+          [73000,73250,73500,73750,74000,74250,74500,74750,75000,75250],
+          [82500,82750,83000,83250,83500,83750,84000,84250,84500,84750],
+          [92000,92250,92500,92750,93000,93250,93500,93750,94000,94250]
+        ],
+        "married": [
+          [13000,13250,13500,13750,14000,14250,14500,14750,15000,15250],
+          [22500,22750,23000,23250,23500,23750,24000,24250,24500,24750],
+          [32000,32250,32500,32750,33000,33250,33500,33750,34000,34250],
+          [41500,41750,42000,42250,42500,42750,43000,43250,43500,43750],
+          [51000,51250,51500,51750,52000,52250,52500,52750,53000,53250],
+          [60500,60750,61000,61250,61500,61750,62000,62250,62500,62750],
+          [70000,70250,70500,70750,71000,71250,71500,71750,72000,72250],
+          [79500,79750,80000,80250,80500,80750,81000,81250,81500,81750],
+          [89000,89250,89500,89750,90000,90250,90500,90750,91000,91250],
+          [98500,98750,99000,99250,99500,99750,100000,100250,100500,100750]
+        ],
+        "forgivenessPercentages": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1]
+      },
+      "unit": "USD annual eligibility income and decimal forgiveness rates",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "Pennsylvania Department of Revenue, 2025 PA-40 Instructions, Eligibility Income Tables 1 and 2",
+      "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    },
+    {
+      "key": "pa.income_tax.flat_rate",
+      "jurisdictionCode": "PA",
+      "value": 0.0307,
+      "unit": "decimal rate",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "Pennsylvania Department of Revenue, 2025 PA-40 Instructions",
+      "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
+    },
+    {
+      "key": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
+      "jurisdictionCode": "PA",
+      "value": 10,
+      "unit": "percent",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
+      "sourceUrl": "https://www.pa.gov/wptc"
+    },
+    {
+      "key": "philadelphia.wage_tax.resident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.0375,
+      "unit": "decimal rate",
+      "effectiveFrom": "2024-07-01",
+      "effectiveThrough": "2025-06-30",
+      "status": "approved",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
+    },
+    {
+      "key": "philadelphia.wage_tax.resident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.0374,
+      "unit": "decimal rate",
+      "effectiveFrom": "2025-07-01",
+      "effectiveThrough": "2026-06-30",
+      "status": "approved",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
+    },
+    {
+      "key": "philadelphia.wage_tax.nonresident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.0344,
+      "unit": "decimal rate",
+      "effectiveFrom": "2024-07-01",
+      "effectiveThrough": "2025-06-30",
+      "status": "approved",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
+    },
+    {
+      "key": "philadelphia.wage_tax.nonresident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.0343,
+      "unit": "decimal rate",
+      "effectiveFrom": "2025-07-01",
+      "effectiveThrough": "2026-06-30",
+      "status": "approved",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax Rates",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
+    }
+  ],
+  "taxYearParameters": [
+    {
+      "key": "federal.income_tax.filing_requirements.2025",
+      "jurisdictionCode": "US",
+      "taxYear": 2025,
+      "value": {
+        "single_under65": 15750,
+        "single_65plus": 17750,
+        "hoh_under65": 23625,
+        "hoh_65plus": 25625,
+        "mfj_both_under65": 31500,
+        "mfj_one_65plus": 33100,
+        "mfj_both_65plus": 34700,
+        "qss_under65": 31500,
+        "qss_65plus": 33100,
+        "mfs_spouse_itemizes": 5
+      },
+      "unit": "USD gross income required to file; tax-year and filing-status specific",
+      "status": "approved",
+      "citation": "IRS Publication 501 (2025), Table 1, 2025 Filing Requirements Chart for Most Taxpayers",
+      "sourceUrl": "https://www.irs.gov/publications/p501#en_US_2025_publink1000270109"
+    }
+  ]
+}

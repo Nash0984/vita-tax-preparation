@@ -1,0 +1,95 @@
+/**
+ * Standalone VITA e-file server entrypoint.
+ *
+ * Boot sequence:
+ *  0. Start crash reporting to the agency's self-hosted GlitchTip when
+ *     SENTRY_DSN is set (off otherwise). Its transport uses global fetch, so
+ *     the guard installed in step 1 checks every report.
+ *  1. Install the integration guard (network egress allowlist) FIRST.
+ *  2. Refuse to boot if the session secret is missing.
+ *  3. Security headers, JSON body parsing, request id, session, user/tenant.
+ *  4. Mount API under /api, health check at /api/health.
+ *  5. Serve the built client + SPA fallback only when jawn_vita_efile_diy_serve_client=1.
+ *  6. Listen on jawn_vita_efile_diy_port || PORT || 3004, host 0.0.0.0, with graceful shutdown.
+ */
+
+import { createRequire } from 'node:module';
+
+import { installIntegrationGuard } from './platform/integrationGuard';
+import { logger } from './platform/logger.service';
+import {
+  assertRestrictedDatabaseRole,
+  assertTenantRlsCoverage,
+  closeDatabase,
+} from './platform/db';
+import { createVitaPoolConfig } from './platform/databaseConfig';
+import { createApp } from './app';
+import { runStartupBoundaryChecks } from './platform/startupGate';
+import { assertAuditIntegrityConfigured } from './compliance/audit';
+import { startErrorReporting } from './platform/errorHandler';
+
+// ---- 0. Crash reporting to self-hosted GlitchTip (only when SENTRY_DSN is set)
+startErrorReporting();
+
+// ---- Security safety gates ------------------------------------------------
+if (
+  !process.env.jawn_vita_efile_diy_session_secret &&
+  !process.env.SESSION_SECRET
+) {
+  logger.error('Session secret missing. Refusing to boot.');
+  process.exit(1);
+}
+try {
+  assertAuditIntegrityConfigured();
+} catch (error) {
+  logger.error(
+    error instanceof Error ? error.message : 'Audit integrity key missing',
+  );
+  process.exit(1);
+}
+
+// ---- 1. Network egress guard (before anything can make a request) --------
+installIntegrationGuard();
+
+// Validate the concrete runtime URL before the session store is constructed.
+createVitaPoolConfig();
+const app = createApp();
+
+// ---- Listen ---------------------------------------------------------------
+const port =
+  Number(process.env.jawn_vita_efile_diy_port ?? process.env.PORT) || 3004;
+const host = '0.0.0.0';
+
+let server: ReturnType<typeof app.listen>;
+await runStartupBoundaryChecks(
+  [assertRestrictedDatabaseRole, assertTenantRlsCoverage],
+  () => {
+    server = app.listen(port, host, () => {
+      if (process.connected) process.send?.('api-ready');
+      logger.info('VITA e-file server listening', { port, host });
+    });
+  },
+);
+
+// keep createRequire referenced (parity with lazy requires elsewhere)
+void createRequire;
+
+// ---- Graceful shutdown ----------------------------------------------------
+function shutdown(signal: string): void {
+  logger.info('Shutting down', { signal });
+  server.close(async () => {
+    try {
+      await closeDatabase();
+    } catch {
+      /* ignore */
+    }
+    process.exit(0);
+  });
+  // Force-exit if it hangs.
+  setTimeout(() => process.exit(1), 10_000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+export { app, server };

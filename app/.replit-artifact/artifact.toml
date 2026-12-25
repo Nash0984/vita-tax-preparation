@@ -1,0 +1,35 @@
+kind = "web"
+previewPath = "/jawn-vita-efile-diy/"
+title = "jawn_vita_efile_diy"
+description = "Standalone jawn_vita_efile_diy assisted and self-directed tax preparation and e-filing product."
+version = "1.0.0"
+id = "artifacts/vita-efile"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/jawn-vita-efile-diy/" ]
+localPort = 18702
+
+[services.development]
+run = "pnpm --filter @workspace/jawn_vita_efile_diy run dev"
+
+[services.production.build]
+args = ["pnpm", "--filter", "@workspace/jawn_vita_efile_diy", "run", "build"]
+
+[services.production.run]
+args = ["node", "--enable-source-maps", "artifacts/jawn-vita-efile-diy/dist/server/index.js"]
+
+[services.production.run.env]
+NODE_ENV = "production"
+
+[services.health.startup]
+path = "/jawn-vita-efile-diy/api/health"
+
+[services.env]
+jawn_vita_efile_diy_database_role = "jawn_vita_efile_diy_runtime"
+PORT = "18702"
+jawn_vita_efile_diy_port = "18702"
+jawn_vita_efile_diy_base_path = "/jawn-vita-efile-diy"
+BASE_PATH = "/jawn-vita-efile-diy/"
+jawn_vita_efile_diy_serve_client = "1"

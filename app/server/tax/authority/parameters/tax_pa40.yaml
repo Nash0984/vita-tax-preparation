@@ -1,0 +1,45 @@
+tax_pa40.phl_wage_tax_nonresident_rate_pct:
+  description: TAX_PA40 phl_wage_tax_nonresident_rate_pct
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: PHL
+      jurisdiction_layer: city
+      source_publication: >-
+        City of Philadelphia Revenue Department — Wage Tax Rate (non-resident)
+        CY2025 (phila.gov/departments/department-of-revenue)
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: Phila. Code § 19-1500; Phila. Admin. Code § 19-1502
+      value_cents: null
+      value_percent: 3.43
+      value_text: null
+tax_pa40.phl_wage_tax_resident_rate_pct:
+  description: TAX_PA40 phl_wage_tax_resident_rate_pct
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: PHL
+      jurisdiction_layer: city
+      source_publication: >-
+        City of Philadelphia Revenue Department — Wage Tax Rate (resident)
+        CY2025 (phila.gov/departments/department-of-revenue)
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: Phila. Code § 19-1500; Phila. Admin. Code § 19-1502
+      value_cents: null
+      value_percent: 3.74
+      value_text: null
+tax_pa40.state_tax_rate_pct:
+  description: TAX_PA40 state_tax_rate_pct
+  values:
+    - end_date: '2025-12-31'
+      jurisdiction_code: PA
+      jurisdiction_layer: state
+      source_publication: >-
+        Pennsylvania Department of Revenue — PA-40 Instructions CY2025
+        (revenue.pa.gov)
+      start_date: '2025-01-01'
+      status: approved
+      statutory_citation: 72 P.S. § 7302; 72 P.S. § 7303
+      value_cents: null
+      value_percent: 3.07
+      value_text: null

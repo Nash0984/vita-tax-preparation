@@ -1,0 +1,176 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { requireAuth } from '../identity/auth';
+import { requireRole } from '../identity/rbac';
+import { enforceSeparationOfDuties } from '../compliance/sod';
+import { audit } from '../compliance/audit';
+import { eFileQueueService } from '../filing/eFileQueueService';
+import { mefTransmissionService } from '../filing/mefTransmission.service';
+import {
+  authorizeReturn,
+  authContextFromRequest,
+} from '../filing/returnAccess';
+
+const router = Router();
+
+router.use(requireAuth);
+
+// POST /api/efile/:returnId/submit — queue for transmission.
+// Gated by centralized authorization + separation of duties + readiness.
+router.post(
+  '/:returnId/submit',
+  requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
+        action: 'efile_submit',
+      });
+      next();
+    } catch (err) {
+      next(err);
+    }
+  },
+  enforceSeparationOfDuties(),
+  audit('VITA_EFILE_QUEUE', 'return'),
+  async (req, res, next) => {
+    try {
+      const result = await eFileQueueService.queueForTransmission(
+        req.params.returnId as string,
+        authContextFromRequest(req).tenantId,
+      );
+      res.status(result.success ? 202 : 422).json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// POST /api/efile/:returnId/acknowledgement { acknowledgementXml }
+// Settles a sent return from the MeF acknowledgement staff retrieved from the
+// IRS. The server parses the XML; a typed status is never accepted. A repeat
+// delivery of the same acknowledgement changes nothing.
+router.post(
+  '/:returnId/acknowledgement',
+  requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_MEF_ACKNOWLEDGEMENT', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
+        action: 'efile_acknowledgement',
+      });
+      const parsed = z
+        .object({ acknowledgementXml: z.string().min(1).max(1_000_000) })
+        .strict()
+        .safeParse(req.body);
+      if (!parsed.success) {
+        res.status(422).json({
+          error: {
+            code: 'INVALID_MEF_ACKNOWLEDGEMENT',
+            message: 'Send the MeF acknowledgement XML exactly as the IRS returned it.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const result = await mefTransmissionService.recordAcknowledgement(
+        ret.id,
+        ret.tenantId,
+        parsed.data.acknowledgementXml,
+      );
+      res.json({
+        federalReturnId: ret.id,
+        acknowledgementStatus: result.status,
+        idempotent: result.idempotent,
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/efile/:returnId/status
+//   -> { status, rejectCode?, rejectReason?, retryCount, attempts:[...] }
+router.get('/:returnId/status', async (req, res, next) => {
+  try {
+    const ctx = authContextFromRequest(req);
+    const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+      allowTaxpayerOwner: true,
+      roles: [
+        'vita_preparer',
+        'vita_quality_reviewer',
+        'vita_site_coordinator',
+        'admin',
+      ],
+      action: 'efile_status',
+    });
+    const status = await eFileQueueService.getEFileStatus(ret.id);
+    res.json(status);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/efile/:returnId/retry — only transient failures may be retried.
+router.post(
+  '/:returnId/retry',
+  requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_EFILE_RETRY', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
+        action: 'efile_retry',
+      });
+      if (!mefTransmissionService.isRetryable(ret)) {
+        res.status(422).json({
+          error: {
+            code: 'NOT_RETRYABLE',
+            message:
+              'Only returns with transient transmission failures can be retried',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const result = await eFileQueueService.queueForTransmission(ret.id, ret.tenantId);
+      res.status(result.success ? 202 : 422).json(result);
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// POST /api/efile/:returnId/correct { reason } -> { amendedReturnId }
+router.post(
+  '/:returnId/correct',
+  requireRole('vita_preparer', 'vita_site_coordinator', 'admin'),
+  audit('VITA_EFILE_CORRECTION', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: false,
+        roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
+        action: 'efile_correct',
+      });
+      const amended = await mefTransmissionService.createCorrection(
+        ret.id,
+        req.body?.reason ?? 'Correction requested',
+        ret.tenantId,
+      );
+      res.status(201).json({ amendedReturnId: amended.id, return: amended });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+export default router;

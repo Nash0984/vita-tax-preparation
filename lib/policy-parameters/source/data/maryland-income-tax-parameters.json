@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "ownerApprovedTier": 0,
+  "jurisdictionAliases": {},
+  "parameters": [
+    {
+      "key": "maryland.income_tax.resident_worksheets.2024",
+      "jurisdictionCode": "MD",
+      "unit": "USD thresholds and decimal rates",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "2024 Maryland Resident Booklet: Instructions 10A, 16A, 18A, 18A.1, 19A, 19B, 21A",
+      "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2024/Resident-Booklet.pdf",
+      "sourceEvidence": {
+        "documentSha256": "8b091df24da89b4e689d2af4ab681bcc5bebac0ea587d3eb4600aacc15c3348b",
+        "retrievedAt": "2026-10-21T20:38:22Z",
+        "supportingQuotes": [
+          "Federal earned income credit x 50%",
+          "Enter your federal earned income credit, here and on Line 22 of Form 502.",
+          "Multiply Line 2 by 10 and enter on Line 4.",
+          "If your income is at least $12,001 but not more than $17,999",
+          "For a filer with taxable net income of at least $50,001 but not over $400,000, $1,350 plus 2.81% of the filer’s taxable net income over $50,000"
+        ]
+      },
+      "value": {
+        "standardDeduction": {
+          "other": {"rate": 0.15, "minimum": 1800, "maximum": 2700},
+          "jointOrHead": {"rate": 0.15, "minimum": 3650, "maximum": 5450}
+        },
+        "personalExemptions": {
+          "other": [
+            {"upperLimit": 100000, "amount": 3200},
+            {"upperLimit": 125000, "amount": 1600},
+            {"upperLimit": 150000, "amount": 800},
+            {"upperLimit": null, "amount": 0}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 150000, "amount": 3200},
+            {"upperLimit": 175000, "amount": 1600},
+            {"upperLimit": 200000, "amount": 800},
+            {"upperLimit": null, "amount": 0}
+          ]
+        },
+        "eitc": {
+          "stateNonrefundableRate": 0.5,
+          "stateRefundableRate": 0.45,
+          "unmarriedChildlessRate": 1,
+          "localRateMultiplier": 10
+        },
+        "countyFlatRates": {
+          "allegany": 0.0303,
+          "baltimore_city": 0.032,
+          "baltimore_county": 0.032,
+          "calvert": 0.03,
+          "caroline": 0.032,
+          "carroll": 0.0303,
+          "cecil": 0.0275,
+          "charles": 0.0303,
+          "dorchester": 0.032,
+          "garrett": 0.0265,
+          "harford": 0.0306,
+          "howard": 0.032,
+          "kent": 0.032,
+          "montgomery": 0.032,
+          "prince_georges": 0.032,
+          "queen_annes": 0.032,
+          "st_marys": 0.03,
+          "somerset": 0.032,
+          "talbot": 0.024,
+          "washington": 0.0295,
+          "wicomico": 0.032,
+          "worcester": 0.0225
+        },
+        "anneArundel": {
+          "creditRate": 0.027,
+          "other": [
+            {"upperLimit": 50000, "rate": 0.027},
+            {"upperLimit": 400000, "rate": 0.0281},
+            {"upperLimit": null, "rate": 0.032}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 75000, "rate": 0.027},
+            {"upperLimit": 480000, "rate": 0.0281},
+            {"upperLimit": null, "rate": 0.032}
+          ]
+        },
+        "frederick": {
+          "other": [
+            {"upperLimit": 25000, "rate": 0.0225},
+            {"upperLimit": 50000, "rate": 0.0275},
+            {"upperLimit": 150000, "rate": 0.0296},
+            {"upperLimit": null, "rate": 0.032}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 25000, "rate": 0.0225},
+            {"upperLimit": 100000, "rate": 0.0275},
+            {"upperLimit": 250000, "rate": 0.0296},
+            {"upperLimit": null, "rate": 0.032}
+          ]
+        }
+      }
+    },
+    {
+      "key": "maryland.income_tax.resident_worksheets.2025",
+      "jurisdictionCode": "MD",
+      "unit": "USD thresholds and decimal rates",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "2025 Maryland Resident Booklet: Instructions 10A, 16, 18A, 18A.1, 19A, 19B, 21A",
+      "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf",
+      "sourceEvidence": {
+        "documentSha256": "17bc9f77e055c0570daee8840921e635b1b0952a39d54f28e33516699b9b6ba5",
+        "retrievedAt": "2026-10-21T20:38:22Z",
+        "supportingQuotes": [
+          "If your filing status is single, dependent, or married filing separately, your standard deduction amount is $3,350.",
+          "If your filing status is married filing jointly, head of household, or qualifying surviving spouse, your standard deduction amount is $6,700.",
+          "Federal earned income credit x 50%",
+          "Enter your federal earned income credit, here and on Line 22 of Form 502.",
+          "Enter your local tax rate from Line 2 of the Local Tax Worksheet (Anne Arundel County residents use .0270)",
+          "Multiply Line 2 by 10 and enter on Line 4."
+        ]
+      },
+      "value": {
+        "standardDeduction": {
+          "other": {"rate": 0, "minimum": 3350, "maximum": 3350},
+          "jointOrHead": {"rate": 0, "minimum": 6700, "maximum": 6700}
+        },
+        "personalExemptions": {
+          "other": [
+            {"upperLimit": 100000, "amount": 3200},
+            {"upperLimit": 125000, "amount": 1600},
+            {"upperLimit": 150000, "amount": 800},
+            {"upperLimit": null, "amount": 0}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 150000, "amount": 3200},
+            {"upperLimit": 175000, "amount": 1600},
+            {"upperLimit": 200000, "amount": 800},
+            {"upperLimit": null, "amount": 0}
+          ]
+        },
+        "eitc": {
+          "stateNonrefundableRate": 0.5,
+          "stateRefundableRate": 0.45,
+          "unmarriedChildlessRate": 1,
+          "localRateMultiplier": 10
+        },
+        "countyFlatRates": {
+          "allegany": 0.0303,
+          "baltimore_city": 0.032,
+          "baltimore_county": 0.032,
+          "calvert": 0.032,
+          "caroline": 0.032,
+          "carroll": 0.0303,
+          "cecil": 0.0274,
+          "charles": 0.0303,
+          "dorchester": 0.033,
+          "garrett": 0.0265,
+          "harford": 0.0306,
+          "howard": 0.032,
+          "kent": 0.032,
+          "montgomery": 0.032,
+          "prince_georges": 0.032,
+          "queen_annes": 0.032,
+          "st_marys": 0.032,
+          "somerset": 0.032,
+          "talbot": 0.024,
+          "washington": 0.0295,
+          "wicomico": 0.032,
+          "worcester": 0.0225
+        },
+        "anneArundel": {
+          "creditRate": 0.027,
+          "other": [
+            {"upperLimit": 50000, "rate": 0.027},
+            {"upperLimit": 400000, "rate": 0.0294},
+            {"upperLimit": null, "rate": 0.032}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 75000, "rate": 0.027},
+            {"upperLimit": 480000, "rate": 0.0294},
+            {"upperLimit": null, "rate": 0.032}
+          ]
+        },
+        "frederick": {
+          "other": [
+            {"upperLimit": 25000, "rate": 0.0225},
+            {"upperLimit": 50000, "rate": 0.0275},
+            {"upperLimit": 150000, "rate": 0.0296},
+            {"upperLimit": null, "rate": 0.032}
+          ],
+          "jointOrHead": [
+            {"upperLimit": 25000, "rate": 0.0225},
+            {"upperLimit": 100000, "rate": 0.0275},
+            {"upperLimit": 250000, "rate": 0.0296},
+            {"upperLimit": null, "rate": 0.032}
+          ]
+        }
+      }
+    }
+  ]
+}
