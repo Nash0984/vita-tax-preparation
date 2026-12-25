@@ -1,3 +1,4 @@
+import { toReturnDetail } from '../vita/tools/returnSummary';
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../identity/auth';
@@ -166,7 +167,7 @@ router.post(
         req.body?.reason ?? 'Correction requested',
         ret.tenantId,
       );
-      res.status(201).json({ amendedReturnId: amended.id, return: amended });
+      res.status(201).json({ amendedReturnId: amended.id, return: toReturnDetail(amended, ctx.role) });
     } catch (err) {
       next(err);
     }

@@ -1,4 +1,4 @@
-import { toReturnSummary } from '../vita/tools/returnSummary';
+import { toReturnDetail, toReturnSummary } from '../vita/tools/returnSummary';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { storage } from '../intake/storage';
@@ -205,7 +205,7 @@ router.get('/:id', async (req, res, next) => {
       roles: [...STAFF_ROLES],
       action: 'return_get',
     });
-    res.json({ return: ret });
+    res.json({ return: toReturnDetail(ret, ctx.role) });
   } catch (err) {
     next(err);
   }
@@ -268,7 +268,7 @@ router.post(
         taxpayerUserId: intakeSession.taxpayerUserId ?? null,
         tenantId: ctx.tenantId,
       });
-      res.status(201).json({ return: ret });
+      res.status(201).json({ return: toReturnDetail(ret, ctx.role) });
     } catch (err) {
       next(err);
     }
@@ -315,7 +315,7 @@ router.patch(
       });
       await voidFilingApprovals(existing.id, existing.tenantId);
       const ret = await storage.getFederalTaxReturn(existing.id);
-      res.json({ return: ret });
+      res.json({ return: ret ? toReturnDetail(ret, ctx.role) : null });
     } catch (err) {
       next(err);
     }
@@ -378,7 +378,7 @@ router.post(
       await voidFilingApprovals(ret.id, ret.tenantId);
       const updated = await storage.getFederalTaxReturn(ret.id);
 
-      res.json({ return: updated, calculation: calc });
+      res.json({ return: updated ? toReturnDetail(updated, ctx.role) : null, calculation: calc });
     } catch (err) {
       next(err);
     }

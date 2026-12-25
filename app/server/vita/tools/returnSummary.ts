@@ -2,7 +2,7 @@
  * The list view of a return. It carries status and money fields only.
  *
  * The full row holds the Form 1040 data and the signed XML (federal tax
- * information). A list that every signed-in role loads must never carry them.
+ * information). A list that any allowed role loads must never carry them.
  * The detail route is where a role with a reason to see them gets them.
  */
 import type { FederalTaxReturn } from '@shared/schema';
@@ -69,5 +69,35 @@ export function toReturnSummary(row: FederalTaxReturn): ReturnSummary {
     originalReturnId: row.originalReturnId ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+/** Roles that may read the signed Form 1040 XML. A taxpayer reads the amounts, not the XML. */
+const XML_ROLES = new Set(['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin']);
+
+export interface ReturnDetail extends ReturnSummary {
+  taxpayerUserId: string | null;
+  adjustedGrossIncome: number | null;
+  taxableIncome: number | null;
+  form1040Data: unknown;
+  validationErrors: unknown;
+  /** Present only for staff roles. */
+  form1040Xml?: string | null;
+}
+
+/**
+ * The detail view of one return, for the route that returns "a return".
+ * A closed list of fields: no tenant id, no transmission attempt id, no quality
+ * review record and no amendment notes. The signed XML goes to staff only.
+ */
+export function toReturnDetail(row: FederalTaxReturn, role: string | undefined): ReturnDetail {
+  return {
+    ...toReturnSummary(row),
+    taxpayerUserId: row.taxpayerUserId ?? null,
+    adjustedGrossIncome: row.adjustedGrossIncome ?? null,
+    taxableIncome: row.taxableIncome ?? null,
+    form1040Data: row.form1040Data ?? null,
+    validationErrors: row.validationErrors ?? null,
+    ...(role && XML_ROLES.has(role) ? { form1040Xml: row.form1040Xml ?? null } : {}),
   };
 }

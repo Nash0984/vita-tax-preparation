@@ -416,8 +416,11 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const persisted = await payer.get(`/api/returns/${returnId}`);
     expect(persisted.status).toBe(200);
     expect(persisted.body.return.intakeSessionId).toBe(intakeId);
-    // The signed XML is the stored form1040Xml; no review-side copy is kept.
-    expect(persisted.body.return.form1040Xml).toBe(xml);
+    // The taxpayer never receives the signed XML. A preparer does, and it is the stored form1040Xml.
+    expect(persisted.body.return).not.toHaveProperty('form1040Xml');
+    const preparerView = await api(preparerCookie).get(`/api/returns/${returnId}`);
+    expect(preparerView.status).toBe(200);
+    expect(preparerView.body.return.form1040Xml).toBe(xml);
     expect((await payer.get(`/api/efile/${returnId}/status`)).body).toEqual(status.body);
     if (reply === 'mismatched' || reply === 'transient') {
       const unrelated = `${outboundId.slice(0, -1)}${outboundId.endsWith('1') ? '2' : '1'}`;

@@ -193,6 +193,58 @@
       "sourceUrl": "https://www.irs.gov/credits-deductions/individuals/child-tax-credit"
     },
     {
+      "key": "federal.income_tax.ctc.refundable_earned_income.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "earnedIncomeThreshold": 2500,
+        "rate": 0.15,
+        "alternativeTestMinimumChildren": 3
+      },
+      "unit": "USD threshold and rate per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "citation": "IRC 24(d)(1)(B)(i); 2025 Instructions for Schedule 8812 (Form 1040), Credit Limit Worksheet B, lines 3 to 5",
+      "sourceUrl": "https://www.irs.gov/instructions/i1040s8",
+      "sourceEvidence": {
+        "documentSha256": "eef618e27e7eadab7534f3ff26d379d214a155f4c62f6b8bc783430124ae8632",
+        "retrievedAt": "2026-12-25T17:23:52Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "irs.gov/instructions/i1040s8, section Credit Limit Worksheet B, lines 2 to 5. Page last reviewed 30-Apr-2026. Hash covers the HTML bytes as fetched.",
+        "supportingQuotes": [
+          "Number of qualifying children under age 17 with the required social security number: ____ × $1,700.",
+          "Is the amount on line 3 more than $2,500? No. Leave line 4 blank, enter -0- on line 5. Yes. Subtract $2,500 from the amount on line 3.",
+          "Multiply the amount on line 4 by 15% (0.15) and enter the result."
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.ctc.refundable_earned_income.2024",
+      "jurisdictionCode": "US",
+      "value": {
+        "earnedIncomeThreshold": 2500,
+        "rate": 0.15,
+        "alternativeTestMinimumChildren": 3
+      },
+      "unit": "USD threshold and rate per tax year",
+      "effectiveFrom": "2024-01-01",
+      "effectiveThrough": "2024-12-31",
+      "status": "approved",
+      "citation": "IRC 24(d)(1)(B)(i); 2024 Instructions for Schedule 8812 (Form 1040), Credit Limit Worksheet B, lines 3 to 5",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/i1040s8--2024.pdf",
+      "sourceEvidence": {
+        "documentSha256": "90a5507b485f6e8c5ebb7aaaca0d9f999a0ad709269ac22c48320992d25f8d60",
+        "retrievedAt": "2026-12-25T17:40:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "irs.gov/pub/irs-prior/i1040s8--2024.pdf, Credit Limit Worksheet B, lines 2 to 5. Hash covers the PDF bytes as fetched.",
+        "supportingQuotes": [
+          "Number of qualifying children under age 17 with the required social security number: ____ × $1,700.",
+          "Is the amount on line 3 more than $2,500? No. Leave line 4 blank, enter -0- on line 5. Yes. Subtract $2,500 from the amount on line 3.",
+          "Multiply the amount on line 4 by 15% (0.15) and enter the result."
+        ]
+      }
+    },
+    {
       "key": "federal.income_tax.ctc.2026",
       "jurisdictionCode": "US",
       "value": {"perChild":2200,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},

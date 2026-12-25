@@ -39,12 +39,14 @@ export type {
 } from './federalIncomeTax';
 export {
   getFederalChildTaxCreditParameters,
+  getFederalRefundableCtcEarnedIncomeParameters,
   getFederalEitcParameters,
   getFederalEducationCreditPhaseoutParameters,
   getFederalEitcInvestmentIncomeLimit,
 } from './federalTaxCredits';
 export type {
   FederalChildTaxCreditParameters,
+  FederalRefundableCtcEarnedIncomeParameters,
   FederalEitcParameters,
 } from './federalTaxCredits';
 export {
