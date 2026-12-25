@@ -9,7 +9,7 @@ import {
 import type { FederalTaxReturn, MarylandTaxReturn } from '@shared/schema';
 import { Form1040XmlGenerator } from '../tax/form1040XmlGenerator';
 import { Form502XmlGenerator } from '../tax/form502XmlGenerator';
-import { eq, desc, and, or, isNotNull } from 'drizzle-orm';
+import { eq, desc, and, or, isNotNull, isNull } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { logger } from '../platform/logger.service';
 import {
@@ -21,6 +21,7 @@ import {
   MEF_NOT_CONFIGURED,
 } from '../filing/mefTransmission.service';
 import { SENT_RETURN_STATUSES } from '../filing/returnAccess';
+import { rejectNoticeStatus, type RejectNoticeState } from './rejectClock';
 
 /**
  * E-File Queue Service for IRS/Maryland Tax Return Submission Management
@@ -575,6 +576,7 @@ export class EFileQueueService {
     rejectCode?: string;
     rejectReason?: string;
     retryCount: number;
+    rejectNotice: RejectNoticeState;
     attempts: Array<{
       attempt: number;
       status: string | null;
@@ -624,8 +626,72 @@ export class EFileQueueService {
       rejectCode: federalReturn.rejectCode || undefined,
       rejectReason: federalReturn.rejectReason || undefined,
       retryCount: federalReturn.retryCount || 0,
+      rejectNotice: rejectNoticeStatus(federalReturn, new Date()),
       attempts,
     };
+  }
+
+  /**
+   * Rejected returns with their reject notice state, oldest due time first.
+   * With overdueOnly, only returns whose 24 hour notice is overdue (Pub 5838 chapter 6).
+   */
+  async listRejected(
+    tenantId: string,
+    options: { overdueOnly?: boolean; now?: Date } = {},
+  ): Promise<Array<{
+    id: string;
+    rejectCode: string | null;
+    rejectReason: string | null;
+    rejectedAt: Date | null;
+    rejectNotice: RejectNoticeState;
+  }>> {
+    const now = options.now ?? new Date();
+    const rows = await db
+      .select()
+      .from(federalTaxReturns)
+      .where(and(eq(federalTaxReturns.tenantId, tenantId), eq(federalTaxReturns.efileStatus, 'rejected')));
+    return rows
+      .map((row) => ({
+        id: row.id,
+        rejectCode: row.rejectCode ?? null,
+        rejectReason: row.rejectReason ?? null,
+        rejectedAt: row.rejectedAt ?? null,
+        rejectNotice: rejectNoticeStatus(row, now),
+      }))
+      .filter((row) => !options.overdueOnly || row.rejectNotice.state === 'overdue')
+      .sort((a, b) => {
+        const due = (r: { rejectNotice: RejectNoticeState }) =>
+          'dueAt' in r.rejectNotice && r.rejectNotice.dueAt ? r.rejectNotice.dueAt.getTime() : 0;
+        return due(a) - due(b);
+      });
+  }
+
+  /** Staff record that the taxpayer was told about the rejection. Only a rejected return, once. */
+  async recordRejectNoticeAdvised(
+    federalReturnId: string,
+    tenantId: string,
+    userId: string,
+  ): Promise<{ advisedAt: Date; rejectNotice: RejectNoticeState }> {
+    const advisedAt = new Date();
+    const updated = await db
+      .update(federalTaxReturns)
+      .set({ rejectNoticeAdvisedAt: advisedAt, rejectNoticeAdvisedBy: userId, updatedAt: advisedAt })
+      .where(
+        and(
+          eq(federalTaxReturns.id, federalReturnId),
+          eq(federalTaxReturns.tenantId, tenantId),
+          eq(federalTaxReturns.efileStatus, 'rejected'),
+          isNull(federalTaxReturns.rejectNoticeAdvisedAt),
+        ),
+      )
+      .returning();
+    if (!updated[0]) {
+      throw Object.assign(
+        new Error('Only a rejected return that has not been marked as advised can take this record'),
+        { statusCode: 409, code: 'REJECT_NOTICE_NOT_RECORDABLE', expose: true },
+      );
+    }
+    return { advisedAt, rejectNotice: rejectNoticeStatus(updated[0], advisedAt) };
   }
 
   /**

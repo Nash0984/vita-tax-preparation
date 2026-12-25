@@ -1284,6 +1284,98 @@ describe('MeF acknowledgement route', () => {
   });
 });
 
+describe('reject notice clock (Pub 5838 chapter 6: tell the taxpayer within 24 hours)', () => {
+  const MS_PER_HOUR = 3_600_000;
+  const SUBMISSION = '1234562024045abc1234';
+
+  function seedSent(id: string, submissionId = SUBMISSION) {
+    seedReturn({ id, taxpayerUserId: 'u-taxpayer', efileStatus: 'transmitted' });
+    const row = fakeDb.rows(federalTaxReturns).find(r => r.id === id)!;
+    row.submission_id = submissionId;
+    row.efile_transmission_id = `attempt-${id}`;
+    fakeDb.rows(efileTransmissions).push({
+      id: row.efile_transmission_id, tenant_id: 'default', return_id: id, return_type: 'federal', submission_id: submissionId, attempt: 1,
+    });
+    return row;
+  }
+
+  async function asStaff(username: string) {
+    const agent = request.agent(app);
+    await login(agent, username);
+    return agent;
+  }
+
+  it('starts a 24 hour clock when a rejection is recorded, and the status shows it', async () => {
+    const row = seedSent('ret-rej');
+    const reviewer = await asStaff('reviewer');
+    const before = Date.now();
+    const ack = await reviewer.post('/api/efile/ret-rej/acknowledgement').send({ acknowledgementXml: mefAcknowledgement(SUBMISSION, 'Rejected') });
+    expect(ack.status, JSON.stringify(ack.body)).toBe(200);
+    const rejectedAt = new Date(row.rejected_at as string | Date).getTime();
+    const dueAt = new Date(row.reject_notice_due_at as string | Date).getTime();
+    expect(rejectedAt).toBeGreaterThanOrEqual(before);
+    expect(dueAt - rejectedAt).toBe(24 * MS_PER_HOUR);
+    const status = await reviewer.get('/api/efile/ret-rej/status');
+    expect(status.body.rejectNotice.state).toBe('due');
+  });
+
+  it('starts no clock for an accepted return', async () => {
+    const row = seedSent('ret-acc');
+    const reviewer = await asStaff('reviewer');
+    await reviewer.post('/api/efile/ret-acc/acknowledgement').send({ acknowledgementXml: mefAcknowledgement(SUBMISSION, 'Accepted') });
+    expect(row.rejected_at ?? null).toBeNull();
+    expect((await reviewer.get('/api/efile/ret-acc/status')).body.rejectNotice.state).toBe('not_rejected');
+  });
+
+  it('lists rejected returns and filters to the overdue ones, oldest due first, with a legacy row failing closed', async () => {
+    const hoursAgo = (hours: number) => new Date(Date.now() - hours * MS_PER_HOUR);
+    const rejected = (id: string, rejectedAt: Date | null) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer', efileStatus: 'rejected' });
+      const row = fakeDb.rows(federalTaxReturns).find(r => r.id === id)!;
+      row.rejected_at = rejectedAt;
+      row.reject_notice_due_at = rejectedAt ? new Date(rejectedAt.getTime() + 24 * MS_PER_HOUR) : null;
+    };
+    rejected('ret-fresh', hoursAgo(2));
+    rejected('ret-late', hoursAgo(30));
+    rejected('ret-later', hoursAgo(50));
+    rejected('ret-legacy', null);
+    const reviewer = await asStaff('reviewer');
+    const all = await reviewer.get('/api/efile/rejected');
+    expect(all.status, JSON.stringify(all.body)).toBe(200);
+    expect(all.body.returns).toHaveLength(4);
+    const overdue = await reviewer.get('/api/efile/rejected?overdue=true');
+    expect(overdue.body.returns.map((r: { id: string }) => r.id)).toEqual(['ret-legacy', 'ret-later', 'ret-late']);
+    expect(overdue.body.returns.every((r: { rejectNotice: { state: string } }) => r.rejectNotice.state === 'overdue')).toBe(true);
+  });
+
+  it('records that the taxpayer was told, once, and the return leaves the overdue list', async () => {
+    seedReturn({ id: 'ret-told', taxpayerUserId: 'u-taxpayer', efileStatus: 'rejected' });
+    const row = fakeDb.rows(federalTaxReturns).find(r => r.id === 'ret-told')!;
+    row.rejected_at = new Date(Date.now() - 30 * MS_PER_HOUR);
+    row.reject_notice_due_at = new Date(Date.now() - 6 * MS_PER_HOUR);
+    const preparer = await asStaff('preparer');
+    const first = await preparer.post('/api/efile/ret-told/reject-notice-advised').send({});
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body.rejectNotice.state).toBe('advised_late');
+    expect(row.reject_notice_advised_by).toBe('u-preparer');
+    const again = await preparer.post('/api/efile/ret-told/reject-notice-advised').send({});
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe('REJECT_NOTICE_NOT_RECORDABLE');
+    const overdue = await preparer.get('/api/efile/rejected?overdue=true');
+    expect(overdue.body.returns.map((r: { id: string }) => r.id)).not.toContain('ret-told');
+    expect(fakeDb.rows(auditLogs).map(r => r.action)).toContain('VITA_REJECT_NOTICE_ADVISED');
+  });
+
+  it('refuses the advised record for a return that is not rejected, and for a taxpayer', async () => {
+    seedReturn({ id: 'ret-ok', taxpayerUserId: 'u-taxpayer', efileStatus: 'accepted' });
+    const preparer = await asStaff('preparer');
+    expect((await preparer.post('/api/efile/ret-ok/reject-notice-advised').send({})).status).toBe(409);
+    const taxpayerAgent = await asStaff('taxpayer');
+    expect((await taxpayerAgent.post('/api/efile/ret-ok/reject-notice-advised').send({})).status).toBe(403);
+    expect((await taxpayerAgent.get('/api/efile/rejected')).status).toBe(403);
+  });
+});
+
 describe('joint returns (Pub 5838 5-5: both spouses sign before the return is e-filed or a copy is given)', () => {
   const ID = 'ret-joint';
 
