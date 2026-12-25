@@ -43,6 +43,7 @@ import ieeBenefitScreeningReferralRoutes from './integrations/ieeBenefitScreenin
 import taxScreenerParamsRoutes from './tax/taxScreenerParams.routes';
 import { createHelpSearchRouter } from './help/helpSearch.routes';
 import vitaToolsRoutes from './vita/tools/vitaTools.routes';
+import paReturnsRoutes from './filing/paReturns.routes';
 import carryforwardRoutes from './vita/carryforward/carryforward.routes';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +61,7 @@ const protectedApiRouters = {
   ieeBenefitScreeningReferralRoutes,
   taxScreenerParamsRoutes,
   vitaToolsRoutes,
+  paReturnsRoutes,
   carryforwardRoutes,
 } as const;
 
@@ -116,6 +118,7 @@ export const VITA_API_ROUTE_AUTHORIZATION_BINDINGS = [
     guard: 'requireAuth',
   },
   { path: '/api/vita', router: 'vitaToolsRoutes', guard: 'requireAuth' },
+  { path: '/api/pa-returns', router: 'paReturnsRoutes', guard: 'requireAuth' },
   { path: '/api/carryforward', router: 'carryforwardRoutes', guard: 'requireAuth' },
 ] as const satisfies readonly ProtectedRouteBinding[];
 

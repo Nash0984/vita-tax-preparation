@@ -368,6 +368,17 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const calculated = await preparer.post(`/api/returns/${returnId}/calculate`).send({});
     expect(calculated.status, JSON.stringify(calculated.body)).toBe(200);
     expect(calculated.body.calculation).toBeTruthy();
+    // Pennsylvania record on the real database: saved, read back, one per year.
+    const paInput = {
+      taxYear: 2025, compensationIncome: 30000, paWithholding: 1000, paResidentCredit: 0, federalEarnedIncomeCredit: 0,
+      taxForgiveness: { eligibilityIncomeDollars: 30000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 },
+    };
+    const paCreated = await preparer.post('/api/pa-returns').send({ federalReturnId: returnId, input: paInput });
+    expect(paCreated.status, JSON.stringify(paCreated.body)).toBe(201);
+    expect(paCreated.body.paReturn.result.pennsylvania.paStateTax).toBe(921);
+    expect((await preparer.get(`/api/pa-returns/${paCreated.body.paReturn.id}`)).status).toBe(200);
+    expect((await preparer.post('/api/pa-returns').send({ federalReturnId: returnId, input: paInput })).status).toBe(409);
+    expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.pa_tax_returns WHERE federal_return_id = '${returnId}'`)).toBe('1');
     const premature = await reviewer.post(`/api/efile/${returnId}/submit`).send({});
     expect(premature.status, JSON.stringify(premature.body)).toBe(422);
     expect(mefRequests).toBe(0);
