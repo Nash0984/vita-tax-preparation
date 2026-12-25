@@ -1706,6 +1706,136 @@ describe('order of review, advice and signature (Pub 5838 5-2 and 5-3)', () => {
   });
 });
 
+describe('calculating a stored return without a state (Maryland is one jurisdiction, not the default)', () => {
+  const calc = async (id: string) => {
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    return preparer.post(`/api/returns/${id}/calculate`).send({});
+  };
+  const row = (id: string) => fakeDb.rows(federalTaxReturns).find(r => r.id === id)!;
+  const row_ = row;
+
+  it('calculates a Pennsylvania household with no Maryland county, federal tax only', async () => {
+    seedReturn({ id: 'ret-pa-calc', taxpayerUserId: 'u-taxpayer' });
+    row('ret-pa-calc').form1040_data = {
+      taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0001', age: 40 },
+      address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+      income: { w2Income: 3800000 },
+    };
+    const res = await calc('ret-pa-calc');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.calculation.federalTax.totalFederalTax).toBeGreaterThan(0);
+    expect(res.body.calculation.stateSupport).toBe('federal_only');
+    expect(res.body.calculation).not.toHaveProperty('marylandTax');
+    expect(row('ret-pa-calc').adjusted_gross_income).toBeGreaterThan(0);
+    expect(row('ret-pa-calc').total_tax).toBe(res.body.calculation.federalTax.totalFederalTax);
+  });
+
+  // The state on the address decides. A county name alone never selects Maryland: Montgomery
+  // is a county in Maryland, Pennsylvania and Ohio.
+  const stateRows: ReadonlyArray<{
+    name: string;
+    address: Record<string, unknown>;
+    marylandCounty?: string;
+    outcome: 'federal_only' | 'maryland' | 'MARYLAND_COUNTY_REQUIRED' | 'STATE_COUNTY_CONFLICT';
+  }> = [
+    { name: 'PA with county Montgomery', address: { state: 'PA', county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'OH with county Montgomery', address: { state: 'OH', county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'PA with county Philadelphia', address: { state: 'PA', county: 'philadelphia' }, outcome: 'federal_only' },
+    { name: 'MD with county Montgomery', address: { state: 'MD', county: 'montgomery' }, outcome: 'maryland' },
+    { name: 'MD with no county', address: { state: 'MD' }, outcome: 'MARYLAND_COUNTY_REQUIRED' },
+    { name: 'MD with only the legacy marylandCounty', address: { state: 'MD' }, marylandCounty: 'montgomery', outcome: 'maryland' },
+    { name: 'a blank state with marylandCounty', address: {}, marylandCounty: 'montgomery', outcome: 'maryland' },
+    { name: 'a blank state with no county', address: {}, outcome: 'federal_only' },
+    { name: 'a blank state with only address.county', address: { county: 'montgomery' }, outcome: 'federal_only' },
+    { name: 'PA with marylandCounty set', address: { state: 'PA' }, marylandCounty: 'montgomery', outcome: 'STATE_COUNTY_CONFLICT' },
+    { name: 'a lower case md', address: { state: 'md', county: 'montgomery' }, outcome: 'maryland' },
+  ];
+  stateRows.forEach((row, index) => {
+    it(`${row.name}: ${row.outcome}`, async () => {
+      const id = `ret-state-${index}`;
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row_(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...row.address },
+        income: { w2Income: 3800000 },
+        ...(row.marylandCounty ? { marylandCounty: row.marylandCounty } : {}),
+      };
+      const res = await calc(id);
+      if (row.outcome === 'federal_only' || row.outcome === 'maryland') {
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body.calculation.stateSupport).toBe(row.outcome);
+        expect(res.body.calculation.federalTax.totalFederalTax).toBeGreaterThan(0);
+        if (row.outcome === 'federal_only') expect(res.body.calculation).not.toHaveProperty('marylandTax');
+        else expect(res.body.calculation).toHaveProperty('marylandTax');
+      } else {
+        expect(res.status).toBe(422);
+        expect(res.body.error.code).toBe(row.outcome);
+        expect(row_(id).total_tax ?? null).toBeNull();
+      }
+    });
+  });
+
+  it('gives a Pennsylvania and an Ohio household the same federal tax as a household with no county', async () => {
+    const taxFor = async (id: string, address: Record<string, unknown>) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row_(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...address },
+        income: { w2Income: 3800000 },
+      };
+      expect((await calc(id)).status).toBe(200);
+      return { total: row_(id).total_tax, refund: row_(id).refund_amount };
+    };
+    const plain = await taxFor('ret-plain', { state: 'PA' });
+    expect(await taxFor('ret-pa-mont', { state: 'PA', county: 'montgomery' })).toEqual(plain);
+    expect(await taxFor('ret-oh-mont', { state: 'OH', county: 'montgomery' })).toEqual(plain);
+  });
+
+  it('counts other taxable income the preparer entered', async () => {
+    const household = (id: string, otherIncome: number) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Riley', lastName: 'Practice-Retired', ssn: '900-70-0401', age: 68 },
+        address: { street: '4 Practice Road', city: 'Dover', state: 'DE', zipCode: '19901' },
+        income: { w2Income: 0, interest: 90000, otherIncome },
+      };
+    };
+    household('ret-no-other', 0);
+    household('ret-other', 2100000);
+    expect((await calc('ret-no-other')).status).toBe(200);
+    expect((await calc('ret-other')).status).toBe(200);
+    expect(row('ret-other').adjusted_gross_income - row('ret-no-other').adjusted_gross_income).toBe(2100000);
+  });
+
+  it('still adds Maryland tax when the household names a Maryland county', async () => {
+    seedReturn({ id: 'ret-md-calc', taxpayerUserId: 'u-taxpayer' });
+    const res = await calc('ret-md-calc');
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body.calculation).toHaveProperty('marylandTax');
+    expect(res.body.calculation.stateSupport).toBe('maryland');
+  });
+
+  it('refuses a Maryland address with no county instead of treating it as federal only', async () => {
+    seedReturn({ id: 'ret-md-nocounty', taxpayerUserId: 'u-taxpayer' });
+    row('ret-md-nocounty').form1040_data = {
+      ...row('ret-md-nocounty').form1040_data,
+      address: { street: '1 Main', city: 'Baltimore', state: 'MD', zipCode: '21201' },
+    };
+    const res = await calc('ret-md-nocounty');
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe('MARYLAND_COUNTY_REQUIRED');
+    expect(row('ret-md-nocounty').total_tax ?? null).toBeNull();
+  });
+
+  it('refuses a Maryland county that does not exist instead of falling back silently', async () => {
+    seedReturn({ id: 'ret-md-bad', taxpayerUserId: 'u-taxpayer' });
+    row('ret-md-bad').form1040_data = { ...row('ret-md-bad').form1040_data, address: { street: '1 Main', city: 'Nowhere', state: 'MD', zipCode: '21201', county: 'atlantis' } };
+    const res = await calc('ret-md-bad');
+    expect(res.status).toBeGreaterThanOrEqual(400);
+  });
+});
+
 describe('taxpayer-artifact forgery (signer identity, not role labels)', () => {
   function auditActions(): string[] {
     return fakeDb.rows(auditLogs).map((r) => r.action);
