@@ -408,6 +408,11 @@ export const federalTaxReturns = vitaSchema.table(
     efileRejectionReason: text('efile_rejection_reason'),
     rejectCode: varchar('reject_code', { length: 64 }),
     rejectReason: text('reject_reason'),
+    // Pub 5838 chapter 6: the taxpayer is told within 24 hours of a rejection.
+    rejectedAt: timestamp('rejected_at'),
+    rejectNoticeDueAt: timestamp('reject_notice_due_at'),
+    rejectNoticeAdvisedAt: timestamp('reject_notice_advised_at'),
+    rejectNoticeAdvisedBy: text('reject_notice_advised_by'),
     retryCount: integer('retry_count').notNull().default(0),
     nextRetryAt: timestamp('next_retry_at'),
 

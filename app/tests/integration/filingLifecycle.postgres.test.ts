@@ -472,6 +472,10 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
       ? `${outboundId}:${outboundId}:${reply}`
       : `${outboundId}::`);
 
+    // A rejection starts the 24 hour taxpayer notice clock (Pub 5838 chapter 6). Other outcomes start none.
+    const clock = sql(`SELECT COALESCE(extract(epoch FROM (reject_notice_due_at - rejected_at))::bigint::text, 'none')
+      FROM jawn_vita_efile_diy.federal_tax_returns WHERE id = '${returnId}'`);
+    expect(clock).toBe(reply === 'rejected' ? String(24 * 60 * 60) : 'none');
     expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.consent_records WHERE return_id = '${returnId}'`)).toBe('1');
     expect(sql(`SELECT signer_user_id FROM jawn_vita_efile_diy.signature_records WHERE return_id = '${returnId}'`)).toBe('payer');
     expect(sql(`SELECT preparer_user_id || ':' || reviewer_user_id
