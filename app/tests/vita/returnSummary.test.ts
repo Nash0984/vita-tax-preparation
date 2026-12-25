@@ -50,9 +50,17 @@ describe('toReturnSummary', () => {
       [
         'id', 'intakeSessionId', 'taxYear', 'filingStatus', 'status', 'efileStatus', 'totalTax',
         'refundAmount', 'rejectCode', 'rejectReason', 'retryCount', 'nextRetryAt', 'submissionId',
-        'efileSubmittedAt', 'efileAcceptedAt', 'isAmended', 'originalReturnId', 'createdAt', 'updatedAt',
+        'efileSubmittedAt', 'efileAcceptedAt', 'isAmended', 'originalReturnId', 'createdAt', 'updatedAt', 'signerRole',
       ].sort(),
     );
+  });
+
+  it('tells each caller their part on the return: filer, linked spouse, or neither', () => {
+    const joint = { ...row(), taxpayerUserId: 'u-filer', spouseUserId: 'u-spouse' } as Parameters<typeof toReturnSummary>[0];
+    expect(toReturnSummary(joint, 'u-filer').signerRole).toBe('taxpayer');
+    expect(toReturnSummary(joint, 'u-spouse').signerRole).toBe('spouse');
+    expect(toReturnSummary(joint, 'u-staff').signerRole).toBeNull();
+    expect(toReturnSummary(joint).signerRole).toBeNull();
   });
 
   it('maps the lifecycle to the plain step the screens use', () => {
@@ -82,7 +90,7 @@ describe('toReturnDetail', () => {
   const BASE_KEYS = [
     'id', 'intakeSessionId', 'taxYear', 'filingStatus', 'status', 'efileStatus', 'totalTax', 'refundAmount',
     'rejectCode', 'rejectReason', 'retryCount', 'nextRetryAt', 'submissionId', 'efileSubmittedAt', 'efileAcceptedAt',
-    'isAmended', 'originalReturnId', 'createdAt', 'updatedAt', 'taxpayerUserId', 'adjustedGrossIncome',
+    'isAmended', 'originalReturnId', 'createdAt', 'updatedAt', 'signerRole', 'taxpayerUserId', 'adjustedGrossIncome',
     'taxableIncome', 'form1040Data', 'validationErrors',
   ];
 

@@ -199,7 +199,7 @@ function ReturnCard({
       {ret.status === 'reviewed' ? (
         <div style={{ marginTop: '1rem' }}>
           <Link to={`/consent/${ret.id}`}>
-            <Button>Review and sign your return</Button>
+            <Button>{ret.signerRole === 'spouse' ? 'Review and sign the joint return' : 'Review and sign your return'}</Button>
           </Link>
         </div>
       ) : null}
