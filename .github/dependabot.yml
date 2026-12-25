@@ -1,4 +1,9 @@
 version: 2
+
+# Weekly updates. Minor and patch updates arrive as one pull request per
+# ecosystem and group. Each major update arrives alone so it gets its own
+# review. A new release waits in cooldown before Dependabot proposes it.
+# Cooldown does not delay security updates.
 updates:
   - package-ecosystem: npm
     directory: /
@@ -7,10 +12,65 @@ updates:
       day: monday
     open-pull-requests-limit: 5
     labels: [dependencies]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    # A dependency joins the first group it matches, in this order.
+    groups:
+      types:
+        patterns: ["@types/*"]
+        update-types: [minor, patch]
+      test-tooling:
+        patterns: [vitest, "@vitest/*", jsdom, supertest, "@playwright/test", tsx]
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 is the native compiler. It removed `baseUrl` and failed
+      # `pnpm typecheck` on the first trial (Dependabot PR 14). Move in a
+      # planned migration with tsconfig changes, not automatically.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # The passkey library has a browser half and a server half. Version 14
+      # changes what the server asks authenticators for (ML-DSA public keys).
+      # Both halves must move together after a manual test of registration and
+      # login, so neither is bumped by itself.
+      - dependency-name: "@simplewebauthn/browser"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@simplewebauthn/server"
+        update-types: ["version-update:semver-major"]
+      # Vite and its React plugin move as a pair. plugin-react 6 needs Vite 8
+      # (peer dependency) and failed `vite build` here (Dependabot PR 11).
+      - dependency-name: "@vitejs/plugin-react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
+      # React and its type packages must match each other. Move them in one
+      # reviewed change, not as separate type updates.
+      - dependency-name: "@types/react"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "@types/react-dom"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      # Zero-major packages can break on a minor release. Review by hand.
+      - dependency-name: drizzle-orm
+        update-types: ["version-update:semver-minor"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     labels: [dependencies]
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
