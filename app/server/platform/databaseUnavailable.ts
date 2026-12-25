@@ -13,9 +13,27 @@ export class DatabaseUnavailableError extends Error {
 
 /**
  * Node socket errors and PostgreSQL SQLSTATEs that mean "no usable connection":
- * 57P01 admin shutdown, 57P03 cannot connect now, class 08 connection exception.
+ * 53300 too many connections, 57P01 admin shutdown, 57P03 cannot connect now, class 08
+ * connection exception.
  */
-const CONNECTION_ERROR_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'EAI_AGAIN', '57P01', '57P03']);
+const CONNECTION_ERROR_CODES = new Set([
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ENOTFOUND',
+  'EPIPE',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+  '53300',
+  '57P01',
+  '57P03',
+]);
+
+/** Messages the pg pool raises without a code. Compared whole, in lower case. */
+const POOL_CONNECTION_MESSAGES = new Set([
+  'connection terminated unexpectedly',
+  'timeout exceeded when trying to connect',
+]);
 const CONNECTION_EXCEPTION_CLASS = '08';
 const MAX_CAUSE_DEPTH = 3;
 
@@ -27,6 +45,8 @@ export function isDatabaseUnavailableError(error: unknown): boolean {
     if (typeof code === 'string' && (CONNECTION_ERROR_CODES.has(code) || code.startsWith(CONNECTION_EXCEPTION_CLASS))) {
       return true;
     }
+    const message = (current as { message?: unknown }).message;
+    if (typeof message === 'string' && POOL_CONNECTION_MESSAGES.has(message.trim().toLowerCase())) return true;
     current = (current as { cause?: unknown }).cause;
   }
   return false;

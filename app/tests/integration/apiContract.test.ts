@@ -582,13 +582,14 @@ describe('full canonical lifecycle', () => {
 describe('security negative cases', () => {
   it('denies anonymous access to every live protected route and classifies public routes explicitly', async () => {
     // These routes are intentionally reachable without an authenticated user:
-    // health is public; login and invitation activation use their own
+    // health and readiness are public; login and invitation activation use their own
     // credentials/capabilities; authority appointment requires its registrar
     // secret; the retired bootstrap routes return a public 410; help search
     // reads only shared public help text and is rate limited; the password
     // policy read returns rule numbers only, so sign-up forms can show hints.
     const intentionalPublicRoutes: LiveRoute[] = [
       { method: 'GET', path: '/api/health' },
+      { method: 'GET', path: '/api/health/ready' },
       { method: 'GET', path: '/api/vita/search' },
       { method: 'ALL', path: '/api/auth/initial-admin' },
       { method: 'GET', path: '/api/auth/initial-admin/status' },
