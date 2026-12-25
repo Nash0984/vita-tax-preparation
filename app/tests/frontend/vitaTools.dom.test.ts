@@ -78,24 +78,19 @@ const byLabel = (text: string) => {
 const button = (text: string) => Array.from(container.querySelectorAll('button')).find((b) => b.textContent === text) as HTMLButtonElement;
 
 describe('VitaCalculator page', () => {
-  beforeEach(() => {
-    get.mockResolvedValue({ counties: ['allegany', 'baltimore_city'] });
-  });
-
-  it('loads counties and keeps submit disabled until one is chosen', async () => {
+  it('asks for no state or county and can be submitted at once', async () => {
     await render(React.createElement(VitaCalculator));
-    expect(container.textContent).toContain('Baltimore City');
-    expect(button('Estimate tax').disabled).toBe(true);
-    await change(byLabel('Maryland county'), 'baltimore_city');
+    expect(Array.from(container.querySelectorAll('label')).some((l) => /county/i.test(l.textContent ?? ''))).toBe(false);
     expect(button('Estimate tax').disabled).toBe(false);
+    expect(get).not.toHaveBeenCalled();
   });
 
-  it('starts with no state or county chosen and says which states the estimate supports', async () => {
+  it('says the estimate is federal only and where the Pennsylvania estimate is', async () => {
     await render(React.createElement(VitaCalculator));
-    expect(byLabel('Maryland county').value).toBe('');
     const note = container.querySelector('[data-testid="state-support-note"]');
-    expect(note?.textContent).toMatch(/Maryland counties only/);
-    expect(note?.textContent).toMatch(/Pennsylvania and other states are not available in this estimate yet/);
+    expect(note?.textContent).toMatch(/federal only/);
+    expect(note?.textContent).toMatch(/needs no state or county/);
+    expect(note?.textContent).toMatch(/Pennsylvania estimate is on its own page/);
   });
 
   it('says it is an estimate and asks for no SSN or name', async () => {
@@ -130,7 +125,6 @@ describe('VitaCalculator page', () => {
       notice: 'This is an estimate.',
     });
     await render(React.createElement(VitaCalculator));
-    await change(byLabel('Maryland county'), 'allegany');
     await change(byLabel('Your wages'), '30000');
     await change(byLabel('Federal tax withheld'), '2000');
     await act(async () => {
@@ -138,8 +132,9 @@ describe('VitaCalculator page', () => {
     });
     const [path, body] = post.mock.calls[0]!;
     expect(path).toBe('/api/vita/estimate');
-    expect(body).toMatchObject({ taxYear: 2025, filingStatus: 'single', marylandCounty: 'allegany', wages: 30000, federalWithholding: 2000, dependents: [] });
+    expect(body).toMatchObject({ taxYear: 2025, filingStatus: 'single', wages: 30000, federalWithholding: 2000, dependents: [] });
     expect(body.spouseAge).toBeUndefined();
+    expect(body).not.toHaveProperty('marylandCounty');
     expect(container.textContent).toContain('$550.00');
     expect(container.textContent).toContain('Estimated refund');
     expect(container.textContent).toContain('Check Schedule 8812.');
@@ -156,7 +151,6 @@ describe('VitaCalculator page', () => {
       notice: 'n',
     });
     await render(React.createElement(VitaCalculator));
-    await change(byLabel('Maryland county'), 'allegany');
     await act(async () => {
       container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
@@ -167,7 +161,6 @@ describe('VitaCalculator page', () => {
   it('shows server field errors next to their fields', async () => {
     post.mockRejectedValue(new ApiError('Check the highlighted fields.', 'INVALID_INPUT', 400, [{ field: 'wages', message: 'Too large.' }]));
     await render(React.createElement(VitaCalculator));
-    await change(byLabel('Maryland county'), 'allegany');
     await act(async () => {
       container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
@@ -180,17 +173,17 @@ describe('VitaCalculator page', () => {
   it('shows a general error when the rules are not approved', async () => {
     post.mockRejectedValue(new ApiError('The tax rules for 2026 are not approved yet.', 'MANUAL_REVIEW_REQUIRED', 422));
     await render(React.createElement(VitaCalculator));
-    await change(byLabel('Maryland county'), 'allegany');
     await act(async () => {
       container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     expect(container.textContent).toContain('not approved yet');
   });
 
-  it('reports a county list failure', async () => {
+  it('does not fetch a county list, so a county outage cannot block the estimate', async () => {
     get.mockRejectedValue(new Error('Network down'));
     await render(React.createElement(VitaCalculator));
-    expect(container.textContent).toContain('Network down');
+    expect(container.textContent).not.toContain('Network down');
+    expect(button('Estimate tax').disabled).toBe(false);
   });
 });
 

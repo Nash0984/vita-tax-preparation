@@ -36,6 +36,16 @@ beforeEach(() => {
   resetMefStatus();
 });
 
+describe('POST /api/vita/estimate without a county', () => {
+  it('returns the same federal figures as with a county', async () => {
+    const { marylandCounty: _omitted, ...withoutCounty } = estimateBody;
+    const bare = await request(app).post('/api/vita/estimate').send(withoutCounty);
+    const withCounty = await request(app).post('/api/vita/estimate').send(estimateBody);
+    expect(bare.status).toBe(200);
+    expect(bare.body.federal).toEqual(withCounty.body.federal);
+  });
+});
+
 describe('POST /api/vita/estimate', () => {
   it('returns a whole-dollar estimate for staff', async () => {
     const res = await request(app).post('/api/vita/estimate').send(estimateBody);

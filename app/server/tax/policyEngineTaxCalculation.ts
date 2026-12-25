@@ -151,8 +151,33 @@ export class PolicyEngineTaxCalculationService {
       );
     }
 
-    const mappedFiling = this.mapFilingStatus(input.filingStatus);
+    const result = await vitaTaxRulesEngine.calculateTax({
+      ...this.engineInput(input),
+      marylandCounty: input.marylandCounty,
+      marylandResidentMonths: 12,
+    });
 
+    return this.toTaxResult(result.federalTax, input);
+  }
+
+  /**
+   * Federal tax with no state. The jurisdiction and county on the input are
+   * not read. Use this when only the federal figures are wanted.
+   */
+  async calculateFederalTax(input: TaxHouseholdInput): Promise<TaxCalculationResult> {
+    if (input.filingStatus === 'qualifying_widow') {
+      throw new Error(
+        'Qualifying widow(er) filing status is not supported by the local calculation engine; ' +
+          'manual review is required until distinct qualifying-widow rules are verified.',
+      );
+    }
+    const federal = await vitaTaxRulesEngine.calculateFederalOnly(this.engineInput(input));
+    return this.toTaxResult(federal, input);
+  }
+
+  /** The state-free part of the rules engine input, in cents. */
+  private engineInput(input: TaxHouseholdInput) {
+    const mappedFiling = this.mapFilingStatus(input.filingStatus);
     const wages =
       (input.w2Income?.taxpayerWages || 0) + (input.w2Income?.spouseWages || 0);
     const otherIncome =
@@ -160,13 +185,11 @@ export class PolicyEngineTaxCalculationService {
       (input.dividendIncome || 0) +
       (input.capitalGains || 0) +
       (input.unemploymentCompensation || 0);
-
     const qualifyingChildren = (input.dependents || []).filter(
       (d) => d.relationship === 'child',
     ).length;
     const totalDependents = (input.dependents || []).length;
-
-    const result = await vitaTaxRulesEngine.calculateTax({
+    return {
       filingStatus: mappedFiling,
       taxYear: input.taxYear,
       wages,
@@ -179,11 +202,13 @@ export class PolicyEngineTaxCalculationService {
       numberOfStudents: input.dependents?.filter(
         (d) => d.studentStatus === 'full_time',
       ).length,
-      marylandCounty: input.marylandCounty,
-      marylandResidentMonths: 12,
-    });
+    };
+  }
 
-    const fed = result.federalTax;
+  private toTaxResult(
+    fed: Awaited<ReturnType<typeof vitaTaxRulesEngine.calculateFederalOnly>>,
+    input: TaxHouseholdInput,
+  ): TaxCalculationResult {
     const federalWithholding = input.w2Income?.federalWithholding || 0;
     const refundableCredits = fed.eitc;
     const nonRefundableCredits = fed.childTaxCredit;

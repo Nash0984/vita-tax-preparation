@@ -206,40 +206,7 @@ class VITATaxRulesEngine {
         'Maryland county is required for a Maryland tax calculation.',
       );
     }
-    const monetaryInputs = [
-      input.wages,
-      input.otherIncome,
-      input.investmentIncome,
-      input.selfEmploymentIncome,
-      input.businessExpenses,
-      input.qualifiedEducationExpenses,
-    ];
-    if (
-      monetaryInputs.some(
-        value => value !== undefined && (!Number.isFinite(value) || value < 0),
-      )
-    ) {
-      throw new Error(
-        'Tax monetary inputs must be finite non-negative amounts in cents.',
-      );
-    }
-    if (
-      !Number.isInteger(input.numberOfQualifyingChildren) ||
-      input.numberOfQualifyingChildren < 0
-    ) {
-      throw new Error(
-        'Number of qualifying children must be a non-negative integer.',
-      );
-    }
-    if (
-      !Number.isInteger(input.dependents) ||
-      input.dependents < 0 ||
-      input.numberOfQualifyingChildren > input.dependents
-    ) {
-      throw new Error(
-        'Dependents must be a non-negative integer and include all qualifying children.',
-      );
-    }
+    this.assertHouseholdInputs(input);
     const county = input.marylandCounty.trim().toLowerCase();
     if (!MARYLAND_COUNTY_CODES.has(county)) {
       throw new Error(
@@ -299,6 +266,78 @@ class VITATaxRulesEngine {
       calculationBreakdown: breakdown,
       policyCitations: citations,
     };
+  }
+
+  /**
+   * Checks the inputs that every calculation needs, with or without a state.
+   * Monetary amounts are finite non-negative cents. Dependents include every
+   * qualifying child.
+   */
+  private assertHouseholdInputs(
+    input: Pick<
+      VITATaxInput,
+      | 'wages'
+      | 'otherIncome'
+      | 'investmentIncome'
+      | 'selfEmploymentIncome'
+      | 'businessExpenses'
+      | 'qualifiedEducationExpenses'
+      | 'numberOfQualifyingChildren'
+      | 'dependents'
+    >,
+  ): void {
+    const monetaryInputs = [
+      input.wages,
+      input.otherIncome,
+      input.investmentIncome,
+      input.selfEmploymentIncome,
+      input.businessExpenses,
+      input.qualifiedEducationExpenses,
+    ];
+    if (
+      monetaryInputs.some(
+        value => value !== undefined && (!Number.isFinite(value) || value < 0),
+      )
+    ) {
+      throw new Error(
+        'Tax monetary inputs must be finite non-negative amounts in cents.',
+      );
+    }
+    if (
+      !Number.isInteger(input.numberOfQualifyingChildren) ||
+      input.numberOfQualifyingChildren < 0
+    ) {
+      throw new Error(
+        'Number of qualifying children must be a non-negative integer.',
+      );
+    }
+    if (
+      !Number.isInteger(input.dependents) ||
+      input.dependents < 0 ||
+      input.numberOfQualifyingChildren > input.dependents
+    ) {
+      throw new Error(
+        'Dependents must be a non-negative integer and include all qualifying children.',
+      );
+    }
+  }
+
+  /**
+   * Federal income tax only. No state input is needed or read, so a caller
+   * that wants the federal figures does not have to name a state or county.
+   * It refuses an unpublished year and malformed household inputs the same way
+   * calculateTax does.
+   */
+  async calculateFederalOnly(
+    input: Omit<VITATaxInput, 'marylandCounty' | 'marylandResidentMonths'>,
+  ): Promise<VITATaxResult['federalTax']> {
+    assertTaxYearPublished(input.taxYear);
+    this.assertHouseholdInputs(input);
+    return this.calculateFederalTax(
+      { ...input, marylandCounty: '', marylandResidentMonths: 12 },
+      [],
+      [],
+    );
   }
 
   /**

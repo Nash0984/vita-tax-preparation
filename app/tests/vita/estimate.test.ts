@@ -44,6 +44,11 @@ describe('estimateRequestSchema', () => {
     expect(issues({ marylandCounty: county }).length).toBeGreaterThan(0);
   });
 
+  it('does not need a county', () => {
+    const { marylandCounty: _omitted, ...withoutCounty } = valid;
+    expect(estimateRequestSchema.safeParse(withoutCounty).success).toBe(true);
+  });
+
   it('accepts a county in any letter case', () => {
     expect(issues({ marylandCounty: 'Baltimore_City' })).toEqual([]);
   });
@@ -68,12 +73,25 @@ describe('toHouseholdInput', () => {
     expect(input.w2Income?.federalWithholding).toBe(150_000);
     expect(input.interestIncome).toBe(1200);
     expect(input.selfEmploymentIncome).toEqual({ gross: 100_000, expenses: 25_000 });
-    expect(input.jurisdictionCode).toBe('MD');
-    expect(input.marylandCounty).toBe('baltimore_city');
+    // The federal estimate reads no state.
+    expect(input.jurisdictionCode).toBe('US');
+    expect(input.marylandCounty).toBeUndefined();
   });
 
   it('omits self-employment when there is none', () => {
     expect(toHouseholdInput(parse()).selfEmploymentIncome).toBeUndefined();
+  });
+});
+
+describe('the federal estimate does not depend on a state or county', () => {
+  const { marylandCounty: _omitted, ...withoutCounty } = valid;
+  const counties = ['baltimore_city', 'allegany', 'montgomery'];
+  counties.forEach(county => {
+    it(`gives the same figures with no county and with ${county}`, async () => {
+      const bare = await estimateFederalTax(estimateRequestSchema.parse(withoutCounty));
+      const withCounty = await estimateFederalTax(estimateRequestSchema.parse({ ...valid, marylandCounty: county }));
+      expect(bare.federal).toEqual(withCounty.federal);
+    });
   });
 });
 
