@@ -9,6 +9,8 @@
   "scripts": {
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
-    "build": "pnpm --filter ./app run build"
+    "build": "pnpm --filter ./app run build",
+    "check:test-discovery": "node scripts/check-test-discovery.mjs",
+    "test:scripts": "node --test scripts/check-test-discovery.test.mjs"
   }
 }

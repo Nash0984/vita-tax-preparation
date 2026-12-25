@@ -17,3 +17,9 @@ catalog:
 
 onlyBuiltDependencies:
   - esbuild
+
+# Known advisories we accept for now. Each entry needs a reason in docs/2026-12-25-ci.md
+# and is reviewed when zod 4 lands. Any other high or critical advisory fails CI.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-mrhx-c7xc-m3w5

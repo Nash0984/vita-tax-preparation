@@ -13,7 +13,7 @@
   "scripts": {
     "check:repository-policy-literals": "node source/check-migrated-policy-literals.mjs",
     "inventory:policy-literals": "node source/check-migrated-policy-literals.mjs --inventory-json",
-    "test": "tsx --test source/index.test.ts"
+    "test": "tsx --test source/index.test.ts source/policyLiteralInventory.test.mjs"
   },
   "dependencies": {
     "zod": "catalog:"
