@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
 import { useAuth, hasRole } from '../lib/auth';
 import { Button } from './ui-lite';
+import PracticeBanner from './PracticeBanner';
 
 function NavLink({ to, children }: { to: string; children: ReactNode }) {
   const { path } = useRouter();
@@ -37,6 +38,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       >
         Skip to main content
       </a>
+      <PracticeBanner />
       <header className="app-header">
         <div className="app-header-inner">
           <Link to="/" className="app-brand">

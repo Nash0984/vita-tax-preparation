@@ -93,6 +93,13 @@ a {
   flex-direction: column;
   min-height: 100vh;
 }
+.practice-banner {
+  background: var(--ui-surface-muted);
+  color: var(--ui-text);
+  border-bottom: 4px solid var(--ui-warning);
+  padding: 0.5rem 1rem;
+  text-align: center;
+}
 .app-header {
   background: var(--ui-bg);
   border-bottom: 1px solid var(--ui-border);

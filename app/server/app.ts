@@ -4,6 +4,7 @@
  * `.listen()`.
  */
 
+import { demoNoIndex, refuseRealIdentifiers } from './identity/demoGuards';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -258,6 +259,9 @@ export function createApp(
 
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
+  // Demo sites only (no effect otherwise): keep out of search results, refuse real-looking SSNs.
+  app.use(demoNoIndex());
+  app.use(refuseRealIdentifiers());
 
   // ---- Session + auth + tenant -------------------------------------------
   app.use(
