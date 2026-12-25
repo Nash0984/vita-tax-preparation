@@ -100,6 +100,7 @@ import { Form1040XmlGenerator } from '../../server/tax/form1040XmlGenerator';
 import { hashPassword } from '../../server/identity/auth';
 import {
   assertReadyForQueue,
+  setForm8879Gate,
   captureConsent,
 } from '../../server/filing/consentSignature.service';
 import { IRC_7216_FORM_VERSIONS } from '../../server/filing/taxpayerConsent.service';
@@ -346,6 +347,9 @@ beforeEach(() => {
     BUILT_XML,
   );
   fakeDb.reset();
+  // These flows cover the consent, signature and review records. The Form 8879
+  // ceremony has its own tests and the two gate tests below.
+  setForm8879Gate(async () => true);
   sessionStoreHarness.rows.clear();
   process.env.jawn_vita_efile_diy_mef_endpoint = MEF;
   process.env.jawn_vita_efile_diy_mef_efin = '123456';
@@ -1626,6 +1630,40 @@ describe('IRC 7216 consent to use and consent to disclose (26 CFR 301.7216-3)', 
       ready: true,
       missing: [],
     });
+  });
+
+  it('keeps a fully approved return out of the queue until the Form 8879 ceremony is complete', async () => {
+    const agent = await taxpayer();
+    await agent
+      .post('/api/consent')
+      .send({ returnId: 'ret-7216', consentType: 'irs_efile', agreed: true });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    await preparer
+      .post('/api/attestation')
+      .send({ returnId: 'ret-7216', attestationText: 'I attest' });
+    await agent.post('/api/signature').send({
+      returnId: 'ret-7216',
+      signerRole: 'taxpayer',
+      signatureMethod: 'typed_name',
+      typedName: 'Test Filer',
+    });
+    const reviewer = request.agent(app);
+    await login(reviewer, 'reviewer');
+    await reviewer
+      .post('/api/quality-review')
+      .send({ returnId: 'ret-7216', checklist: passingChecklist() });
+    expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({ ready: true, missing: [] });
+
+    setForm8879Gate(async () => false);
+    expect(await assertReadyForQueue('ret-7216', 'default')).toEqual({
+      ready: false,
+      missing: ['form_8879_ceremony'],
+    });
+
+    // The production check fails closed here: no PIN key is configured in this test.
+    setForm8879Gate();
+    expect((await assertReadyForQueue('ret-7216', 'default')).missing).toEqual(['form_8879_ceremony']);
   });
 
   it('lets only the taxpayer who gave a consent revoke it, once, with audit rows', async () => {
