@@ -598,6 +598,8 @@ describe('security negative cases', () => {
       { method: 'POST', path: '/api/auth/authority/appointments' },
       { method: 'POST', path: '/api/auth/authority/invitations/activate' },
       { method: 'POST', path: '/api/auth/login' },
+      { method: 'GET', path: '/api/auth/demo/status' },
+      { method: 'POST', path: '/api/auth/demo/sign-in' },
       {method: 'GET', path: '/api/auth/password-policy'},
     ];
     const key = ({ method, path }: LiveRoute) => `${method} ${path}`;
