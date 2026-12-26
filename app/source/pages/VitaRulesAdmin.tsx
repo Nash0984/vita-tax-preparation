@@ -70,6 +70,7 @@ export default function VitaRulesAdmin() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notConfigured, setNotConfigured] = useState(false);
   const [saving, setSaving] = useState(false);
   const [ruleType, setRuleType] = useState('');
   const [jurisdictionCode, setJurisdictionCode] = useState('US');
@@ -89,6 +90,7 @@ export default function VitaRulesAdmin() {
   async function load() {
     setLoading(true);
     setError(null);
+    setNotConfigured(false);
     try {
       const [catalogResponse, draftResponse] = await Promise.all([
         api.get<CatalogResponse>('/api/admin/rules/catalog'),
@@ -100,7 +102,12 @@ export default function VitaRulesAdmin() {
         (current) => current || catalogResponse.ruleTypes[0]?.ruleType || '',
       );
     } catch (err) {
-      setError(errorMessage(err));
+      // The server names its own settings in this message; staff get plain words.
+      if ((err as { code?: string }).code === 'RULES_CONTRACT_NOT_CONFIGURED') {
+        setNotConfigured(true);
+      } else {
+        setError(errorMessage(err));
+      }
     } finally {
       setLoading(false);
     }
@@ -192,6 +199,15 @@ export default function VitaRulesAdmin() {
           </div>
         </header>
 
+        {notConfigured ? (
+          <Alert tone="info" title="Tax rule drafts are not available here">
+            <p>
+              This site is not connected to the tax rules service, so drafts
+              cannot be read or written. Ask the site administrator to connect
+              it.
+            </p>
+          </Alert>
+        ) : null}
         {error ? (
           <Alert tone="danger" title="Tax rules could not be loaded">
             <p>{error}</p>
@@ -203,135 +219,137 @@ export default function VitaRulesAdmin() {
           </Alert>
         ) : null}
 
-        <div className="page-grid page-grid-2">
-          <Card title="Write a draft">
-            <div className="form-grid">
-              <Select
-                label="Rule family"
-                value={ruleType}
-                onChange={(event) => setRuleType(event.target.value)}
-                options={(catalog?.ruleTypes ?? []).map((item) => ({
-                  value: item.ruleType,
-                  label: item.label,
-                }))}
-                required
-              />
-              <Select
-                label="Jurisdiction"
-                value={jurisdictionCode}
-                onChange={(event) => setJurisdictionCode(event.target.value)}
-                options={(catalog?.jurisdictionCodes ?? []).map((code) => ({
-                  value: code,
-                  label: code,
-                }))}
-                required
-              />
-              <Input
-                label="Rule version"
-                type="number"
-                min="1"
-                value={version}
-                onChange={(e) => setVersion(e.target.value)}
-                required
-              />
-              <Input
-                label="Tax year applicability"
-                type="number"
-                value={taxYear}
-                onChange={(e) => setTaxYear(e.target.value)}
-                required
-              />
-              <Input
-                label="Effective date"
-                type="date"
-                value={effectiveDate}
-                onChange={(e) => setEffectiveDate(e.target.value)}
-                required
-              />
-              <Input
-                label="Authority ID"
-                value={authorityId}
-                onChange={(e) => setAuthorityId(e.target.value)}
-                hint="Use the reviewed authority record identifier."
-                required
-              />
-              <Input
-                label="Source digest"
-                value={sourceDigest}
-                onChange={(e) => setSourceDigest(e.target.value)}
-                hint="sha256:<64 lowercase hex characters>"
-                required
-              />
-              <Input
-                label="Citation or publication"
-                value={citation}
-                onChange={(e) => setCitation(e.target.value)}
-                required
-              />
-            </div>
-            {selectedRule ? (
-              <div className="ui-note">
-                <strong>{selectedRule.label}</strong>
-                <p>{selectedRule.description}</p>
-                <p>
-                  Applicability: {selectedRule.applicabilityFields.join(', ')}
-                </p>
+        {notConfigured || error ? null : (
+          <div className="page-grid page-grid-2">
+            <Card title="Write a draft">
+              <div className="form-grid">
+                <Select
+                  label="Rule family"
+                  value={ruleType}
+                  onChange={(event) => setRuleType(event.target.value)}
+                  options={(catalog?.ruleTypes ?? []).map((item) => ({
+                    value: item.ruleType,
+                    label: item.label,
+                  }))}
+                  required
+                />
+                <Select
+                  label="Jurisdiction"
+                  value={jurisdictionCode}
+                  onChange={(event) => setJurisdictionCode(event.target.value)}
+                  options={(catalog?.jurisdictionCodes ?? []).map((code) => ({
+                    value: code,
+                    label: code,
+                  }))}
+                  required
+                />
+                <Input
+                  label="Rule version"
+                  type="number"
+                  min="1"
+                  value={version}
+                  onChange={(e) => setVersion(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Tax year applicability"
+                  type="number"
+                  value={taxYear}
+                  onChange={(e) => setTaxYear(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Effective date"
+                  type="date"
+                  value={effectiveDate}
+                  onChange={(e) => setEffectiveDate(e.target.value)}
+                  required
+                />
+                <Input
+                  label="Authority ID"
+                  value={authorityId}
+                  onChange={(e) => setAuthorityId(e.target.value)}
+                  hint="Use the reviewed authority record identifier."
+                  required
+                />
+                <Input
+                  label="Source digest"
+                  value={sourceDigest}
+                  onChange={(e) => setSourceDigest(e.target.value)}
+                  hint="sha256:<64 lowercase hex characters>"
+                  required
+                />
+                <Input
+                  label="Citation or publication"
+                  value={citation}
+                  onChange={(e) => setCitation(e.target.value)}
+                  required
+                />
               </div>
-            ) : null}
-            <Textarea
-              label="Executable rule graph"
-              value={graphText}
-              onChange={(e) => setGraphText(e.target.value)}
-              hint="The eligibility engine checks the graph. The rule is not used until it is reviewed and approved."
-              rows={12}
-              spellCheck={false}
-              aria-label="Executable rule graph JSON"
-              required
-            />
-            <Button onClick={() => void saveDraft()} loading={saving}>
-              Save draft
-            </Button>
-          </Card>
+              {selectedRule ? (
+                <div className="ui-note">
+                  <strong>{selectedRule.label}</strong>
+                  <p>{selectedRule.description}</p>
+                  <p>
+                    Applicability: {selectedRule.applicabilityFields.join(', ')}
+                  </p>
+                </div>
+              ) : null}
+              <Textarea
+                label="Executable rule graph"
+                value={graphText}
+                onChange={(e) => setGraphText(e.target.value)}
+                hint="The eligibility engine checks the graph. The rule is not used until it is reviewed and approved."
+                rows={12}
+                spellCheck={false}
+                aria-label="Executable rule graph JSON"
+                required
+              />
+              <Button onClick={() => void saveDraft()} loading={saving}>
+                Save draft
+              </Button>
+            </Card>
 
-          <Card title="Review queue">
-            {drafts.length === 0 ? (
-              <p className="muted">
-                No VITA drafts are waiting for review.
-              </p>
-            ) : (
-              <div className="stack-list">
-                {drafts.map((draft) => (
-                  <article className="list-row" key={draft.id}>
-                    <div>
-                      <strong>{draft.ruleType}</strong>
-                      <p>
-                        {draft.jurisdictionCode} · v{draft.version} · tax year{' '}
-                        {String(draft.applicability.taxYear ?? '—')}
-                      </p>
-                    </div>
-                    <div className="list-row-actions">
-                      <Badge
-                        tone={
-                          draft.status === 'in_review' ? 'warning' : 'neutral'
-                        }
-                      >
-                        {DRAFT_STATUS_LABELS[draft.status] ?? draft.status}
-                      </Badge>
-                      {draft.status === 'draft' ? (
-                        <Button
-                          variant="secondary"
-                          onClick={() => void submitReview(draft.id)}
+            <Card title="Review queue">
+              {drafts.length === 0 ? (
+                <p className="muted">
+                  No VITA drafts are waiting for review.
+                </p>
+              ) : (
+                <div className="stack-list">
+                  {drafts.map((draft) => (
+                    <article className="list-row" key={draft.id}>
+                      <div>
+                        <strong>{draft.ruleType}</strong>
+                        <p>
+                          {draft.jurisdictionCode} · v{draft.version} · tax year{' '}
+                          {String(draft.applicability.taxYear ?? '—')}
+                        </p>
+                      </div>
+                      <div className="list-row-actions">
+                        <Badge
+                          tone={
+                            draft.status === 'in_review' ? 'warning' : 'neutral'
+                          }
                         >
-                          Send for review
-                        </Button>
-                      ) : null}
-                    </div>
-                  </article>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
+                          {DRAFT_STATUS_LABELS[draft.status] ?? draft.status}
+                        </Badge>
+                        {draft.status === 'draft' ? (
+                          <Button
+                            variant="secondary"
+                            onClick={() => void submitReview(draft.id)}
+                          >
+                            Send for review
+                          </Button>
+                        ) : null}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
+        )}
       </div>
     </>
   );
