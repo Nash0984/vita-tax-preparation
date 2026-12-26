@@ -1,5 +1,6 @@
 import { db, withTenantDatabaseContext } from '../platform/db';
 import { buildReturnDocumentData } from './returnDocumentData';
+import { reviewDocumentFor2026, TAX_YEAR_2026 } from './taxYear2026Return';
 import { storage } from '../intake/storage';
 import {
   federalTaxReturns,
@@ -191,19 +192,23 @@ export class EFileQueueService {
         const { taxResult, taxInput: normalizedInput } = buildReturnDocumentData(federalReturn);
 
         // Generate XML
-        form1040Xml = await this.form1040Generator.generateForm1040XML(
-          personalInfo as any,
-          { ...taxInput, w2Income: normalizedInput.w2Income },
-          taxResult,
-          {
-            taxYear: federalReturn.taxYear,
-            originatorEfin: process.env.jawn_vita_efile_diy_mef_efin,
-            softwareId: federalReturn.taxYear === 2025
-              ? process.env.jawn_vita_efile_diy_mef_software_id
-              : 'MD-BENEFITS-PLATFORM',
-            softwareVersion: '1.0',
-          },
-        );
+        // The IRS has no production schema for a year whose e-file is not open. The app's own
+        // review document stands in, and readiness keeps that return out of the queue.
+        form1040Xml = federalReturn.taxYear === TAX_YEAR_2026
+          ? reviewDocumentFor2026(federalReturn)
+          : await this.form1040Generator.generateForm1040XML(
+              personalInfo as any,
+              { ...taxInput, w2Income: normalizedInput.w2Income },
+              taxResult,
+              {
+                taxYear: federalReturn.taxYear,
+                originatorEfin: process.env.jawn_vita_efile_diy_mef_efin,
+                softwareId: federalReturn.taxYear === 2025
+                  ? process.env.jawn_vita_efile_diy_mef_software_id
+                  : 'MD-BENEFITS-PLATFORM',
+                softwareVersion: '1.0',
+              },
+            );
       } catch (error) {
         logger.error('Form 1040 XML generation error', {
           error: error instanceof Error ? error.message : 'Unknown error',

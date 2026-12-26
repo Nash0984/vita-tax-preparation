@@ -129,6 +129,25 @@ describe('Quality review page', () => {
     expect(container.textContent).toContain('Pub 5838 section 5-3');
   });
 
+  it('shows the reviewer the 2026 form lines, an open refund and what the year waits on', async () => {
+    const figures = {
+      taxYear: 2026,
+      lines: { line1z: 41000, line27a: 4000, line32a: 4000, line32b: null, line34: null, line37: null, line24a: 0 },
+      schedule3A: { formStatus: 'draft', ruleInForce: true, refundedPart: 4000, answerNeeded: true },
+      refundOrOwed: { creditsPaidOut: 4000, creditsNotPaidOut: 0 },
+      checks: [],
+    };
+    serve(
+      { ready: false, missing: ['efile_not_open_for_tax_year', 'quality_review'] },
+      detail({ taxYear: 2026, refundAmount: null, form1040Data: { ...detail().form1040Data, form1040For2026: figures } }),
+    );
+    await render();
+    expect(container.textContent).toContain('2026 returns cannot be filed yet');
+    expect(container.textContent).toContain('Refund: Not settled. See the form lines below.');
+    expect(container.textContent).toContain('32aRefundable credits$4,000.00');
+    expect(container.textContent).toContain('The IRS has not opened e-file for this tax year.');
+  });
+
   it('refuses to submit until every item is answered, and names the problem', async () => {
     serve({ ready: false, missing: ['quality_review'] });
     await render();

@@ -7,6 +7,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import type { StoredForm1040For2026 } from '@shared/form1040For2026';
 import type {
   TaxCalculationResult,
   TaxHouseholdInput,
@@ -61,6 +62,8 @@ export interface Form1040Options {
   preparerPTIN?: string;
   preparationDate?: Date;
   includeWatermark?: boolean;
+  /** The stored 2026 form lines. They add the rows that only a 2026 return has. */
+  form1040For2026?: StoredForm1040For2026;
 }
 
 export class Form1040Generator {
@@ -168,7 +171,7 @@ export class Form1040Generator {
     );
     draw(`Tax year ${options.taxYear}`, 474, 728, 10, bold, rgb(1, 1, 1));
     if (options.includeWatermark) {
-      draw('DRAFT — NOT FOR FILING', 422, 710, 8, bold, rgb(1, 0.78, 0.3));
+      draw('DRAFT - NOT FOR FILING', 422, 710, 8, bold, rgb(1, 0.78, 0.3));
     }
     y = 688;
 
@@ -266,6 +269,11 @@ export class Form1040Generator {
         : 'Itemized deductions',
       money(taxResult.deduction),
     );
+    const form2026 = options.form1040For2026;
+    const wholeDollars = (dollars: number) => money(dollars * 100);
+    if (form2026?.lines.line13a) {
+      row('Senior deduction (Schedule 1-A)', wholeDollars(form2026.lines.line13a));
+    }
     row('Taxable income', money(taxResult.taxableIncome), true);
 
     section('Tax, credits, and payments');
@@ -297,8 +305,16 @@ export class Form1040Generator {
       'Estimated payments',
       money(taxResult.estimatedTaxPayments),
     );
+    if (form2026?.lines.line23) {
+      row('Self-employment tax', wholeDollars(form2026.lines.line23));
+    }
     row('Total tax', money(taxResult.totalTax), true);
-    if (cents(taxResult.refund) >= 0) {
+    if (form2026?.schedule3A.answerNeeded) {
+      // Two results stand until the filer answers Schedule 3-A. Neither is presented as the refund.
+      const outcome = (dollars: number) => `${dollars < 0 ? 'Owe' : 'Refund'} ${wholeDollars(dollars)}`;
+      row('If the credits are paid out (Schedule 3-A)', outcome(form2026.refundOrOwed.creditsPaidOut), true);
+      row('If they are not paid out (Schedule 3-A)', outcome(form2026.refundOrOwed.creditsNotPaidOut), true);
+    } else if (cents(taxResult.refund) >= 0) {
       row('Expected refund', money(taxResult.refund), true);
     } else {
       row('Amount owed', money(taxResult.refund), true);

@@ -23,6 +23,13 @@ interface EstimateResponse {
     refundOrOwed: number;
   };
   citations: Array<{ id: string; citation: string; title: string; sourceUrl: string | null; approvalStatus: string }>;
+  /** Tax year 2026 only: what Schedule 3-A changes. Whole dollars. */
+  refundedCredits?: {
+    ruleInForce: boolean;
+    refundedPart: number;
+    refundOrOwedIfPaidOut: number;
+    refundOrOwedIfNotPaidOut: number;
+  };
   warnings: string[];
   notice: string;
 }
@@ -34,6 +41,7 @@ const FILING_STATUS = [
   { value: 'head_of_household', label: 'Head of household' },
 ];
 const YEARS = [
+  { value: '2026', label: '2026' },
   { value: '2025', label: '2025' },
   { value: '2024', label: '2024' },
 ];
@@ -248,6 +256,16 @@ export default function VitaCalculator() {
                 </tr>
               </tbody>
             </table>
+            {result.refundedCredits?.ruleInForce && result.refundedCredits.refundedPart > 0 ? (
+              <Alert tone="warning" title="This refund depends on Schedule 3-A">
+                <p>
+                  {money(result.refundedCredits.refundedPart)} of the credits would be paid out. For 2026 that part goes only to filers who meet
+                  the new rule and say so on Schedule 3-A, which is still an IRS draft. Without it the result is{' '}
+                  {result.refundedCredits.refundOrOwedIfNotPaidOut >= 0 ? 'a refund of ' : 'an amount owed of '}
+                  {money(Math.abs(result.refundedCredits.refundOrOwedIfNotPaidOut))}.
+                </p>
+              </Alert>
+            ) : null}
             <p className="muted">{result.notice}</p>
           </Card>
           <Card title="Authority">

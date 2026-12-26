@@ -359,7 +359,8 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     const returnId = created.body.return.id as string;
     const calculated = await preparer.agent.post(`/api/returns/${returnId}/calculate`).send({});
     expect(calculated.status, JSON.stringify(calculated.body)).toBe(200);
-    if (household.state === 'PA') {
+    // Pennsylvania's 2026 figures are not in the app yet.
+    if (household.state === 'PA' && household.taxYear === 2025) {
       const input = paBodyFromForm({ ...emptyPaForm(), compensationIncome: String(household.wages), eligibilityIncomeDollars: String(household.wages), filingCategory: 'unmarried_separated_deceased' });
       const stored = await preparer.agent.post('/api/pa-returns').send({ federalReturnId: returnId, input });
       expect(stored.status, JSON.stringify(stored.body)).toBe(201);
@@ -406,9 +407,14 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     const ero = await coordinator.agent.post(`/api/form8879/${returnId}/ero-attest`).send({ eroPin: 48271 });
     expect(ero.status, JSON.stringify(ero.body)).toBeLessThan(300);
     expect(ero.body.form8879.status).toBe('complete');
+    if (household.taxYear === 2026) {
+      // Every step is done, and the return still never reads as ready: the IRS does not take 2026 returns yet.
+      const readiness = await coordinator.agent.get(`/api/${returnId}/readiness`);
+      expect(readiness.body).toEqual({ ready: false, missing: ['efile_not_open_for_tax_year'] });
+    }
     const submit = await coordinator.agent.post(`/api/efile/${returnId}/submit`).send({});
     expect(submit.status, JSON.stringify(submit.body)).toBe(422);
-    expect(submit.body.error.code).toBe('IRS_TRANSMISSION_OFF');
+    expect(submit.body.error.code).toBe(household.taxYear === 2026 ? 'TAX_YEAR_NOT_OPEN' : 'IRS_TRANSMISSION_OFF');
     expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.efile_transmissions WHERE tenant_id = '${DEMO_TENANT_ID}'`)).toBe('0');
     expect(await statusOf(coordinator)).toBe('reviewed');
     return returnId;
@@ -421,6 +427,47 @@ describe('demo sign-in on restricted PostgreSQL', () => {
   it('walks a joint practice household, both spouses signing, to the disabled IRS step', async () => {
     await walkHousehold('practice-family-two-children');
   }, 60_000);
+
+  it('walks a joint 2026 household from intake to practice signing, with the refund open and nothing ready to send', async () => {
+    const returnId = await walkHousehold('practice-2026-family-two-children');
+    const preparer = await signIn('preparer');
+    const detail = (await preparer.agent.get(`/api/returns/${returnId}`)).body.return;
+    expect(detail.taxYear).toBe(2026);
+    expect(detail.refundAmount).toBeNull();
+    expect(detail.form1040Data.form1040For2026.schedule3A).toMatchObject({ formStatus: 'draft', answerNeeded: true });
+    expect(detail.form1040Xml).toContain('forFiling="false"');
+    const pdf = await preparer.agent.get(`/api/returns/${returnId}/pdf`);
+    expect(pdf.status).toBe(200);
+  }, 60_000);
+
+  it('walks a 2026 retiree, whose senior deduction lowers the tax and whose refund is settled', async () => {
+    const returnId = await walkHousehold('practice-2026-retiree-pension');
+    const preparer = await signIn('preparer');
+    const { form1040For2026 } = (await preparer.agent.get(`/api/returns/${returnId}`)).body.return.form1040Data;
+    // Rev. Proc. 2025-32: $16,100 plus $2,050 at 65 or older. Schedule 1-A adds $6,000.
+    expect(form1040For2026.lines).toMatchObject({ line11a: 27600, line12e: 18150, line13a: 6000, line15: 3450 });
+    expect(form1040For2026.schedule3A.answerNeeded).toBe(false);
+  }, 60_000);
+
+  it('refuses to calculate a 2026 return without the ages, in words the preparer can act on', async () => {
+    const preparer = await signIn('preparer');
+    const created = await preparer.agent.post('/api/returns').send({
+      intakeSessionId: 'practice-2026-single-wages',
+      taxYear: 2026,
+      filingStatus: 'single',
+      form1040Data: {
+        taxpayerInfo: { firstName: 'Drew', lastName: 'Practice-Worker', ssn: '900-70-0701' },
+        address: { street: '7 Practice Drive', city: 'Pittsburgh', state: 'PA', zipCode: '15222' },
+        income: { w2Income: 3600000 },
+      },
+    });
+    const returnId = created.body.return.id as string;
+    const refused = await preparer.agent.post(`/api/returns/${returnId}/calculate`).send({});
+    expect(refused.status, JSON.stringify(refused.body)).toBe(422);
+    expect(refused.body.error).toMatchObject({ code: 'RETURN_FACTS_MISSING' });
+    expect(refused.body.error.message).toContain('age of the taxpayer');
+    adminSql(`DELETE FROM jawn_vita_efile_diy.federal_tax_returns WHERE id = '${returnId}'`);
+  });
 
   it('answers 404 once the switch is off', async () => {
     delete process.env.VITA_DEMO_MODE;

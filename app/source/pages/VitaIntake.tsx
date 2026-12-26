@@ -20,6 +20,7 @@ import {
   type Situation,
   type StepErrors,
 } from '../../shared/intakeInterview';
+import { PREPARED_TAX_YEARS, defaultTaxYear, taxYearNotice } from '../../shared/taxYears';
 
 const STEP_TITLES: Record<InterviewStep, string> = {
   name: 'What is your name?',
@@ -64,6 +65,8 @@ export default function VitaIntake() {
 
   const steps = visibleSteps(answers);
   const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const taxYear = answers.taxYear || String(defaultTaxYear(new Date()));
+  const yearNotice = taxYearNotice(Number(taxYear));
 
   // Move focus to the new question so keyboard and screen reader users start there.
   useEffect(() => {
@@ -213,6 +216,28 @@ export default function VitaIntake() {
             </fieldset>
           ) : null}
 
+          {step === 'status' ? (
+            <fieldset style={{ marginTop: '1.25rem' }}>
+              <legend>Tax year</legend>
+              <p className="muted">The year you earned the money, not the year you file.</p>
+              {PREPARED_TAX_YEARS.map((year) => (
+                <div key={year}>
+                  <label>
+                    <input
+                      type="radio"
+                      name="taxYear"
+                      value={year}
+                      checked={taxYear === String(year)}
+                      onChange={() => set({ taxYear: String(year) })}
+                    />{' '}
+                    {year}
+                  </label>
+                </div>
+              ))}
+              {yearNotice ? <p className="ui-hint">{yearNotice.title}. You can give your answers now.</p> : null}
+            </fieldset>
+          ) : null}
+
           {step === 'dependents' ? (
             <Input
               label="Number of dependents"
@@ -294,6 +319,8 @@ export default function VitaIntake() {
               <dd>
                 {answers.firstName.trim()} {answers.lastName.trim()}
               </dd>
+              <dt>Tax year</dt>
+              <dd>{taxYear}</dd>
               <dt>Filing status</dt>
               <dd>{labelOf(FILING_STATUS_OPTIONS, answers.filingStatus)}</dd>
               <dt>Dependents</dt>

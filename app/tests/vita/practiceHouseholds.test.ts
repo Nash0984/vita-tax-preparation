@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { PREPARED_TAX_YEARS } from '../../shared/taxYears';
 
 import {
   PRACTICE_HOUSEHOLDS,
@@ -56,14 +57,14 @@ describe('practice households', () => {
     expect(states).toContain('PA');
   });
 
-  it('uses valid filing statuses, whole non-negative dollars and tax year 2025', () => {
+  it('uses valid filing statuses, whole non-negative dollars and a tax year the app prepares', () => {
     PRACTICE_HOUSEHOLDS.forEach(h => {
       expect(FILING_STATUSES).toContain(h.filingStatus);
       [h.wages, h.interest, h.otherIncome, h.dependents].forEach(value => {
         expect(Number.isInteger(value)).toBe(true);
         expect(value).toBeGreaterThanOrEqual(0);
       });
-      expect(h.taxYear).toBe(2025);
+      expect(PREPARED_TAX_YEARS).toContain(h.taxYear);
       expect(h.scenario.length).toBeGreaterThan(0);
     });
   });
@@ -78,7 +79,7 @@ describe('practice households', () => {
         tenantId: TENANT,
         taxpayerUserId: TAXPAYER,
         assignedVolunteerId: PREPARER,
-        taxYear: 2025,
+        taxYear: household.taxYear,
         primaryFirstName: household.firstName,
         primaryLastName: household.lastName,
         maritalStatusDec31: household.filingStatus,

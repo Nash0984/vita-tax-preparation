@@ -27,6 +27,15 @@ describe('efileResultBody', () => {
     expect(body.error).toEqual({ code: 'EFILE_REFUSED', message: 'The taxpayer has not signed.', requestId: 'req-2' });
   });
 
+  it('says the year is not open when that is one of the problems, wherever it stands in the list', () => {
+    const body = efileResultBody(
+      { ...base, errors: ['missing_requirement:quality_review', 'missing_requirement:efile_not_open_for_tax_year'] },
+      'req-4',
+    );
+    expect(body.error).toMatchObject({ code: 'TAX_YEAR_NOT_OPEN' });
+    expect(body.error!.message).toContain('has not opened e-file');
+  });
+
   it('has a generic message when the refusal lists no problem', () => {
     expect(efileResultBody(base, 'req-3').error).toMatchObject({ code: 'EFILE_REFUSED', message: 'The return could not be queued.' });
   });

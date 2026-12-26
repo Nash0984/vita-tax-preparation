@@ -203,6 +203,36 @@ describe('Prepare return', () => {
     expect(container.querySelector('a[href="#/pa-return/ret-1"]')).not.toBeNull();
   });
 
+  it('shows a 2026 return as not ready to file, with its form lines and both refund results', async () => {
+  const figures2026 = {
+    taxYear: 2026,
+    lines: {
+      line1z: 41000, lines2bTo7a: 80, line8: 0, line9: 41080, line10: 0, line11a: 41080, line12e: 32200, line13a: 0, line15: 8880, line16: 888,
+      line19: 888, line20: 0, line23: 0, line24a: 0, line25d: 0, line27a: 4000, line28: 3400, line29: 0, line32a: 7400, line32b: null, line34: null, line37: null,
+    },
+    schedule3A: { formStatus: 'draft', ruleInForce: true, refundedPart: 7400, answerNeeded: true },
+    refundOrOwed: { creditsPaidOut: 7400, creditsNotPaidOut: 0 },
+    checks: ['Check the Social Security numbers.'],
+  };
+    const row = { ...single, taxYear: 2026, returnId: 'ret-1' };
+    get.mockImplementation(async (url: string) => {
+      if (url === '/api/intake/queue') return { sessions: [row] };
+      if (url === '/api/returns/ret-1') return { return: { id: 'ret-1', status: 'prepared', efileStatus: 'draft', adjustedGrossIncome: 4108000, taxableIncome: 888000, totalTax: 0, refundAmount: null, form1040Data: { form1040For2026: figures2026 } } };
+      if (url === '/api/ret-1/readiness') return { ready: false, missing: ['efile_not_open_for_tax_year'] };
+      throw new Error(`unexpected GET ${url}`);
+    });
+    await render(React.createElement(PrepareReturn, { intakeId: 'in-1' }));
+    const shown = container.textContent!;
+    expect(shown).toContain('2026 returns cannot be filed yet');
+    expect(shown).toContain('The IRS has not opened e-file for this tax year.');
+    expect(shown).toContain('27aEarned income credit$4,000.00');
+    expect(shown).toContain('32bAmount from Schedule 3-AWaits for Schedule 3-A');
+    expect(shown).toContain('If that part is paid out: refund $7,400.00');
+    expect(shown).toContain('If it is not paid out: refund $0.00');
+    expect(shown).toContain('Check the Social Security numbers.');
+    expect(shown).not.toContain('Total federal tax:');
+  });
+
   it('refuses a bad SSN, shows the field error and sends nothing', async () => {
     queue([single]);
     await render(React.createElement(PrepareReturn, { intakeId: 'in-1' }));

@@ -46,6 +46,8 @@ export const SITUATION_OPTIONS = [
 export type Situation = (typeof SITUATION_OPTIONS)[number]['value'];
 
 export interface InterviewAnswers {
+  /** Empty until the person picks one. The server then uses last year. */
+  taxYear?: string;
   firstName: string;
   lastName: string;
   filingStatus: string;
@@ -171,6 +173,7 @@ export function firstInvalidStep(answers: InterviewAnswers): InterviewStep | nul
 const toNumber = (text: string): number => (text.trim() === '' ? 0 : Number(text));
 
 export interface IntakePayload {
+  taxYear?: number;
   household: { firstName: string; lastName: string; filingStatus: string; dependents: number };
   income: { wages: number; interest: number; otherIncome: number };
 }
@@ -180,6 +183,7 @@ export function toIntakePayload(answers: InterviewAnswers): IntakePayload {
   const asked = new Set(amountFieldsFor(answers.incomeTypes));
   const amount = (field: AmountField) => (asked.has(field) ? toNumber(answers[field]) : 0);
   return {
+    ...(answers.taxYear ? { taxYear: Number(answers.taxYear) } : {}),
     household: {
       firstName: answers.firstName.trim(),
       lastName: answers.lastName.trim(),

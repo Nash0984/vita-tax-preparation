@@ -12,6 +12,21 @@ Bottom line: the app figures a 2026 federal return from the final 2026 forms and
 | Pause switch for the rule | `refunded-credit-rule-setting.ts`, same folder | `VITA_REFUNDED_CREDIT_RULE`, see README |
 | Amounts | `lib/policy-parameters/source/data/income-tax-parameters.json` | Rev. Proc. 2025-32 and the forms above, each with a quote |
 
+## From intake to practice signing
+
+- Intake asks for the tax year, 2026 or 2025. Without a choice it stays last year, as before.
+- A 2026 return is calculated from the ages, the withholding and the income on the preparer's form. A missing age is refused with a plain message.
+- The form lines are kept with the return under `form1040For2026`. The preparer and the reviewer see them line by line.
+- While Schedule 3-A is unanswered the refund is not stored. The screens and the printed copy show both results.
+- The IRS has no production e-file schema for 2026, so the app builds its own review copy (`app/server/filing/taxYear2026Return.ts`). It says it is not an IRS file. The preparer attests to it, the reviewer checks it and the taxpayer practice signs it.
+- Readiness always lists `efile_not_open_for_tax_year` for 2026, so a 2026 return cannot enter the e-file queue. `app/shared/taxYears.ts` holds that setting, what the year waits on and the date it was checked.
+- Three practice households are 2026 returns: a family in North Carolina, a single worker in Pennsylvania and a retiree in New Mexico.
+- A 2026 return with a Maryland address gets federal figures only.
+
+## When the IRS opens 2026 e-file
+
+Read the sources again, record the production schema version in `MEF_1040_SCHEMA_VERSION_BY_TAX_YEAR`, build the 2026 XML against the released schema, then remove 2026 from `NOTICES` in `app/shared/taxYears.ts`. Do not remove it before the XML is built: the review copy must never be sent.
+
 ## How it was checked
 
 - Every row of the published 2026 Tax Table (2,062 rows, four columns) and EIC Table (1,405 rows, eight columns) is a test.
