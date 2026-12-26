@@ -109,3 +109,13 @@ describe('RejectNoticePanel', () => {
     expect(text()).toContain('We could not read the rejection notices');
   });
 });
+
+describe('RejectNoticePanel fix steps', () => {
+  it('shows a checklist of fix steps for each rejected return', async () => {
+    get.mockResolvedValue({ returns: [{ id: 'r-ssn', rejectCode: 'R0000-500', rejectReason: 'SSN mismatch', rejectedAt: '2026-12-25T10:00:00Z', rejectNotice: { state: 'due', dueAt: '2026-12-26T10:00:00Z' } }] });
+    await render();
+    const items = Array.from(container.querySelectorAll('[data-testid="fix-steps"] li')).map((li) => li.textContent);
+    expect(items.length).toBeGreaterThanOrEqual(3);
+    expect(items.join(' ')).toMatch(/Social Security card/i);
+  });
+});

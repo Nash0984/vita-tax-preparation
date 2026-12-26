@@ -193,3 +193,41 @@ export function explainRejection(
     next: 'A VITA volunteer will look into the reason, fix what is needed, and send your return again. You do not need to do anything right now.',
   };
 }
+
+const TELL_TAXPAYER = 'Tell the taxpayer what happened and what comes next, then record that they were told.';
+
+/**
+ * Steps a volunteer follows after a rejection. They restate the process the
+ * taxpayer-facing text in explainRejection promises. No tax figures here.
+ */
+export function fixSteps(reason?: string | null, code?: string | null): string[] {
+  const raw = `${code || ''} ${reason || ''}`.toLowerCase();
+  if (raw.includes('ssn') || raw.includes('social security') || raw.includes('r0000-500')) {
+    return [
+      'Compare every name on the return with the Social Security card.',
+      'Compare every Social Security number digit by digit with the card.',
+      'Correct the return and send it again.',
+      TELL_TAXPAYER,
+    ];
+  }
+  if (raw.includes('dependent') || raw.includes('already claimed') || raw.includes('r0000-504')) {
+    return [
+      'Review each dependent with the taxpayer: who lived with them and who can claim the dependent.',
+      'If the taxpayer is the right person to claim the dependent, explain the options, which may include a paper return.',
+      'Correct the return, or prepare the paper return, as the taxpayer decides.',
+      TELL_TAXPAYER,
+    ];
+  }
+  if (raw.includes('agi') || raw.includes('prior year') || raw.includes('ind-031') || raw.includes('ind-032')) {
+    return [
+      "Confirm last year's income amount from last year's return or the IRS record the taxpayer brings.",
+      'Enter the confirmed amount and send the return again.',
+      TELL_TAXPAYER,
+    ];
+  }
+  return [
+    'Read the reject reason and code on the return.',
+    'Fix what the reason names, then send the return again.',
+    TELL_TAXPAYER,
+  ];
+}
