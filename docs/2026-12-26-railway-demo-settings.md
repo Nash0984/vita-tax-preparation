@@ -94,7 +94,7 @@ Leave these unset:
 
 Railway's docs describe `secret()` for templates and for its config file, where the value is made once and kept. They do not say what an ordinary service variable does with it. One user reported a new value on every page load. Test it with check 6 below, without opening the values.
 
-If the values change on each deploy, the demo still works. The pre-deploy step resets the database password each time, and the practice households are restored on each start. Visitors are signed out by each deploy, and the audit records written before it no longer verify. Then use Railway's config file form, which keeps the value: `{ generator: "${{secret(64)}}", isSealed: true }`.
+If the values change on each deploy, the demo still works. The pre-deploy step resets the database password each time, and the practice households start over anyway. Visitors are signed out by each deploy, and the audit records written before it no longer verify. Then use Railway's config file form, which keeps the value: `{ generator: "${{secret(64)}}", isSealed: true }`.
 
 Listing the service's variables can print the values. List names only.
 
@@ -115,7 +115,7 @@ Sign-in limits count tries per address. Railway names `X-Real-IP` as the visitor
 
 - The app sleeps 5 to 10 minutes after its last outgoing traffic. It closes idle database connections after 30 seconds, so they do not keep it awake. A cleanup of old sessions runs about every 15 minutes while it is awake and can delay sleep once.
 - The first visit after sleep starts the app again. Railway says that first request may get a 502 answer. Reload the page.
-- The practice households are restored on each start, and at the first sign-in after 6 hours awake.
+- Each start clears what visitors typed, and the next practice sign-in puts the households back. The same happens at the first sign-in after 6 hours awake. Someone still signed in from before a sleep sees empty lists until a new practice sign-in.
 
 ## Checks after the first deploy
 
