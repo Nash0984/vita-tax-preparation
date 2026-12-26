@@ -22,7 +22,7 @@ export const COMMON_QUESTIONS: readonly HelpQuestion[] = [
     id: 'what-to-bring',
     title: 'What should I bring to my VITA appointment?',
     summary:
-      "Bring a photo ID, Social Security cards for everyone on your return, all income forms (like W-2 and 1099), and last year's tax return if you have it.",
+      "Bring a photo ID. Bring Social Security cards for everyone on your return. Bring all your income forms, like W-2 and 1099. Bring last year's tax return if you have it.",
     url: 'https://www.irs.gov/individuals/checklist-for-free-tax-return-preparation',
   },
   // Checked 2026-11-06 against the IRS page "Free tax return preparation for
@@ -36,12 +36,24 @@ export const COMMON_QUESTIONS: readonly HelpQuestion[] = [
       'VITA offers free tax help to people who generally make about $70,244 or less, people with disabilities, and people who speak limited English. The IRS does not set one income limit for all of VITA. Each site can set its own.',
     url: 'https://www.irs.gov/individuals/free-tax-return-preparation-for-qualifying-taxpayers',
   },
+  // Checked 2026-12-26. irs.gov/refunds: "E-filed return - 3 weeks from the
+  // date you e-filed". The credit hold is on the page linked by "refund-hold"
+  // (Page Last Reviewed or Updated: 11-Dec-2026): "the IRS cannot issue these
+  // refunds before mid-February. This applies to the entire refund, even the
+  // portion not associated with these credits."
   {
     id: 'refund-time',
     title: 'How long until I get my refund?',
     summary:
-      'If you e-file and choose direct deposit, most refunds arrive within 21 days after the IRS accepts your return.',
+      'If you e-file and choose direct deposit, most refunds arrive within 21 days after the IRS accepts your return. There is one big exception. If your return claims the Earned Income Tax Credit or the Additional Child Tax Credit, the IRS cannot send your refund before mid-February. The wait covers your whole refund.',
     url: 'https://www.irs.gov/refunds',
+  },
+  {
+    id: 'refund-hold',
+    title: 'Why is my refund held until mid-February?',
+    summary:
+      'The law makes the IRS wait if your return claims the Earned Income Tax Credit (EITC) or the Additional Child Tax Credit (ACTC). The wait covers your whole refund, even the part that does not come from these credits. After mid-February, you can expect your refund if you filed online, chose direct deposit, and the IRS found no problems with your return. Your bank may need more time to post it.',
+    url: 'https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit/when-to-expect-your-refund-if-you-claimed-the-earned-income-tax-credit-or-additional-child-tax-credit',
   },
   {
     id: 'rejected',
