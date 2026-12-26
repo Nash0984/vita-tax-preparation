@@ -18,7 +18,7 @@ Read from `package.json`, `app/package.json`, `app/server/`, `README.md`, `docs/
 | Server type | One long-running Express process. Not serverless. It listens on `PORT` (default 3004), host 0.0.0.0. | `app/server/index.ts` |
 | Client | Vite build to `app/dist/public`. The server serves it only when `jawn_vita_efile_diy_serve_client=1`. | `app/server/app.ts` |
 | Build | `pnpm install --frozen-lockfile && pnpm build` (runs `vite build`, a type check, then an esbuild server bundle to `app/dist/server/index.js`) | `app/package.json`, `app/scripts/build-server.mjs` |
-| Start | `pnpm --filter ./app run start` (`node dist/server/index.js`, working directory `app`) | `app/package.json` |
+| Start | `node dist/server/index.js`, working directory `app` (`pnpm --filter ./app run start` runs the same command, but needs pnpm on the running machine) | `app/package.json`, `render.yaml` |
 | Migrate | `pnpm --filter ./app run db:migrate` with `JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL`. 11 migrations, `0000` to `0010`. | `app/server/migrate.ts` |
 | Health | `GET /api/health` (liveness), `GET /api/health/ready` (runs `select 1`) | `app/server/app.ts` |
 | Sessions | Postgres table `jawn_vita_efile_diy.session` through connect-pg-simple. Cookie `vita.sid`, Secure, 8 hours. `trust proxy` is 1, so one proxy hop is fine. | `app/server/identity/auth.ts` |
@@ -155,7 +155,7 @@ Run these only after the owner step list is done.
    ```
 4. In Render, create a Web Service from the repository, plan Free, region near Neon, root directory the repository root.
    - Build command: `corepack enable && pnpm install --frozen-lockfile && pnpm build`
-   - Start command: `pnpm --filter ./app run start`
+   - Start command: `cd app && node dist/server/index.js`
    - Health check path: `/api/health`
    - Environment: every row marked yes in the table above, plus `NODE_VERSION=24`.
 5. Deploy. Watch the log for `VITA product boundary preflight passed` and `VITA e-file server listening`. A boot failure names the check that failed.

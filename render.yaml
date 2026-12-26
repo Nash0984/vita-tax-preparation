@@ -32,9 +32,13 @@ services:
       pnpm --filter ./app run db:migrate
     # The database host comes from the owner connection string. The owner
     # connection string stays out of the web process environment.
+    # Start with node, not pnpm. The pnpm that the build activates lives in the
+    # build machine's cache, which the running service does not get. A start
+    # through pnpm then downloads the newest pnpm on every wake.
     startCommand: >-
+      cd app &&
       JAWN_VITA_EFILE_DIY_DB_HOST="$(node -p 'new URL(process.env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL).hostname')"
-      env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL pnpm --filter ./app run start
+      env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL node dist/server/index.js
     envVars:
       - key: NODE_VERSION
         value: "24"
