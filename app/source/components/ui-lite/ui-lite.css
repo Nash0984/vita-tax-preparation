@@ -67,9 +67,14 @@ a {
 
 /* Universal, always-visible focus indicator */
 :focus-visible {
-  outline: 3px solid var(--ui-focus);
+  outline: 4px solid var(--ui-focus);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Links already opened inside page content show in violet (7.9:1 on white). */
+.app-main a:visited {
+  color: #54278f;
 }
 
 /* Skip link */
