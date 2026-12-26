@@ -181,6 +181,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
   { path: '/prepare', role: 'vita_preparer' },
+  { path: '/carryforward', role: 'vita_preparer' },
   { path: '/pa-return/ret-1', role: 'vita_preparer' },
   { path: '/assign', role: 'vita_site_coordinator' },
   { path: '/prepare/in-1', role: 'vita_preparer' },

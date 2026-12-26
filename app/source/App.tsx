@@ -26,6 +26,7 @@ import PaEstimate from './pages/PaEstimate';
 import VitaSiteAdmin from './pages/VitaSiteAdmin';
 import VitaOnboarding from './pages/VitaOnboarding';
 import EFileDashboard from './pages/EFileDashboard';
+import CarryforwardLookup from './pages/CarryforwardLookup';
 import VitaCounselorAssistant from './pages/VitaCounselorAssistant';
 import VitaChat from './pages/VitaChat';
 import EitcInteractiveAtlas from './pages/EitcInteractiveAtlas';
@@ -82,6 +83,11 @@ const STAFF_ROLES = [
   'vita_site_coordinator',
   'admin',
 ];
+const CARRYFORWARD_ROLES = [
+  'vita_preparer',
+  'vita_site_coordinator',
+  'admin',
+];
 const COORDINATOR_ROLES = ['vita_site_coordinator', 'admin'];
 
 /** Pages anyone can open without signing in. */
@@ -104,6 +110,7 @@ const SIGNED_IN_PAGES: Record<
   '/intake': { page: () => <VitaIntake /> },
   '/documents': { page: () => <VitaDocuments /> },
   '/prepare': { page: () => <PrepareQueue />, roles: STAFF_ROLES },
+  '/carryforward': { page: () => <CarryforwardLookup />, roles: CARRYFORWARD_ROLES },
   '/assign': { page: () => <AssignIntakes />, roles: ['vita_site_coordinator', 'admin'] },
   '/calculator': { page: () => <VitaCalculator />, roles: STAFF_ROLES },
   '/pa-estimate': { page: () => <PaEstimate />, roles: STAFF_ROLES },
