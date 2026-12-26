@@ -61,7 +61,11 @@ Publications 4012 and 4491 describe Schedule 3-A with three parts. The draft for
 
 Two lawsuits ask a court to stop the rule. Their status is in `app/shared/refundedCreditRule.ts`. A court order could change or remove Schedule 3-A, so keep it in its own module.
 
-## What this repository has and lacks for 2026
+## What was built
+
+`docs/2026-12-26-tax-year-2026-returns.md` says what the app now does for 2026. The two tables below show the state before that work.
+
+## What this repository had and lacked for 2026
 
 Has, in `lib/policy-parameters/source/data/income-tax-parameters.json`: 2026 brackets, standard deduction, earned income credit, child tax credit and education credit phaseout. The brackets, standard deduction, earned income credit and child tax credit match Rev. Proc. 2025-32.
 

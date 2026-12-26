@@ -5,6 +5,8 @@
  * prepared -> reviewed -> signed -> transmitted -> accepted/rejected.
  */
 
+import { commonRejectFor } from '@shared/commonRejects';
+
 export type ReturnStatus =
   | 'prepared'
   | 'reviewed'
@@ -150,24 +152,18 @@ export function explainRejection(
   explanation: string;
   next: string;
 } {
+  const known = commonRejectFor(code);
+  if (known) return { explanation: known.explanation, next: known.next };
   const raw = `${code || ''} ${reason || ''}`.toLowerCase();
 
-  if (
-    raw.includes('ssn') ||
-    raw.includes('social security') ||
-    raw.includes('r0000-500')
-  ) {
+  if (raw.includes('ssn') || raw.includes('social security')) {
     return {
       explanation:
         'A name or Social Security number on the return did not match IRS records.',
       next: 'A volunteer will double-check the names and Social Security numbers, fix the mistake, and send your return again.',
     };
   }
-  if (
-    raw.includes('dependent') ||
-    raw.includes('already claimed') ||
-    raw.includes('r0000-504')
-  ) {
+  if (raw.includes('dependent') || raw.includes('already claimed')) {
     return {
       explanation:
         'Someone else may have already claimed a dependent listed on your return.',
@@ -175,7 +171,6 @@ export function explainRejection(
     };
   }
   if (
-    raw.includes('agi') ||
     raw.includes('prior year') ||
     raw.includes('ind-031') ||
     raw.includes('ind-032')
@@ -197,12 +192,15 @@ export function explainRejection(
 const TELL_TAXPAYER = 'Tell the taxpayer what happened and what comes next, then record that they were told.';
 
 /**
- * Steps a volunteer follows after a rejection. They restate the process the
- * taxpayer-facing text in explainRejection promises. No tax figures here.
+ * Steps a volunteer follows after a rejection. The common rejects are looked up
+ * by rule number (shared/commonRejects.ts). The rest restate the process that
+ * explainRejection promises the taxpayer. No tax figures here.
  */
 export function fixSteps(reason?: string | null, code?: string | null): string[] {
+  const known = commonRejectFor(code);
+  if (known) return [...known.steps, TELL_TAXPAYER];
   const raw = `${code || ''} ${reason || ''}`.toLowerCase();
-  if (raw.includes('ssn') || raw.includes('social security') || raw.includes('r0000-500')) {
+  if (raw.includes('ssn') || raw.includes('social security')) {
     return [
       'Compare every name on the return with the Social Security card.',
       'Compare every Social Security number digit by digit with the card.',
@@ -210,7 +208,7 @@ export function fixSteps(reason?: string | null, code?: string | null): string[]
       TELL_TAXPAYER,
     ];
   }
-  if (raw.includes('dependent') || raw.includes('already claimed') || raw.includes('r0000-504')) {
+  if (raw.includes('dependent') || raw.includes('already claimed')) {
     return [
       'Review each dependent with the taxpayer: who lived with them and who can claim the dependent.',
       'If the taxpayer is the right person to claim the dependent, explain the options, which may include a paper return.',
@@ -218,7 +216,7 @@ export function fixSteps(reason?: string | null, code?: string | null): string[]
       TELL_TAXPAYER,
     ];
   }
-  if (raw.includes('agi') || raw.includes('prior year') || raw.includes('ind-031') || raw.includes('ind-032')) {
+  if (raw.includes('prior year') || raw.includes('ind-031') || raw.includes('ind-032')) {
     return [
       "Confirm last year's income amount from last year's return or the IRS record the taxpayer brings.",
       'Enter the confirmed amount and send the return again.',

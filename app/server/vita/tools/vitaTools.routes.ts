@@ -20,7 +20,7 @@ import {
 import { requireRole } from '../../identity/rbac';
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
-import { buildEitcAtlas, computeFederalEitc } from './eitc';
+import { buildEitcAtlas, computeFederalEitc, usesEicTable } from './eitc';
 import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from './estimate';
 import { estimatePennsylvania, paEstimateRequestSchema } from './paEstimate';
 
@@ -120,7 +120,9 @@ export function createVitaToolsRouter(): Router {
       res.json({
         taxYear: parsed.data.taxYear,
         ...computeFederalEitc(parsed.data),
-        notice: 'A filed return uses the IRS EIC Table. It can differ from this formula by a few dollars.',
+        notice: usesEicTable(parsed.data.taxYear)
+          ? 'This is the amount in the IRS EIC Table. It does not check age, residency or Social Security number rules.'
+          : 'A filed return uses the IRS EIC Table. It can differ from this formula by a few dollars.',
       });
     } catch (error) {
       if (error instanceof ManualReviewRequiredError) return manualReview(res, parsed.data.taxYear);

@@ -184,6 +184,28 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
   });
 
   it('refuses a year whose rules are not approved', async () => {
-    await expect(estimateFederalTax(parse({ taxYear: 2026 }))).rejects.toBeInstanceOf(EstimateInputError);
+    await expect(estimateFederalTax({ ...parse(), taxYear: 2027 })).rejects.toBeInstanceOf(EstimateInputError);
+  });
+
+  it('estimates 2026 with the EIC Table, the extra deduction at 65 and the Schedule 3-A result', async () => {
+    const parent = await estimateFederalTax(parse({ taxYear: 2026, interestIncome: 100 }));
+    expect(parent.taxYear).toBe(2026);
+    expect(parent.federal.standardDeduction).toBe(24150);
+    expect(parent.refundedCredits?.refundedPart).toBeGreaterThan(0);
+    expect(parent.warnings.join(' ')).toMatch(/No person has compared them/);
+    const retiree = await estimateFederalTax(
+      parse({ taxYear: 2026, filingStatus: 'single', taxpayerAge: 68, dependents: [], wages: 0, interestIncome: 900 }),
+    );
+    expect(retiree.federal.standardDeduction).toBe(24150);
+    expect(retiree.refundedCredits?.refundedPart).toBe(0);
+  });
+
+  it('gives the 2026 EIC Table amount in Publication 596, Example 2', () => {
+    expect(
+      computeFederalEitc({
+        taxYear: 2026, qualifyingChildren: 2, marriedFilingJointly: true,
+        earnedIncome: 33030, adjustedGrossIncome: 33555, investmentIncome: 525,
+      }),
+    ).toEqual({ credit: 6807, reason: 'credit' });
   });
 });

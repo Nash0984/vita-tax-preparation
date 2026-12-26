@@ -33,12 +33,18 @@ export {
   getFederalIncomeTaxStandardDeduction,
   getFederalIncomeTaxFilingRequirements,
   getFederalAmtParameters,
+  getFederalAdditionalStandardDeduction,
+  getFederalSeniorDeduction,
+  getFederalSelfEmploymentTax,
 } from './federalIncomeTax';
 export type {
   FederalIncomeTaxFilingRequirementThresholds,
   FederalIncomeTaxFilingRequirements,
   IncomeTaxBracketParameter,
   FederalAmtParameters,
+  FederalAdditionalStandardDeduction,
+  FederalSeniorDeduction,
+  FederalSelfEmploymentTax,
 } from './federalIncomeTax';
 export {
   getFederalChildTaxCreditParameters,
@@ -46,11 +52,14 @@ export {
   getFederalEitcParameters,
   getFederalEducationCreditPhaseoutParameters,
   getFederalEitcInvestmentIncomeLimit,
+  getFederalOtherDependentCredit,
+  getFederalAmericanOpportunityCreditParameters,
 } from './federalTaxCredits';
 export type {
   FederalChildTaxCreditParameters,
   FederalRefundableCtcEarnedIncomeParameters,
   FederalEitcParameters,
+  FederalAmericanOpportunityCreditParameters,
 } from './federalTaxCredits';
 export {
   getMarylandEitcParameters,

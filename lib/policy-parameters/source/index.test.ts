@@ -2,6 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import './policyParameterIdentity.test';
 import {
+  getFederalAdditionalStandardDeduction,
+  getFederalAmericanOpportunityCreditParameters,
+  getFederalEitcInvestmentIncomeLimit,
+  getFederalOtherDependentCredit,
+  getFederalSelfEmploymentTax,
+  getFederalSeniorDeduction,
   getFederalSnapIncomeLimitPercent,
   getFederalSnapMonthlyIncomeLimits,
   getFederalSnapMaximumAllotment,
@@ -248,7 +254,7 @@ test('refundable CTC earned-income limit is a sourced parameter that is marked u
   );
   // No guessed values for years without a fetched IRS document.
   assert.throws(
-    () => getFederalRefundableCtcEarnedIncomeParameters(2026),
+    () => getFederalRefundableCtcEarnedIncomeParameters(2027),
     ManualReviewRequiredError,
   );
   assert.throws(
@@ -521,4 +527,40 @@ test('SSI benefits and resource limits resolve at their effective dates', () => 
   assert.equal(getFederalSsiResourceLimit(true, '2026-06-01'), 3000);
   assert.equal(getFederalSsiIncomeExclusion('general', '2026-06-01'), 20);
   assert.equal(getFederalSsiIncomeExclusion('earned', '2026-06-01'), 65);
+});
+
+test('tax year 2026 amounts match the final IRS sources', () => {
+  // Rev. Proc. 2025-32, sections 4.06(2), 4.10 and 4.14(3).
+  assert.equal(getFederalEitcInvestmentIncomeLimit(2026), 12200);
+  assert.deepEqual(getFederalAdditionalStandardDeduction(2026), {unmarried: 2050, married: 1650});
+  assert.deepEqual(getFederalAmtParameters(2026, 'married_filing_jointly'), {
+    exemptionAmount: 140200,
+    rateThreshold: 244500,
+  });
+  assert.deepEqual(getFederalAmtParameters(2026, 'married_filing_separately'), {
+    exemptionAmount: 70100,
+    rateThreshold: 122250,
+  });
+  // Schedule 8812 (2026), lines 7 and 16b to 20.
+  assert.equal(getFederalOtherDependentCredit(2026), 500);
+  const refundable = getFederalRefundableCtcEarnedIncomeParameters(2026);
+  assert.equal(refundable.earnedIncomeThreshold, 2500);
+  assert.equal(refundable.rate, 0.15);
+  assert.equal(refundable.reviewStatus, 'unverified');
+  // Schedule 1-A (2026), Part V. Schedule SE (2026), line 7. Form 8863 (2026), line 8.
+  assert.equal(getFederalSeniorDeduction(2026).perPerson, 6000);
+  assert.equal(getFederalSelfEmploymentTax(2026).socialSecurityMaximum, 184500);
+  assert.equal(getFederalAmericanOpportunityCreditParameters(2026).refundableCreditPercent, 40);
+});
+
+test('the 2026 amounts are not borrowed for a year with no record', () => {
+  for (const read of [
+    getFederalAdditionalStandardDeduction,
+    getFederalSeniorDeduction,
+    getFederalSelfEmploymentTax,
+    getFederalOtherDependentCredit,
+  ]) {
+    assert.throws(() => read(2025), ManualReviewRequiredError);
+    assert.throws(() => read(2027), ManualReviewRequiredError);
+  }
 });

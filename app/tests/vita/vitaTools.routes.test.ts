@@ -77,10 +77,20 @@ describe('POST /api/vita/estimate', () => {
     expect(JSON.stringify(res.body)).not.toContain('900-70-0001');
   });
 
-  it('returns 422 for a year whose rules are not approved', async () => {
-    const res = await request(app).post('/api/vita/estimate').send({ ...estimateBody, taxYear: 2026 });
-    expect(res.status).toBe(422);
-    expect(res.body.error.code).toBe('MANUAL_REVIEW_REQUIRED');
+  it('refuses a year the app has no rules for', async () => {
+    const res = await request(app).post('/api/vita/estimate').send({ ...estimateBody, taxYear: 2027 });
+    expect(res.status).toBe(400);
+  });
+
+  it('estimates 2026 and says what Schedule 3-A changes', async () => {
+    const res = await request(app).post('/api/vita/estimate').send({
+      taxYear: 2026, filingStatus: 'head_of_household', taxpayerAge: 30, wages: 31000, federalWithholding: 500,
+      dependents: [{ age: 6, relationship: 'child' }],
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: true });
+    expect(res.body.refundedCredits.refundOrOwedIfNotPaidOut).toBe(500);
+    expect(res.body.federal.refundOrOwed).toBe(res.body.refundedCredits.refundOrOwedIfPaidOut);
   });
 });
 

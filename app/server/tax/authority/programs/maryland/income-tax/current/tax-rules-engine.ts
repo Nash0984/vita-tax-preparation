@@ -9,6 +9,14 @@ import {assertTaxYearPublished} from '../../../../publication';
 import {getFederalTaxTableCents} from '../../../federal/income-tax/federalTaxTable';
 import {form1040WholeDollars} from '../../../../../form1040WholeDollars';
 import {
+  calculateForm1040For2026,
+  TAX_YEAR as FORM_1040_LINE_YEAR,
+  type Dependent2026,
+  type Form1040Result2026,
+} from '../../../federal/income-tax/form-1040-tax-year-2026';
+import {refundedCreditRuleInForce} from '../../../federal/income-tax/refunded-credit-rule-setting';
+import type {RefundedCreditAnswer} from '../../../federal/income-tax/schedule-3-a';
+import {
   calculateMarylandCountyTax,
   calculateMarylandEitc,
   calculateMarylandTaxableIncome,
@@ -92,6 +100,16 @@ export interface VITATaxInput {
   qualifiedEducationExpenses?: number; // in cents - tuition and required fees
   numberOfStudents?: number; // number of eligible students for AOC
 
+  // Facts the 2026 return needs and the 2024 and 2025 calculation does not read.
+  taxpayerAge?: number; // at the end of the tax year
+  taxpayerIsBlind?: boolean;
+  spouseAge?: number;
+  spouseIsBlind?: boolean;
+  dependentDetails?: readonly Dependent2026[];
+  federalWithholding?: number; // in cents
+  socialSecurityAndMedicareWithheld?: number; // in cents, W-2 boxes 4 and 6
+  refundedCreditAnswer?: RefundedCreditAnswer; // the filer's own Schedule 3-A answers
+
   // Maryland-specific
   marylandCounty: string; // e.g., "baltimore_city", "montgomery", "prince_georges"
   marylandResidentMonths: number; // 12 for full-year residents
@@ -133,6 +151,9 @@ export interface VITATaxResult {
 
     totalCredits: number;
     totalFederalTax: number; // negative = refund
+
+    /** Every form line in whole dollars. Tax year 2026 only. */
+    form1040?: Form1040Result2026;
   };
 
   // Maryland State Tax Calculation
@@ -349,6 +370,10 @@ class VITATaxRulesEngine {
     citations: string[],
   ): Promise<VITATaxResult['federalTax']> {
     breakdown.push('\n--- FEDERAL TAX CALCULATION ---');
+
+    if (input.taxYear === FORM_1040_LINE_YEAR) {
+      return this.federalTaxFromFormLines(input, breakdown, citations);
+    }
 
     // Step 1: Calculate Total Income
     let totalIncome = input.wages + input.otherIncome;
@@ -585,6 +610,101 @@ class VITATaxRulesEngine {
   }
 
   /**
+   * Tax year 2026: the final Form 1040, line by line. Refuses a return that does not
+   * say how old each person is, because age decides the deductions and the credits.
+   */
+  private federalTaxFromFormLines(
+    input: VITATaxInput,
+    breakdown: string[],
+    citations: string[],
+  ): VITATaxResult['federalTax'] {
+    const missingFact = (fact: string) =>
+      new ManualReviewRequiredError(
+        {
+          key: `facts.federal.${fact}.${input.taxYear}`,
+          jurisdictionCode: 'US',
+          asOfDate: `${input.taxYear}-12-31`,
+        },
+        'missing',
+      );
+    if (input.taxpayerAge === undefined) throw missingFact('taxpayer_age');
+    if (input.filingStatus === 'married_joint' && input.spouseAge === undefined) {
+      throw missingFact('spouse_age');
+    }
+    const dependents = input.dependentDetails ?? [];
+    if (dependents.length !== input.dependents) throw missingFact('dependent_ages');
+    if (input.otherIncome > 0 && input.investmentIncome === undefined) {
+      throw missingFact('investment_income');
+    }
+    const investmentIncome = input.investmentIncome ?? 0;
+    const result = calculateForm1040For2026({
+      filingStatus: input.filingStatus,
+      taxpayer: {age: input.taxpayerAge, isBlind: input.taxpayerIsBlind},
+      spouse:
+        input.spouseAge === undefined
+          ? undefined
+          : {age: input.spouseAge, isBlind: input.spouseIsBlind},
+      dependents,
+      wages: input.wages,
+      investmentIncome,
+      otherIncome: Math.max(0, input.otherIncome - investmentIncome),
+      selfEmploymentIncome: input.selfEmploymentIncome,
+      businessExpenses: input.businessExpenses,
+      socialSecurityAndMedicareWithheld: input.socialSecurityAndMedicareWithheld,
+      federalWithholding: input.federalWithholding,
+      qualifiedEducationExpenses: input.qualifiedEducationExpenses,
+      numberOfStudents: input.numberOfStudents,
+      refundedCreditRuleInForce: refundedCreditRuleInForce(),
+      refundedCreditAnswer: input.refundedCreditAnswer,
+    });
+    const {lines, education, selfEmploymentTax} = result;
+    const cents = (dollars: number) => dollars * 100;
+    for (const [line, amount] of Object.entries(lines)) {
+      breakdown.push(
+        `${line}: ${amount === null ? 'waits on the filer’s Schedule 3-A answer' : `$${amount}`}`,
+      );
+    }
+    for (const topic of ['income_tax', 'standard_deduction', 'eitc', 'ctc'] as const) {
+      citations.push(...getVITAStatutoryCitations(topic, 'US'));
+    }
+    const isAmericanOpportunity = (input.numberOfStudents ?? 0) > 0;
+    return {
+      totalIncome: cents(lines.line9),
+      scheduleC: result.scheduleC && {
+        grossBusinessIncome: cents(result.scheduleC.gross),
+        businessExpenses: cents(result.scheduleC.expenses),
+        netProfit: cents(result.scheduleC.netProfit),
+      },
+      selfEmploymentTax:
+        selfEmploymentTax.tax > 0
+          ? {
+              netEarnings: cents(selfEmploymentTax.netEarnings),
+              seTax: cents(selfEmploymentTax.tax),
+              deductiblePortion: cents(selfEmploymentTax.deductiblePart),
+            }
+          : undefined,
+      adjustedGrossIncome: cents(lines.line11a),
+      standardDeduction: cents(lines.line14),
+      taxableIncome: cents(lines.line15),
+      incomeTaxBeforeCredits: cents(lines.line16),
+      eitc: cents(lines.line27a),
+      childTaxCredit: cents(lines.line19 + lines.line28),
+      educationCredits:
+        education.total > 0
+          ? {
+              americanOpportunityCredit: isAmericanOpportunity ? cents(education.total) : 0,
+              aocRefundablePortion: cents(education.refundable),
+              lifetimeLearningCredit: isAmericanOpportunity ? 0 : cents(education.total),
+              totalEducationCredits: cents(education.total),
+            }
+          : undefined,
+      totalCredits: cents(lines.line19 + lines.line20 + lines.line32a),
+      totalFederalTax: cents(lines.line24a - lines.line32a),
+      form1040: result,
+    };
+  }
+
+  /**
    * Calculate Maryland State Tax
    */
   private async calculateMarylandTax(
@@ -714,6 +834,9 @@ class VITATaxRulesEngine {
   }
 
   /**
+   * Tax years 2024 and 2025. Tax year 2026 is figured line by line in
+   * form-1040-tax-year-2026.ts.
+   *
    * Use the published TY2025 Tax Table when applicable; use progressive
    * brackets for the Tax Computation Worksheet range and other tax years.
    */
