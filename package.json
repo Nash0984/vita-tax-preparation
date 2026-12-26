@@ -2,6 +2,7 @@
   "name": "vita-tax-preparation",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "pnpm@10.28.0",
   "description": "A standalone VITA tax preparation, review and site administration tool. Practice data only. It does not transmit to the IRS.",
   "engines": {
     "node": ">=24"

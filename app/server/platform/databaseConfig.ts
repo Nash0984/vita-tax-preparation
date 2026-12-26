@@ -1,4 +1,4 @@
-import { isRenderInternalHost } from './renderDatabase';
+import { isPrivateNetworkHost } from './privateNetworkDatabase';
 import type { PoolConfig } from 'pg';
 import { isIP } from 'node:net';
 import { domainToASCII } from 'node:url';
@@ -81,16 +81,16 @@ function runtimeSsl(
   environment: VitaDatabaseEnvironment,
   host: string,
 ): false | { rejectUnauthorized: boolean } {
-  const renderInternal = isRenderInternalHost(host);
+  const privateNetwork = isPrivateNetworkHost(host);
   const mode =
     environment.JAWN_VITA_EFILE_DIY_DB_SSL_MODE ??
-    (isLocalHost(host) ? 'disable' : renderInternal ? 'require' : 'verify-full');
-  if (mode === 'verify-full' && !renderInternal) return { rejectUnauthorized: true };
-  // Render's private network uses self-signed certificates: encrypted, not verified. Only for that host.
-  if (mode === 'require' && renderInternal) return { rejectUnauthorized: false };
+    (isLocalHost(host) ? 'disable' : privateNetwork ? 'require' : 'verify-full');
+  if (mode === 'verify-full' && !privateNetwork) return { rejectUnauthorized: true };
+  // Render and Railway private networks: encrypted, certificate not verified. Only for those hosts.
+  if (mode === 'require' && privateNetwork) return { rejectUnauthorized: false };
   if (mode === 'disable' && isLocalHost(host)) return false;
   throw new Error(
-    '[jawn_vita_efile_diy] JAWN_VITA_EFILE_DIY_DB_SSL_MODE must be verify-full; disable is allowed only for a local PostgreSQL host, and require only for a Render private-network host.',
+    '[jawn_vita_efile_diy] JAWN_VITA_EFILE_DIY_DB_SSL_MODE must be verify-full; disable is allowed only for a local PostgreSQL host, and require only for a Render or Railway private-network host.',
   );
 }
 

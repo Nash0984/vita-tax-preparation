@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createVitaPoolConfig } from '../../server/platform/databaseConfig';
-import { isRenderInternalHost, ownerConnection } from '../../server/platform/renderDatabase';
+import { isPrivateNetworkHost, ownerConnection } from '../../server/platform/privateNetworkDatabase';
 
 const RENDER_HOST = 'dpg-d5abc123xyz-a';
+const RAILWAY_HOST = 'postgres.railway.internal';
+const PRIVATE_HOSTS = [RENDER_HOST, RAILWAY_HOST];
 const base = {
   JAWN_VITA_EFILE_DIY_DB_PORT: '5432',
   JAWN_VITA_EFILE_DIY_DB_NAME: 'jawn_vita_efile_diy',
@@ -10,10 +12,11 @@ const base = {
   JAWN_VITA_EFILE_DIY_DB_PASSWORD: 'generated-password-0123456789abcdef',
 };
 
-describe('isRenderInternalHost', () => {
-  it('matches Render private-network database hosts only', () => {
-    expect(isRenderInternalHost('dpg-d5abc123xyz-a')).toBe(true);
-    expect(isRenderInternalHost('DPG-D5ABC123XYZ-A')).toBe(true);
+describe('isPrivateNetworkHost', () => {
+  it('matches Render and Railway private-network database hosts only', () => {
+    expect(isPrivateNetworkHost('dpg-d5abc123xyz-a')).toBe(true);
+    expect(isPrivateNetworkHost('DPG-D5ABC123XYZ-A')).toBe(true);
+    for (const host of [RAILWAY_HOST, 'Postgres-ab12.railway.internal']) expect(isPrivateNetworkHost(host), host).toBe(true);
     for (const other of [
       'dpg-d5abc123xyz-a.virginia-postgres.render.com', // the external address
       'dpg-d5abc123xyz-a.evil.example',
@@ -22,25 +25,36 @@ describe('isRenderInternalHost', () => {
       'ep-cool-123.us-east-1.aws.neon.tech',
       'xdpg-d5abc123xyz-a',
       'dpg--a',
+      'railway.internal',
+      '.railway.internal',
+      '-postgres.railway.internal',
+      'a.postgres.railway.internal',
+      'postgres.railway.internal.',
+      'postgres.railway.internal.evil.example',
+      'postgres.railway.internal\n',
+      'postgresxrailway.internal',
+      'postgres.internal',
+      'monorail.proxy.rlwy.net', // Railway's public address
+      'vita-demo.up.railway.app',
     ]) {
-      expect(isRenderInternalHost(other), other).toBe(false);
+      expect(isPrivateNetworkHost(other), other).toBe(false);
     }
   });
 });
 
 describe('runtime connection encryption', () => {
-  it('encrypts without certificate checks for a Render internal host, by default', () => {
-    const config = createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: RENDER_HOST });
+  it.each(PRIVATE_HOSTS)('encrypts without certificate checks for %s, by default', host => {
+    const config = createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: host });
     expect(config.ssl).toEqual({ rejectUnauthorized: false });
   });
 
-  it('accepts an explicit "require" for a Render internal host', () => {
-    const config = createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: RENDER_HOST, JAWN_VITA_EFILE_DIY_DB_SSL_MODE: 'require' });
+  it.each(PRIVATE_HOSTS)('accepts an explicit "require" for %s', host => {
+    const config = createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: host, JAWN_VITA_EFILE_DIY_DB_SSL_MODE: 'require' });
     expect(config.ssl).toEqual({ rejectUnauthorized: false });
   });
 
   it('keeps verify-full for every other remote host, and refuses "require" there', () => {
-    for (const host of ['db.example', 'ep-cool-123.us-east-1.aws.neon.tech', `${RENDER_HOST}.virginia-postgres.render.com`]) {
+    for (const host of ['db.example', 'ep-cool-123.us-east-1.aws.neon.tech', `${RENDER_HOST}.virginia-postgres.render.com`, 'monorail.proxy.rlwy.net', `${RAILWAY_HOST}.evil.example`]) {
       expect(createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: host }).ssl).toEqual({ rejectUnauthorized: true });
       expect(() => createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: host, JAWN_VITA_EFILE_DIY_DB_SSL_MODE: 'require' })).toThrow(/verify-full/);
     }
@@ -48,7 +62,9 @@ describe('runtime connection encryption', () => {
 
   it('still allows disable only for a local host', () => {
     expect(createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: '127.0.0.1' }).ssl).toBe(false);
-    expect(() => createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: RENDER_HOST, JAWN_VITA_EFILE_DIY_DB_SSL_MODE: 'disable' })).toThrow();
+    for (const host of PRIVATE_HOSTS) {
+      expect(() => createVitaPoolConfig({ ...base, JAWN_VITA_EFILE_DIY_DB_HOST: host, JAWN_VITA_EFILE_DIY_DB_SSL_MODE: 'disable' })).toThrow();
+    }
   });
 });
 
@@ -62,8 +78,8 @@ describe('ownerConnection', () => {
     expect(owner.originalDatabase).toBe('jawn_vita_efile_diy_a1b2');
   });
 
-  it('uses encryption without certificate checks for a Render internal host, and drops sslmode from the address', () => {
-    const owner = ownerConnection(url(RENDER_HOST, 'jawn_vita_efile_diy', '?sslmode=verify-full'));
+  it.each(PRIVATE_HOSTS)('uses encryption without certificate checks for %s, and drops sslmode from the address', host => {
+    const owner = ownerConnection(url(host, 'jawn_vita_efile_diy', '?sslmode=verify-full'));
     expect(owner.ssl).toEqual({ rejectUnauthorized: false });
     expect(owner.connectionString).not.toMatch(/sslmode/);
     expect(owner.originalConnectionString).not.toMatch(/sslmode/);

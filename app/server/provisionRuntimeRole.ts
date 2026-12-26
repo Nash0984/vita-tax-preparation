@@ -12,7 +12,7 @@
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import { VITA_DATABASE_NAME, validateVitaMigrationUrl } from './databaseUrlContract';
-import { ownerConnection } from './platform/renderDatabase';
+import { ownerConnection } from './platform/privateNetworkDatabase';
 
 export const RUNTIME_ROLE = 'jawn_vita_efile_diy_runtime';
 export const MIGRATION_OWNER_ROLE = 'jawn_vita_efile_diy_migrations';
@@ -102,7 +102,7 @@ async function main(): Promise<void> {
     return client as unknown as RoleClient & { end: () => Promise<void> };
   };
   if (owner.originalDatabase !== VITA_DATABASE_NAME) {
-    // Render may add a suffix to the database name. Make the product database next to it.
+    // Render may add a suffix to the database name and Railway calls it `railway`. Make the product database next to it.
     const first = await connect(owner.originalConnectionString);
     try {
       await assertOwnerCanProvision(first, true);

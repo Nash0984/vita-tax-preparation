@@ -2,7 +2,8 @@
  * Rate limits for the two public sign-in paths. The app trusts one proxy hop
  * (`trust proxy` 1), which is how Render fronts a web service, so `req.ip` is
  * the address the proxy appended. A value a client puts at the front of
- * X-Forwarded-For does not change the key.
+ * X-Forwarded-For does not change the key. On Railway the address comes from
+ * X-Real-IP instead (platform/clientAddress.ts).
  */
 import type { Request, RequestHandler, Response } from 'express';
 import { rateLimit } from 'express-rate-limit';

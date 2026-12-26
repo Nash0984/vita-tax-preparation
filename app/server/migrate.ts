@@ -13,7 +13,7 @@ import {
   validateVitaMigrationUrl,
 } from './databaseUrlContract';
 import pg from 'pg';
-import { ownerConnection } from './platform/renderDatabase';
+import { ownerConnection } from './platform/privateNetworkDatabase';
 import { assertMigrationOwnerAccess } from '../support/migrationOwnerRole';
 
 const { Pool } = pg;
