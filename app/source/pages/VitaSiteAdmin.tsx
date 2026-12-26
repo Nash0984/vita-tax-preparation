@@ -275,7 +275,7 @@ export default function VitaSiteAdmin() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '16px' }}>
             <StatCard
               label="Reviews Completed"
               value={activeReport.reviewedCount}
@@ -295,7 +295,7 @@ export default function VitaSiteAdmin() {
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(500px, 1fr))', gap: '24px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(500px, 100%), 1fr))', gap: '24px' }}>
           {/* Pending QR Queue */}
           <Card 
             title={

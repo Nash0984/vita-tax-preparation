@@ -190,6 +190,12 @@ a {
   border-radius: var(--ui-radius);
   box-shadow: var(--ui-shadow);
   padding: 1.25rem;
+  /* A wide table scrolls inside its card on a narrow screen. */
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  /* Hidden helper text is absolutely positioned; contain it so it is clipped too. */
+  position: relative;
 }
 .ui-card + .ui-card {
   margin-top: 1rem;
