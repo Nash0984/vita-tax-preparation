@@ -11,15 +11,21 @@ import { db } from './db';
 import { issuedUploadCapabilities } from '@shared/schema';
 
 const SIDECAR = 'http://127.0.0.1:1106';
-const client = new Storage({
-  credentials: {
-    audience: 'replit', subject_token_type: 'access_token',
-    token_url: `${SIDECAR}/token`, type: 'external_account',
-    credential_source: { url: `${SIDECAR}/credential`, format: { type: 'json', subject_token_field_name: 'access_token' } },
-    universe_domain: 'googleapis.com',
-  } as never,
-  projectId: '',
-});
+let storageClient: Storage | null = null;
+function getStorageClient(): Storage {
+  if (!storageClient) {
+    storageClient = new Storage({
+      credentials: {
+        audience: 'replit', subject_token_type: 'access_token',
+        token_url: `${SIDECAR}/token`, type: 'external_account',
+        credential_source: { url: `${SIDECAR}/credential`, format: { type: 'json', subject_token_field_name: 'access_token' } },
+        universe_domain: 'googleapis.com',
+      } as never,
+      projectId: '',
+    });
+  }
+  return storageClient;
+}
 
 export class InvalidObjectPathError extends Error {}
 
@@ -163,7 +169,7 @@ export async function getPrivateObject(path: string): Promise<File> {
   requireDocumentStorage();
   const normalized = normalizePrivateObjectPath(path);
   const { bucket, name } = bucketPath(`${privateDir()}/${normalized.slice('/objects/'.length)}`);
-  const file = client.bucket(bucket).file(name);
+  const file = getStorageClient().bucket(bucket).file(name);
   const [exists] = await file.exists();
   if (!exists) throw new ObjectNotFoundError('Object not found');
   return file;
