@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 const post = vi.fn();
 const get = vi.fn();
 const put = vi.fn();
+const download = vi.fn();
 vi.mock('../../source/lib/api', () => {
   class ApiError extends Error {
     code: string;
@@ -19,7 +20,12 @@ vi.mock('../../source/lib/api', () => {
     }
   }
   return {
-    api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) },
+    api: {
+      get: (...a: unknown[]) => get(...a),
+      post: (...a: unknown[]) => post(...a),
+      put: (...a: unknown[]) => put(...a),
+      download: (...a: unknown[]) => download(...a),
+    },
     ApiError,
     errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
   };
@@ -203,6 +209,7 @@ describe('PaEstimate saved to a return', () => {
   beforeEach(() => {
     get.mockReset();
     put.mockReset();
+    download.mockReset();
   });
 
   it('loads the stored record into the form and shows its saved result', async () => {
@@ -229,6 +236,7 @@ describe('PaEstimate saved to a return', () => {
     post.mockResolvedValue({ paReturn: stored });
     await renderFor('ret-1');
     expect(text()).toContain('No Pennsylvania record is saved on this return yet');
+    expect(buttonText('Download PA-40 draft XML')).toBeUndefined();
     const category = inputByLabel('Schedule SP filing category') as HTMLSelectElement;
     await act(async () => {
       category.value = 'married';
@@ -236,6 +244,64 @@ describe('PaEstimate saved to a return', () => {
     });
     await act(async () => buttonText('Save to the return')!.click());
     expect(post).toHaveBeenCalledWith('/api/pa-returns', { federalReturnId: 'ret-1', input: expect.objectContaining({ taxYear: 2025 }) });
+  });
+
+  it('downloads PA-40 draft XML for a saved 2025 record', async () => {
+    const createObjectURL = vi.fn(() => 'blob:pa40-draft');
+    const revokeObjectURL = vi.fn();
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const appendSpy = vi.spyOn(document.body, 'appendChild');
+    try {
+      get.mockResolvedValue({ paReturns: [stored] });
+      download.mockResolvedValue(new Blob(['<PennsylvaniaReturn/>'], { type: 'application/xml' }));
+      await renderFor('ret-1');
+
+      const btn = buttonText('Download PA-40 draft XML');
+      expect(btn).toBeDefined();
+      expect(btn!.disabled).toBe(false);
+
+      await act(async () => btn!.click());
+      expect(download).toHaveBeenCalledWith('/api/pa-returns/pa-1/xml', { headers: { Accept: 'application/xml' } });
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const anchor = appendSpy.mock.calls.map((args) => args[0]).find((el): el is HTMLAnchorElement => el instanceof HTMLAnchorElement);
+      expect(anchor?.download).toBe('pa40-2025-draft.xml');
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:pa40-draft');
+    } finally {
+      clickSpy.mockRestore();
+      appendSpy.mockRestore();
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
+
+  it('shows a plain-language alert when downloading PA-40 XML fails', async () => {
+    get.mockResolvedValue({ paReturns: [stored] });
+    download.mockRejectedValue(new ApiError('Complete the taxpayer name, SSN, and address on the federal return before downloading PA-40 XML.', 'PA_XML_INCOMPLETE', 422));
+    await renderFor('ret-1');
+    await act(async () => buttonText('Download PA-40 draft XML')!.click());
+    const alert = container.querySelector('[role="alert"]');
+    expect(alert?.textContent).toContain('Could not download PA-40 XML');
+    expect(alert?.textContent).toContain('Complete the taxpayer name, SSN, and address');
+  });
+
+  it('disables PA-40 XML download for 2026 with a plain-language explanation', async () => {
+    const stored2026 = {
+      ...stored,
+      taxYear: 2026,
+      input: { ...stored.input, taxYear: 2026 },
+      result: { ...response, taxYear: 2026 },
+    };
+    get.mockResolvedValue({ paReturns: [stored2026], federalTaxYear: 2026 });
+    await renderFor('ret-1');
+    const btn = buttonText('Download PA-40 draft XML');
+    expect(btn).toBeDefined();
+    expect(btn!.disabled).toBe(true);
+    expect(text()).toContain('PA-40 draft XML is not available for 2026 until Pennsylvania releases its 2026 forms.');
   });
 
   it('shows the server message when saving is refused', async () => {
@@ -252,6 +318,7 @@ describe('PaEstimate saved to a return', () => {
     });
     expect(get).not.toHaveBeenCalled();
     expect(buttonText('Save to the return')).toBeUndefined();
+    expect(buttonText('Download PA-40 draft XML')).toBeUndefined();
     expect(text()).toContain('Estimate Pennsylvania tax');
   });
 });

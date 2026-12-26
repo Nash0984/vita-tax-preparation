@@ -95,8 +95,10 @@ vi.mock('../../server/platform/db', () => {
   };
 });
 
+import { parseStringPromise } from 'xml2js';
 import { createApp } from '../../server/app';
 import { Form1040XmlGenerator } from '../../server/tax/form1040XmlGenerator';
+import { FormPA40XmlGenerator } from '../../server/vita/pa40/formPA40XmlGenerator';
 import { hashPassword } from '../../server/identity/auth';
 import {
   assertReadyForQueue,
@@ -2805,6 +2807,137 @@ describe('return changes after the taxpayer signs', () => {
 
     it('an anonymous caller is refused', async () => {
       expect((await request(app).get('/api/pa-returns/anything')).status).toBe(401);
+      expect((await request(app).get('/api/pa-returns/anything/xml')).status).toBe(401);
+    });
+
+    it('downloads XSD-valid 2025 PA-40 draft XML in whole-dollar units with optional Philadelphia wages', async () => {
+      seedReturn({ id: 'ret-pa-xml', taxpayerUserId: 'u-taxpayer' });
+      const federalRow = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-pa-xml')!;
+      federalRow.tax_year = 2025;
+      federalRow.form1040_data = {
+        taxpayerInfo: {
+          firstName: 'Pat',
+          lastName: 'Practice',
+          ssn: '900-70-0001',
+          age: 40,
+        },
+        address: {
+          street: '100 Market St',
+          city: 'Philadelphia',
+          state: 'PA',
+          zipCode: '19106',
+        },
+        income: { w2Income: 3000000 },
+      };
+
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({
+        federalReturnId: 'ret-pa-xml',
+        input: paInput({
+          federalEarnedIncomeCredit: 1000,
+          philadelphia: {
+            resident: true,
+            wagesBeforeJuly1: 15000,
+            wagesOnOrAfterJuly1: 15000,
+            wageTaxWithheld: 1100,
+          },
+        }),
+      });
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      const id = created.body.paReturn.id as string;
+
+      const xmlRes = await preparer
+        .get(`/api/pa-returns/${id}/xml`)
+        .set('Accept', 'application/xml')
+        .buffer(true)
+        .parse((res, cb) => {
+          let body = '';
+          res.setEncoding('utf8');
+          res.on('data', (chunk) => { body += chunk; });
+          res.on('end', () => cb(null, body));
+        });
+      expect(xmlRes.status, String(xmlRes.body)).toBe(200);
+      expect(xmlRes.headers['content-type']).toMatch(/application\/xml/i);
+      expect(xmlRes.headers['content-disposition']).toBe('attachment; filename="pa40-2025-draft.xml"');
+      expect(xmlRes.headers['cache-control']).toBe('private, no-store');
+      expect(xmlRes.headers['x-content-type-options']).toBe('nosniff');
+
+      const xml = String(xmlRes.body);
+      expect(xml).toContain('<SSN>900700001</SSN>');
+      expect(xml).not.toContain('900-70-0001');
+
+      const doc = await parseStringPromise(xml, { explicitArray: false });
+      const form = doc.PennsylvaniaReturn.FormPA40;
+      expect(form.Income.TotalPAIncome).toBe('30000.00');
+      expect(form.Credits.FederalEitc).toBe('1000.00');
+      expect(form.Credits.WorkingPennsylvaniansTaxCredit).toBe('100.00');
+      expect(form.PhillyWageTax.TaxableWages).toBe('30000.00');
+      expect(form.PhillyWageTax.IsResident).toBe('true');
+
+      const validation = await new FormPA40XmlGenerator().validateXML(xml);
+      expect(validation).toEqual({ valid: true, errors: [] });
+    });
+
+    it('refuses PA-40 XML when the federal return lacks filer identity or address', async () => {
+      seedReturn({ id: 'ret-pa-xml-missing', taxpayerUserId: 'u-taxpayer' });
+      const federalRow = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-pa-xml-missing')!;
+      federalRow.tax_year = 2025;
+      federalRow.form1040_data = {};
+
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({
+        federalReturnId: 'ret-pa-xml-missing',
+        input: paInput(),
+      });
+      expect(created.status).toBe(201);
+      const id = created.body.paReturn.id as string;
+
+      const xmlRes = await preparer.get(`/api/pa-returns/${id}/xml`);
+      expect(xmlRes.status).toBe(422);
+      expect(xmlRes.body.error.code).toBe('PA_XML_INCOMPLETE');
+    });
+
+    it('refuses PA-40 XML for 2026 while Pennsylvania has not released 2026 forms', async () => {
+      seedReturn({ id: 'ret-pa-xml-2026', taxpayerUserId: 'u-taxpayer' });
+      const federalRow = fakeDb.rows(federalTaxReturns).find((r) => r.id === 'ret-pa-xml-2026')!;
+      federalRow.tax_year = 2026;
+      federalRow.form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice', ssn: '900-70-0001', age: 40 },
+        address: { street: '100 Market St', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+      };
+
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({
+        federalReturnId: 'ret-pa-xml-2026',
+        input: paInput({ taxYear: 2026 }),
+      });
+      expect(created.status).toBe(201);
+      const id = created.body.paReturn.id as string;
+
+      const xmlRes = await preparer.get(`/api/pa-returns/${id}/xml`);
+      expect(xmlRes.status).toBe(422);
+      expect(xmlRes.body.error.code).toBe('PA_XML_NOT_OPEN_FOR_TAX_YEAR');
+    });
+
+    it('enforces staff role and tenant scoping for PA-40 XML download', async () => {
+      seedReturn({ id: 'ret-pa-xml-auth', taxpayerUserId: 'u-taxpayer' });
+      const preparer = await staff();
+      const created = await preparer.post('/api/pa-returns').send({
+        federalReturnId: 'ret-pa-xml-auth',
+        input: paInput(),
+      });
+      const id = created.body.paReturn.id as string;
+
+      const taxpayer = request.agent(app);
+      await login(taxpayer, 'taxpayer');
+      expect((await taxpayer.get(`/api/pa-returns/${id}/xml`)).status).toBe(403);
+      expect((await preparer.get('/api/pa-returns/does-not-exist/xml')).status).toBe(404);
+
+      paRows().push({
+        id: 'pa-xml-other-tenant', tenant_id: 'other-tenant', federal_return_id: 'ret-pa-xml-auth', tax_year: 2025, status: 'draft',
+        pa_input: paInput(), pa_result: {}, created_by: 'x', retain_until: new Date(), created_at: new Date(), updated_at: new Date(),
+      });
+      expect((await preparer.get('/api/pa-returns/pa-xml-other-tenant/xml')).status).toBe(404);
     });
   });
 
