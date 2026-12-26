@@ -1,3 +1,4 @@
+import { PREPARED_TAX_YEARS } from '@shared/taxYears';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner } from '../components/ui-lite';
@@ -31,7 +32,7 @@ interface PaEstimateResponse {
   notice: string;
 }
 
-const YEARS = [{ value: '2025', label: '2025' }];
+const YEARS = PREPARED_TAX_YEARS.map((year) => ({ value: String(year), label: String(year) }));
 const FILING_CATEGORY = [
   { value: 'unmarried_separated_deceased', label: 'Unmarried, separated or spouse deceased' },
   { value: 'married', label: 'Married' },
@@ -53,12 +54,14 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
   // Stored mode (a return is given): the saved record's id, or null when none exists yet.
   const [storedId, setStoredId] = useState<string | null>(null);
   const [storedLoaded, setStoredLoaded] = useState(!returnId);
+  // On a return, the Pennsylvania record is for the year of that return.
+  const [returnYear, setReturnYear] = useState<number | null>(null);
 
   useEffect(() => {
     if (!returnId) return;
     let active = true;
     api
-      .get<{ paReturns: Array<{ id: string; input: unknown; result: PaEstimateResponse }> }>(
+      .get<{ paReturns: Array<{ id: string; input: unknown; result: PaEstimateResponse }>; federalTaxYear?: number }>(
         `/api/pa-returns?federalReturnId=${encodeURIComponent(returnId)}`,
       )
       .then((data) => {
@@ -68,7 +71,10 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
           setStoredId(record.id);
           setForm(paFormFromInput(record.input));
           setResult(record.result);
+        } else if (data.federalTaxYear) {
+          setForm((f) => ({ ...f, taxYear: String(data.federalTaxYear) }));
         }
+        setReturnYear(data.federalTaxYear ?? null);
         setStoredLoaded(true);
       })
       .catch((err) => {
@@ -163,8 +169,21 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
       <form onSubmit={onSubmit} noValidate aria-label="Pennsylvania tax estimate inputs">
         <Card title="Tax year">
           <div className="row">
-            <Select label="Tax year" required options={YEARS} value={form.taxYear} error={fieldErrors.taxYear} onChange={set('taxYear')} />
+            <Select label="Tax year" required options={returnYear ? YEARS.filter((y) => y.value === String(returnYear)) : YEARS} value={form.taxYear} error={fieldErrors.taxYear} onChange={set('taxYear')} />
           </div>
+          {form.taxYear === '2026' ? (
+            <Alert tone="warning" title="Pennsylvania's 2026 forms are not out yet">
+              <p>
+                The 2026 rate, the tax forgiveness amounts and the Working Pennsylvanians credit come from official Pennsylvania and Philadelphia
+                pages and the law, read December 26, 2026. The 2026 PA-40 booklet and Schedule SP were not posted. Check these figures against them
+                before a 2026 return is filed.
+              </p>
+              <p>
+                The Working Pennsylvanians credit is 10% of the federal earned income credit the taxpayer received. Pennsylvania has not said how it
+                works when part of the federal credit is not paid out under the new Schedule 3-A.
+              </p>
+            </Alert>
+          ) : null}
         </Card>
 
         <Card title="Pennsylvania income by class (whole dollars)">

@@ -68,10 +68,25 @@
     },
     {
       "jurisdiction": "PA",
+      "parameter": "pa.income_tax.flat_rate",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "PA",
       "parameter": "pa.tax_forgiveness.schedule_sp.2025",
       "effectiveFrom": "2025-01-01"
     },
     {
+      "jurisdiction": "PA",
+      "parameter": "pa.tax_forgiveness.schedule_sp.2026",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "PA",
+      "parameter": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
+      "effectiveFrom": "2026-01-01"
+    },
+    {
       "jurisdiction": "PHL",
       "parameter": "philadelphia.wage_tax.nonresident_rate",
       "effectiveFrom": "2024-07-01"
@@ -83,6 +98,11 @@
     },
     {
       "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.nonresident_rate",
+      "effectiveFrom": "2026-07-01"
+    },
+    {
+      "jurisdiction": "PHL",
       "parameter": "philadelphia.wage_tax.resident_rate",
       "effectiveFrom": "2024-07-01"
     },
@@ -90,6 +110,11 @@
       "jurisdiction": "PHL",
       "parameter": "philadelphia.wage_tax.resident_rate",
       "effectiveFrom": "2025-07-01"
+    },
+    {
+      "jurisdiction": "PHL",
+      "parameter": "philadelphia.wage_tax.resident_rate",
+      "effectiveFrom": "2026-07-01"
     },
     {
       "jurisdiction": "US",

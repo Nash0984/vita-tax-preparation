@@ -175,7 +175,7 @@ describe('GET /api/vita/policy-parameters', () => {
     { name: 'first day of the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-01-01' }, status: 200 },
     { name: 'last day of the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-12-31' }, status: 200 },
     { name: 'day before the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2024-12-31' }, status: 422, reason: 'missing' },
-    { name: 'day after the 2025 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2026-01-01' }, status: 422, reason: 'missing' },
+    { name: 'day after the 2026 Pennsylvania rate', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2027-01-01' }, status: 422, reason: 'missing' },
     { name: 'a date that does not exist', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-02-30' }, status: 422, reason: 'invalid' },
     { name: 'a date in the wrong format', query: { key: 'pa.income_tax.flat_rate', jurisdiction: 'PA', asOf: '2025-1-1' }, status: 400 },
     { name: 'no key', query: { jurisdiction: 'PA', asOf: '2025-06-01' }, status: 400 },
