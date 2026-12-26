@@ -191,6 +191,26 @@ describe('education credits', () => {
       run({ wages: cents(wages), qualifiedEducationExpenses: cents(4_000), numberOfStudents: 1 }).education.total;
     expect([at(80_000), at(85_000), at(90_000)]).toEqual([2_500, 1_250, 0]);
   });
+
+  // 26 U.S.C. 25A(g)(1), tax years after 2025: no Social Security number valid for work, no education credit.
+  const numberCheck = /Education credit: .*both the American opportunity credit and the lifetime learning credit.*valid for work/;
+
+  it('asks for the Social Security number check on every education credit, also one that is not refundable', () => {
+    const base = { wages: cents(40_000), qualifiedEducationExpenses: cents(4_000) };
+    const refundable = run({ ...base, numberOfStudents: 1 });
+    const lifetimeOnly = run({ ...base, numberOfStudents: 0 });
+    expect(refundable.education.refundable).toBeGreaterThan(0);
+    expect(lifetimeOnly.education).toMatchObject({ refundable: 0 });
+    expect(lifetimeOnly.education.total).toBeGreaterThan(0);
+    for (const result of [refundable, lifetimeOnly]) expect(result.checks.join(' ')).toMatch(numberCheck);
+    expect(lifetimeOnly.checks.join(' ')).not.toMatch(/under age 24/);
+  });
+
+  it('says who needs the number, and says nothing when there is no education credit', () => {
+    const text = run({ wages: cents(40_000), qualifiedEducationExpenses: cents(4_000), numberOfStudents: 1 }).checks.join(' ');
+    expect(text).toMatch(/The filer needs one\. On a joint return, .* one spouse is enough\. A student who is not the filer or spouse needs one too\./);
+    expect(run({ wages: cents(40_000) }).checks.join(' ')).not.toMatch(/Education credit/);
+  });
 });
 
 describe('Schedule 3-A in the return', () => {

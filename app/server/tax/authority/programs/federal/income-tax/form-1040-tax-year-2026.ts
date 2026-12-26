@@ -413,10 +413,16 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
       'Self-employment: the business income deduction (Form 1040, line 13b) is not included, so the tax shown can be too high.',
     );
   }
-  if (line29 > 0) {
+  if (education.total > 0) {
+    // 26 U.S.C. 25A(g)(1), for tax years after 2025, and Form 8863 (2026), Before you begin. The app
+    // cannot see whether a number is valid for work or when it was issued, so a person has to check.
+    // One spouse being enough is how the draft 2026 Form 1040 instructions read the law.
     checks.push(
-      'American opportunity credit: check on Form 8863 that a filer under age 24 can take the refundable part, and that the filer and student have Social Security numbers valid for work.',
+      'Education credit: for 2026 both the American opportunity credit and the lifetime learning credit need a Social Security number that is valid for work and was issued before the return due date, including extensions. The filer needs one. On a joint return, the draft IRS instructions say one spouse is enough. A student who is not the filer or spouse needs one too. Without them, no education credit is allowed. See Form 8863, "Before you begin".',
     );
+  }
+  if (line29 > 0) {
+    checks.push('American opportunity credit: check on Form 8863 that a filer under age 24 can take the refundable part.');
   }
   if (line27a > 0 || ctcChildren > 0) {
     checks.push(

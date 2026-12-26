@@ -180,10 +180,10 @@ describe('Counselor assistant, 2026 rule on refunded credits', () => {
   });
 
   it('warns once the note is past its recheck date', async () => {
-    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-07T12:00:00Z') });
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-05T12:00:00Z') });
     await pickTopic('refunded-credits-2026');
     expect(container.textContent).toContain('This note may be out of date');
-    expect(container.textContent).toContain('January 6, 2027');
+    expect(container.textContent).toContain('January 4, 2027');
   });
 
   it('shows no rule note on the other topics', async () => {

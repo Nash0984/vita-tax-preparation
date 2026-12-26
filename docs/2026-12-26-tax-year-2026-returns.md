@@ -78,6 +78,7 @@ The 2025 calculation is unchanged. For 2026 only:
 - Age matters. Age 65 or older and blindness add to the standard deduction, and Schedule 1-A adds the senior deduction. The earned income credit with no child needs a filer aged 25 to 64.
 - Each dependent's age decides the child tax credit (under 17), the $500 credit for other dependents and the earned income credit (under 19, or under 24 as a full-time student).
 - The education credit is used before the child tax credit, as the forms do. Self-employment tax cannot be paid with the child tax credit.
+- Either education credit brings up a check of Social Security numbers. For tax years after 2025, 26 U.S.C. 25A(g)(1) (Public Law 119-21, section 70606) allows no education credit without a number that is valid for work and was issued before the return due date, including extensions. The filer needs one, and so does a student who is not the filer or spouse. On a joint return, the draft Form 1040 instructions say one spouse is enough. The app does not hold these facts, so it asks a person to check. 2025 returns are not affected.
 - The refund counts federal tax withheld.
 - With 3 or more children, Schedule 8812 Part II-B is figured when the W-2 payroll taxes are known. Without them the lower amount is shown with a note.
 
