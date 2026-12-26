@@ -1065,23 +1065,22 @@ export class EFileQueueService {
       (form1040Data?.income?.interest && form1040Data.income.interest > 0) ||
       (form1040Data?.income?.dividends && form1040Data.income.dividends > 0);
 
-    if (!hasIncome) {
-      errors.push({
-        field: 'income',
-        message: 'No income reported - verify this is correct',
-        severity: 'warning',
-      });
-    }
-
     // The IRS rejects a return whose totals are all zero (rule F1040-065;
     // Publication 4012, Rev. 10-2026, "Top Reject Codes").
-    if (!hasIncome && this.everyTotalIsZero(federalReturn)) {
+    if (this.everyTotalIsZero(federalReturn)) {
       errors.push({
         field: 'income',
         message:
           'Every total on this return is zero, and the IRS does not take a return like that by e-file. ' +
-          'Check that all income and tax withheld is entered. If the zeros are right, file on paper.',
+          'Check that all income and tax withheld is entered, then calculate the return again. ' +
+          'If the zeros are right, file on paper.',
         severity: 'error',
+      });
+    } else if (!hasIncome) {
+      errors.push({
+        field: 'income',
+        message: 'No income reported - verify this is correct',
+        severity: 'warning',
       });
     }
 

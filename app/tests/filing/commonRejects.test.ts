@@ -190,6 +190,12 @@ describe('a return whose totals are all zero (rule F1040-065)', () => {
     expect(fakeDb.rows(federalTaxReturns)[0]!.efile_status).toBe('draft');
   });
 
+  it('is stopped when income was entered but the totals were never calculated', async () => {
+    const result = await submit({ income: { wages: 1200000 } });
+    expect(result.success).toBe(false);
+    expect(result.errors?.join(' ')).toMatch(/calculate the return again/);
+  });
+
   it.each([
     ['wages', { income: { wages: 1200000 } }, { adjusted_gross_income: 1200000 }],
     ['only tax withheld', { income: { wages: 0, federalWithholding: 5000 } }, {}],

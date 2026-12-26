@@ -1687,6 +1687,9 @@ describe('order of review, advice and signature (Pub 5838 5-2 and 5-3)', () => {
     await advice(reviewer);
     await preparer.patch(`/api/returns/${ID}`).send({ filingStatus: 'head_of_household' });
     expect((await assertReadyForQueue(ID, 'default')).missing).toEqual(expect.arrayContaining(['quality_review_matches_return', 'preparer_attestation']));
+    // The change cleared the totals. Without a new calculation the filing document would be all zeros.
+    expect((await preparer.post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' })).status).toBe(422);
+    expect((await preparer.post(`/api/returns/${ID}/calculate`).send({})).status).toBe(200);
     // Rebuilt and reviewed again, the old advice is gone: the taxpayer still cannot sign.
     await preparer.post('/api/attestation').send({ returnId: ID, attestationText: 'I attest' });
     expect((await review(reviewer)).status).toBe(200);
@@ -2488,6 +2491,8 @@ describe('return changes after the taxpayer signs', () => {
     await approve();
     expect((await base.sign()).status).toBe(201);
     const attest = async () => {
+      // An edit clears the totals, so the preparer calculates again before attesting.
+      expect((await base.preparer.post(`/api/returns/${id}/calculate`).send({})).status).toBe(200);
       const res = await base.attest();
       if (res.status === 201) await approve();
       return res;
