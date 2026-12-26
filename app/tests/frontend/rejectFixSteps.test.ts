@@ -8,7 +8,8 @@ describe('fixSteps', () => {
   });
 
   it('lists dependent checks for an already-claimed dependent', () => {
-    const steps = fixSteps('Dependent already claimed', 'R0000-504');
+    // R0000-507 is the "already claimed" rule. R0000-504 is a name and number mismatch.
+    const steps = fixSteps('Dependent already claimed', 'R0000-507');
     expect(steps.some((s) => /dependent/i.test(s))).toBe(true);
     expect(steps.some((s) => /paper/i.test(s))).toBe(true);
   });
