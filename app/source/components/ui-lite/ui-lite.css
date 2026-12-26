@@ -571,13 +571,33 @@ a {
   white-space: nowrap;
   border: 0;
 }
-/* Printing a signed consent (26 CFR 301.7216-3(c)(3)): print the page body
-   only, without site navigation or buttons. */
+/* Paper copies: signed consents (26 CFR 301.7216-3(c)(3)), binders and
+   intake desks. US Letter, black ink on white, no site navigation. */
+@page {
+  size: letter portrait;
+  margin: 0.6in;
+}
 @media print {
   .app-header,
   .app-footer,
   .skip-link,
   .no-print {
     display: none !important;
+  }
+  body,
+  .app-main {
+    background: #fff;
+    color: #000;
+  }
+  .ui-card,
+  .ui-table tr {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+  /* Show where a link goes, so a paper reader can type the address. */
+  a[href^="https://"]::after {
+    content: " (" attr(href) ")";
+    font-family: ui-monospace, monospace;
+    font-size: 8.5pt;
   }
 }
