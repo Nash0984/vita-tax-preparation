@@ -36,8 +36,26 @@ describe('disabled document storage', () => {
   const saved = { mode: process.env.VITA_DOCUMENT_STORAGE, dir: process.env.PRIVATE_OBJECT_DIR };
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.doUnmock('@google-cloud/storage');
+    vi.resetModules();
     if (saved.mode === undefined) delete process.env.VITA_DOCUMENT_STORAGE; else process.env.VITA_DOCUMENT_STORAGE = saved.mode;
     if (saved.dir === undefined) delete process.env.PRIVATE_OBJECT_DIR; else process.env.PRIVATE_OBJECT_DIR = saved.dir;
+  });
+
+  it('does not construct the Google Cloud Storage client at import time or while storage is disabled', async () => {
+    process.env.VITA_DOCUMENT_STORAGE = 'disabled';
+    vi.resetModules();
+    const StorageSpy = vi.fn();
+    vi.doMock('@google-cloud/storage', () => ({ Storage: StorageSpy }));
+    const fresh = await import('../../server/platform/objectStorage');
+    expect(StorageSpy).not.toHaveBeenCalled();
+    await expect(fresh.requestUploadURL('t1', 'u1', UPLOAD)).rejects.toBeInstanceOf(
+      fresh.DocumentStorageUnavailableError,
+    );
+    await expect(
+      fresh.getPrivateObject('/objects/uploads/00000000-0000-0000-0000-000000000000'),
+    ).rejects.toBeInstanceOf(fresh.DocumentStorageUnavailableError);
+    expect(StorageSpy).not.toHaveBeenCalled();
   });
 
   it('answers upload requests with a 503 that says what to do, and never calls the network', async () => {
