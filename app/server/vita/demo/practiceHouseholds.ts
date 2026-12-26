@@ -23,7 +23,7 @@ export type PracticeHousehold = {
   wages: number;
   interest: number;
   otherIncome: number;
-  taxYear: 2025;
+  taxYear: 2025 | 2026;
   scenario: string;
   taxpayer: PracticePerson;
   spouse?: PracticePerson;
@@ -80,6 +80,37 @@ export const PRACTICE_HOUSEHOLDS: readonly PracticeHousehold[] = [
     taxpayer: { ssn: '900-70-0501', age: 31 },
     dependentList: [],
     address: { street: '5 Practice Place', city: 'Baltimore', state: 'MD', zipCode: '21201', county: 'baltimore_city' },
+  },
+  {
+    id: 'practice-2026-family-two-children',
+    firstName: 'Morgan', lastName: 'Practice-Newyear', state: 'NC', filingStatus: 'married_joint',
+    dependents: 2, wages: 41000, interest: 80, otherIncome: 0, taxYear: 2026,
+    scenario: 'Tax year 2026. Married couple with two children in North Carolina. Part of the credits would be paid out.',
+    taxpayer: { ssn: '900-70-0601', age: 36 },
+    spouse: { firstName: 'Taylor', lastName: 'Practice-Newyear', ssn: '900-70-0602', age: 35 },
+    dependentList: [
+      { firstName: 'Avery', lastName: 'Practice-Newyear', ssn: '900-70-0603', age: 10, relationship: 'child' },
+      { firstName: 'Rowan', lastName: 'Practice-Newyear', ssn: '900-70-0604', age: 4, relationship: 'child' },
+    ],
+    address: { street: '6 Practice Circle', city: 'Raleigh', state: 'NC', zipCode: '27601' },
+  },
+  {
+    id: 'practice-2026-single-wages',
+    firstName: 'Drew', lastName: 'Practice-Worker', state: 'PA', filingStatus: 'single',
+    dependents: 0, wages: 36000, interest: 0, otherIncome: 0, taxYear: 2026,
+    scenario: 'Tax year 2026. Single filer with one W-2 in Pennsylvania. No credit is paid out.',
+    taxpayer: { ssn: '900-70-0701', age: 44 },
+    dependentList: [],
+    address: { street: '7 Practice Drive', city: 'Pittsburgh', state: 'PA', zipCode: '15222' },
+  },
+  {
+    id: 'practice-2026-retiree-pension',
+    firstName: 'Lee', lastName: 'Practice-Senior', state: 'NM', filingStatus: 'single',
+    dependents: 0, wages: 0, interest: 600, otherIncome: 27000, taxYear: 2026,
+    scenario: 'Tax year 2026. Retiree aged 70 with a pension in New Mexico. The senior deduction applies.',
+    taxpayer: { ssn: '900-70-0801', age: 70 },
+    dependentList: [],
+    address: { street: '8 Practice Loop', city: 'Santa Fe', state: 'NM', zipCode: '87501' },
   },
 ];
 

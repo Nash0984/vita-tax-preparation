@@ -27,6 +27,14 @@ import {
 } from './returnDocumentData';
 import { Form1040Generator } from '../tax/form1040Generator';
 import { Form502Generator } from '../tax/form502Generator';
+import { eFileIsOpenFor } from '@shared/taxYears';
+import { storedForm1040For2026 } from '@shared/form1040For2026';
+import {
+  factsFor2026,
+  figuresToStoreFor2026,
+  ReturnFactsMissingError,
+  TAX_YEAR_2026,
+} from './taxYear2026Return';
 
 const router = Router();
 
@@ -124,7 +132,11 @@ router.get(
         data.personalInfo,
         data.taxInput,
         data.taxResult,
-        { taxYear: federalReturn.taxYear },
+        {
+          taxYear: federalReturn.taxYear,
+          ...(eFileIsOpenFor(federalReturn.taxYear) ? {} : { includeWatermark: true }),
+          form1040For2026: storedForm1040For2026(federalReturn.form1040Data) ?? undefined,
+        },
       );
       const pdfs = [federalPdf];
       if (marylandReturn && data.mdPersonalInfo && data.mdInput) {
@@ -438,8 +450,12 @@ router.post(
         });
         return;
       }
-      const county = state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
-      if (!county && state === 'MD') {
+      // Maryland has not published every 2026 amount, so a 2026 Maryland return gets federal figures only.
+      const stateTaxWaits = ret.taxYear === TAX_YEAR_2026;
+      const county = stateTaxWaits
+        ? ''
+        : state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
+      if (!county && state === 'MD' && !stateTaxWaits) {
         res.status(422).json({
           error: {
             code: 'MARYLAND_COUNTY_REQUIRED',
@@ -473,6 +489,7 @@ router.post(
         ),
         marylandCounty: county,
         marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
+        ...(ret.taxYear === TAX_YEAR_2026 ? factsFor2026(ret) : {}),
       };
 
       const calc = county
@@ -488,18 +505,30 @@ router.post(
             };
           })();
 
-      await storage.updateFederalTaxReturn(ret.id, {
-        adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
-        taxableIncome: calc.federalTax.taxableIncome,
-        totalTax: calc.federalTax.totalFederalTax,
-        refundAmount: calc.totalRefund,
-      });
+      const figures2026 = calc.federalTax.form1040
+        ? figuresToStoreFor2026(calc.federalTax.form1040)
+        : null;
+      await storage.updateFederalTaxReturn(
+        ret.id,
+        figures2026
+          ? { ...figures2026.columns, form1040Data: { ...data, form1040For2026: figures2026.stored } }
+          : {
+              adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
+              taxableIncome: calc.federalTax.taxableIncome,
+              totalTax: calc.federalTax.totalFederalTax,
+              refundAmount: calc.totalRefund,
+            },
+      );
       // New totals change the filing; earlier XML, review and signature lapse.
       await voidFilingApprovals(ret.id, ret.tenantId);
       const updated = await storage.getFederalTaxReturn(ret.id);
 
       res.json({ return: updated ? toReturnDetail(updated, ctx.role) : null, calculation: calc });
     } catch (err) {
+      if (err instanceof ReturnFactsMissingError) {
+        res.status(422).json({ error: { code: err.code, message: err.message, requestId: req.requestId } });
+        return;
+      }
       next(err);
     }
   },

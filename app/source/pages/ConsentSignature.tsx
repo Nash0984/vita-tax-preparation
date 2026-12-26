@@ -11,6 +11,7 @@ import {
 } from '../components/ui-lite';
 import { api, errorMessage } from '../lib/api';
 import { useRouter } from '../lib/router';
+import TaxYearNotice from '../components/TaxYearNotice';
 
 // Consent text is bundled locally (no third-party fetch). The form version is
 // tracked so signatures can be tied to the exact text the taxpayer agreed to.
@@ -150,6 +151,7 @@ export default function ConsentSignature({ returnId }: { returnId: string }) {
         </p>
       ) : null}
 
+      <TaxYearNotice taxYear={summary?.taxYear} />
       {loadError ? (
         <Alert tone="warning" title="We could not load full details">
           You can still read and sign the consent below.

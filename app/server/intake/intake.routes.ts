@@ -6,6 +6,7 @@ import { federalTaxReturns, users, vitaIntakeSessions } from '@shared/schema';
 import { getVolunteerCertifications, volunteerQualifiesForDuty } from '../tax/certificationAuthority.service';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
+import { defaultTaxYear } from '@shared/taxYears';
 import { audit } from '../compliance/audit';
 import { computeRetentionDeadline } from '../compliance/retention.service';
 import {
@@ -88,7 +89,7 @@ router.post(
         .values({
           tenantId: req.tenant!.tenantId,
           taxpayerUserId: req.user?.id ?? null,
-          taxYear: taxYear ?? new Date().getUTCFullYear() - 1,
+          taxYear: taxYear ?? defaultTaxYear(new Date()),
           retentionCategory: 'tax_7yr',
           retentionDeadline: computeRetentionDeadline('tax_7yr'),
           primaryFirstName: household.firstName,
