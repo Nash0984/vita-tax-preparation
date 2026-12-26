@@ -735,6 +735,56 @@
       "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     },
     {
+      "key": "pa.tax_forgiveness.schedule_sp.2026",
+      "jurisdictionCode": "PA",
+      "value": {
+        "unmarriedSeparatedDeceased": [
+          [6500,6750,7000,7250,7500,7750,8000,8250,8500,8750],
+          [16000,16250,16500,16750,17000,17250,17500,17750,18000,18250],
+          [25500,25750,26000,26250,26500,26750,27000,27250,27500,27750],
+          [35000,35250,35500,35750,36000,36250,36500,36750,37000,37250],
+          [44500,44750,45000,45250,45500,45750,46000,46250,46500,46750],
+          [54000,54250,54500,54750,55000,55250,55500,55750,56000,56250],
+          [63500,63750,64000,64250,64500,64750,65000,65250,65500,65750],
+          [73000,73250,73500,73750,74000,74250,74500,74750,75000,75250],
+          [82500,82750,83000,83250,83500,83750,84000,84250,84500,84750],
+          [92000,92250,92500,92750,93000,93250,93500,93750,94000,94250]
+        ],
+        "married": [
+          [13000,13250,13500,13750,14000,14250,14500,14750,15000,15250],
+          [22500,22750,23000,23250,23500,23750,24000,24250,24500,24750],
+          [32000,32250,32500,32750,33000,33250,33500,33750,34000,34250],
+          [41500,41750,42000,42250,42500,42750,43000,43250,43500,43750],
+          [51000,51250,51500,51750,52000,52250,52500,52750,53000,53250],
+          [60500,60750,61000,61250,61500,61750,62000,62250,62500,62750],
+          [70000,70250,70500,70750,71000,71250,71500,71750,72000,72250],
+          [79500,79750,80000,80250,80500,80750,81000,81250,81500,81750],
+          [89000,89250,89500,89750,90000,90250,90500,90750,91000,91250],
+          [98500,98750,99000,99250,99500,99750,100000,100250,100500,100750]
+        ],
+        "forgivenessPercentages": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1]
+      },
+      "unit": "USD annual eligibility income and decimal forgiveness rates",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "Pennsylvania Department of Revenue, PA Personal Income Tax Guide, Tax Forgiveness, Eligibility Income Tables for Tax Years 2004 and later; 72 P.S. 7304",
+      "sourceUrl": "https://pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T13:30:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Eligibility Income Tables 1 and 2, headed for tax years 2004 and later. The 2026 PA-40 booklet was not posted on 2026-12-26.",
+        "supportingQuotes": [
+          "Eligibility Income Tables for Tax Years 2004 and later for Unmarried, Separated, or Deceased Taxpayers.",
+          "For the taxable year 1974 and each year thereafter any claimant who meets the following standards of eligibility",
+          "six thousand five hundred dollars ($6,500) or less, or, in the case of a married claimant, if the joint poverty income of the claimant and the claimant's spouse during an entire taxable year is thirteen thousand dollars ($13,000) or less",
+          "with an additional income allowance of nine thousand five hundred dollars ($9,500) for each dependent of the claimant"
+        ]
+      }
+    },
+    {
       "key": "pa.income_tax.flat_rate",
       "jurisdictionCode": "PA",
       "value": 0.0307,
@@ -747,6 +797,27 @@
       "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf"
     },
     {
+      "key": "pa.income_tax.flat_rate",
+      "jurisdictionCode": "PA",
+      "value": 0.0307,
+      "unit": "decimal rate",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "Pennsylvania Department of Revenue, REV-413(I), 2026 Instructions for Estimating PA Personal Income Tax, worksheet",
+      "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T13:30:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "2026 PA Estimated Tax Payment Worksheet, 2026 Estimated Tax line",
+        "supportingQuotes": [
+          "2026 ESTIMATED TAX Multiply Line 1 by 3.07 percent (0.0307) and enter the result."
+        ]
+      }
+    },
+    {
       "key": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
       "jurisdictionCode": "PA",
       "value": 10,
@@ -757,6 +828,28 @@
       "publishedOn": "2025-11-12",
       "citation": "Act of Nov. 12, 2025, P.L. 156, No. 45, Fiscal Code Article XVI-W.2, Section 1603-W.2(c); Pennsylvania Department of Revenue, Working Pennsylvanians Tax Credit",
       "sourceUrl": "https://www.pa.gov/wptc"
+    },
+    {
+      "key": "pa.working_pennsylvanians_tax_credit.federal_eitc_percent",
+      "jurisdictionCode": "PA",
+      "value": 10,
+      "unit": "percent",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "Act of Nov. 12, 2025, P.L. 156, No. 45, Fiscal Code Article XVI-W.2, Sections 1603-W.2(c) and 1606-W.2",
+      "sourceUrl": "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?ActNum=0045.&SessInd=0&SessYr=2025&txtType=PDF",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T13:30:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Article XVI-W.2, Sections 1603-W.2(c) and 1606-W.2",
+        "supportingQuotes": [
+          "The tax credit shall be equal to 10% of the Federal earned income tax credit received by the taxpayer for the same taxable year.",
+          "This article shall apply to taxable years beginning after December 31, 2024."
+        ]
+      }
     },
     {
       "key": "philadelphia.wage_tax.resident_rate",
@@ -783,6 +876,27 @@
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
     },
     {
+      "key": "philadelphia.wage_tax.resident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.03735,
+      "unit": "decimal rate",
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2027-06-30",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2026",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T13:30:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "\"How much is it?\" rate table, row July 1, 2026",
+        "supportingQuotes": [
+          "July 1, 2026 | 3.735% | 3.425%"
+        ]
+      }
+    },
+    {
       "key": "philadelphia.wage_tax.nonresident_rate",
       "jurisdictionCode": "PHL",
       "value": 0.0344,
@@ -805,6 +919,27 @@
       "publishedOnStatus": "unknown",
       "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2025",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/"
+    },
+    {
+      "key": "philadelphia.wage_tax.nonresident_rate",
+      "jurisdictionCode": "PHL",
+      "value": 0.03425,
+      "unit": "decimal rate",
+      "effectiveFrom": "2026-07-01",
+      "effectiveThrough": "2027-06-30",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2026",
+      "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T13:30:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "\"How much is it?\" rate table, row July 1, 2026",
+        "supportingQuotes": [
+          "July 1, 2026 | 3.735% | 3.425%"
+        ]
+      }
     }
   ],
   "taxYearParameters": [

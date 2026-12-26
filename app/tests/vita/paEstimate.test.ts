@@ -67,6 +67,27 @@ describe('Pennsylvania estimate, Philadelphia wage tax', () => {
   });
 });
 
+describe('Pennsylvania estimate for 2026', () => {
+  it('uses the 3.07 percent rate, 10 percent of the federal credit and the 2004 and later forgiveness tables', () => {
+    const result = run({
+      taxYear: 2026,
+      compensationIncome: 16250,
+      federalEarnedIncomeCredit: 4427,
+      taxForgiveness: { eligibilityIncomeDollars: 16250, filingCategory: 'unmarried_separated_deceased', dependentChildren: 1 },
+    }).pennsylvania;
+    expect(result.paStateTax).toBe(499); // 16,250 x 0.0307 = 498.88
+    expect(result.credits.forgivenessPct).toBe(0.9);
+    expect(result.credits.workingPennsylvaniansTaxCredit).toBe(443);
+  });
+
+  it('uses the Philadelphia rates before and after July 1, 2026', () => {
+    const wages = { wagesBeforeJuly1: 10000, wagesOnOrAfterJuly1: 10000 };
+    const wageTax = (resident: boolean) => run({ taxYear: 2026, philadelphia: { resident, ...wages } }).philadelphia!.grossWageTaxLiability;
+    expect(wageTax(true)).toBeCloseTo(374 + 373.5, 2);
+    expect(wageTax(false)).toBeCloseTo(343 + 342.5, 2);
+  });
+});
+
 describe('Pennsylvania estimate fails closed', () => {
   const invalid: ReadonlyArray<{ name: string; input: Record<string, unknown> }> = [
     { name: 'no resident credit', input: { paResidentCredit: undefined } },

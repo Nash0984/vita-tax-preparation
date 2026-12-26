@@ -142,6 +142,25 @@ describe('VitaCalculator page', () => {
     expect(container.textContent).toContain('This is an estimate.');
   });
 
+  it('offers 2026, with both mileage rates and what Schedule 3-A can change', async () => {
+    post.mockResolvedValue({
+      taxYear: 2026,
+      federal: { totalIncome: 31000, adjustedGrossIncome: 31000, standardDeduction: 24150, taxableIncome: 6850, incomeTaxBeforeCredits: 688, earnedIncomeCredit: 3291, childTaxCredit: 2200, totalFederalTax: 0, federalWithholding: 500, refundOrOwed: 5303 },
+      refundedCredits: { formStatus: 'draft', ruleInForce: true, refundedPart: 4803, refundOrOwedIfPaidOut: 5303, refundOrOwedIfNotPaidOut: 500 },
+      citations: [], warnings: [], notice: 'n',
+    });
+    await render(React.createElement(VitaCalculator));
+    expect(container.textContent).not.toContain('76 cents');
+    await change(byLabel('Tax year'), '2026');
+    expect(container.textContent).toContain('72.5 cents a mile through June 30 and 76 cents from July 1');
+    await act(async () => {
+      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(post.mock.calls.at(-1)![1]).toMatchObject({ taxYear: 2026 });
+    expect(container.textContent).toContain('This refund depends on Schedule 3-A');
+    expect(container.textContent).toContain('Without it the result is a refund of $500.00.');
+  });
+
   it('labels a negative result as an amount owed', async () => {
     post.mockResolvedValue({
       taxYear: 2025,

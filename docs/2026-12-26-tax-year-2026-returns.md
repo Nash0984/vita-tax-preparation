@@ -21,7 +21,23 @@ Bottom line: the app figures a 2026 federal return from the final 2026 forms and
 - The IRS has no production e-file schema for 2026, so the app builds its own review copy (`app/server/filing/taxYear2026Return.ts`). It says it is not an IRS file. The preparer attests to it, the reviewer checks it and the taxpayer practice signs it.
 - Readiness always lists `efile_not_open_for_tax_year` for 2026, so a 2026 return cannot enter the e-file queue. `app/shared/taxYears.ts` holds that setting, what the year waits on and the date it was checked.
 - Three practice households are 2026 returns: a family in North Carolina, a single worker in Pennsylvania and a retiree in New Mexico.
-- A 2026 return with a Maryland address gets federal figures only.
+- A 2026 return with a Maryland address gets federal figures only. See the jurisdictions below.
+
+## Pennsylvania, Philadelphia and Maryland
+
+| Figure for 2026 | Value | Source read December 26, 2026 |
+| --- | --- | --- |
+| Pennsylvania income tax rate | 3.07% | Department of Revenue, REV-413(I), 2026 worksheet |
+| Working Pennsylvanians Tax Credit | 10% of the federal earned income credit received | Act 45 of 2025, Sections 1603-W.2(c) and 1606-W.2. It applies to tax years beginning after December 31, 2024 |
+| Pennsylvania tax forgiveness | $6,500, or $13,000 if married, plus $9,500 for each dependent child, in $250 steps | Personal Income Tax Guide, tables for tax years 2004 and later, and 72 P.S. 7304 |
+| Philadelphia wage tax, resident | 3.74% through June 30, 3.735% from July 1 | City of Philadelphia Revenue Department, wage tax page |
+| Philadelphia wage tax, nonresident | 3.43% through June 30, 3.425% from July 1 | Same page |
+
+Waiting on Pennsylvania: the 2026 PA-40 booklet and Schedule SP. The state has also not said how its 10% credit works when part of the federal credit is not paid out under Schedule 3-A. The Pennsylvania page says both.
+
+Waiting on Maryland: the 2026 resident booklet and tax table. Two 2026 Comptroller documents differ on the standard deduction. The estimated tax worksheet uses $3,350 and $6,700. The withholding guide uses $3,400 for one filer and gives no joint amount. The app does not pick one, so 2026 Maryland tax is not figured and the preparer's page says why.
+
+No other jurisdiction's income tax is in the app for any year, except the credits already listed in the policy data.
 
 ## Questions only the client answers
 

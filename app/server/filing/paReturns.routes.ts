@@ -146,7 +146,7 @@ router.get('/', requireRole(...STAFF), async (req: Request, res: Response, next:
       .select()
       .from(paTaxReturns)
       .where(and(eq(paTaxReturns.tenantId, ctx.tenantId), eq(paTaxReturns.federalReturnId, federal.id)));
-    res.json({ paReturns: rows.map(detail) });
+    res.json({ paReturns: rows.map(detail), federalTaxYear: federal.taxYear });
   } catch (error) {
     next(error);
   }

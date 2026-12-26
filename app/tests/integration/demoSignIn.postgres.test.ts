@@ -383,13 +383,13 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     const returnId = created.body.return.id as string;
     const calculated = await preparer.agent.post(`/api/returns/${returnId}/calculate`).send({});
     expect(calculated.status, JSON.stringify(calculated.body)).toBe(200);
-    // Pennsylvania's 2026 figures are not in the app yet.
-    if (household.state === 'PA' && household.taxYear === 2025) {
-      const input = paBodyFromForm({ ...emptyPaForm(), compensationIncome: String(household.wages), eligibilityIncomeDollars: String(household.wages), filingCategory: 'unmarried_separated_deceased' });
+    if (household.state === 'PA') {
+      const input = paBodyFromForm({ ...emptyPaForm(), taxYear: String(household.taxYear), compensationIncome: String(household.wages), eligibilityIncomeDollars: String(household.wages), filingCategory: 'unmarried_separated_deceased' });
       const stored = await preparer.agent.post('/api/pa-returns').send({ federalReturnId: returnId, input });
       expect(stored.status, JSON.stringify(stored.body)).toBe(201);
       const listed = await preparer.agent.get(`/api/pa-returns?federalReturnId=${returnId}`);
       expect(listed.body.paReturns).toHaveLength(1);
+      expect(listed.body.federalTaxYear).toBe(household.taxYear);
     }
     if (joint) {
       const linked = await preparer.agent.post(`/api/returns/${returnId}/spouse`).send({ spouseUsername: 'demo.spouse' });
@@ -464,6 +464,10 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     expect(detail.form1040Xml).toContain('forFiling="false"');
     const pdf = await preparer.agent.get(`/api/returns/${returnId}/pdf`);
     expect(pdf.status).toBe(200);
+  }, 60_000);
+
+  it('walks a 2026 single worker in Pennsylvania, with the state record for the same year', async () => {
+    await walkHousehold('practice-2026-single-wages');
   }, 60_000);
 
   it('walks a 2026 retiree, whose senior deduction lowers the tax and whose refund is settled', async () => {

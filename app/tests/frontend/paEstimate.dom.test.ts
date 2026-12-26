@@ -225,7 +225,7 @@ describe('PaEstimate saved to a return', () => {
   });
 
   it('creates the record with POST when none exists yet', async () => {
-    get.mockResolvedValue({ paReturns: [] });
+    get.mockResolvedValue({ paReturns: [], federalTaxYear: 2025 });
     post.mockResolvedValue({ paReturn: stored });
     await renderFor('ret-1');
     expect(text()).toContain('No Pennsylvania record is saved on this return yet');

@@ -332,6 +332,15 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
             </Card>
           ) : null}
 
+          {intake.taxYear === 2026 && form.address.state.trim().toUpperCase() === 'MD' ? (
+            <Card title="Maryland">
+              <p>
+                This is the federal figure only. Maryland has not published its 2026 resident booklet or tax table, and its own 2026 pages give two
+                different standard deductions, so the app does not figure 2026 Maryland tax yet.
+              </p>
+            </Card>
+          ) : null}
+
           {joint ? (
             <Card title="Spouse account">
               <p>The spouse signs with their own taxpayer account. Link it by username. Linking clears earlier approvals.</p>

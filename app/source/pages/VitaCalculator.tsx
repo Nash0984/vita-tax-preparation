@@ -203,7 +203,12 @@ export default function VitaCalculator() {
           </div>
           <div className="row">
             {money1('selfEmploymentGross', 'Self-employment income')}
-            {money1('selfEmploymentExpenses', 'Self-employment expenses')}
+            {money1(
+              'selfEmploymentExpenses',
+              'Self-employment expenses',
+              // Schedule C (2026) instructions, What's New: https://www.irs.gov/pub/irs-pdf/i1040sc.pdf
+              form.taxYear === '2026' ? 'Business miles in 2026: 72.5 cents a mile through June 30 and 76 cents from July 1.' : undefined,
+            )}
           </div>
         </Card>
 
