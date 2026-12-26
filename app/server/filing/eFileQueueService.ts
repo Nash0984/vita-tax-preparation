@@ -930,6 +930,21 @@ export class EFileQueueService {
     return await this.submitMarylandForEFile(marylandReturnId);
   }
 
+  /** The totals rule F1040-065 looks at, read the way the filing XML reads them. */
+  private everyTotalIsZero(federalReturn: FederalTaxReturn): boolean {
+    const { taxResult } = buildReturnDocumentData(federalReturn);
+    return [
+      taxResult.totalIncome,
+      taxResult.adjustedGrossIncome,
+      taxResult.incomeTax,
+      taxResult.totalCredits,
+      taxResult.totalTax,
+      taxResult.federalWithholding,
+      taxResult.estimatedTaxPayments,
+      taxResult.creditBreakdown.refundableCredits,
+    ].every((amount) => !amount);
+  }
+
   /**
    * Validate tax return data before e-filing
    */
@@ -1050,7 +1065,18 @@ export class EFileQueueService {
       (form1040Data?.income?.interest && form1040Data.income.interest > 0) ||
       (form1040Data?.income?.dividends && form1040Data.income.dividends > 0);
 
-    if (!hasIncome) {
+    // The IRS rejects a return whose totals are all zero (rule F1040-065;
+    // Publication 4012, Rev. 10-2026, "Top Reject Codes").
+    if (this.everyTotalIsZero(federalReturn)) {
+      errors.push({
+        field: 'income',
+        message:
+          'Every total on this return is zero, and the IRS does not take a return like that by e-file. ' +
+          'Check that all income and tax withheld is entered, then calculate the return again. ' +
+          'If the zeros are right, file on paper.',
+        severity: 'error',
+      });
+    } else if (!hasIncome) {
       errors.push({
         field: 'income',
         message: 'No income reported - verify this is correct',
