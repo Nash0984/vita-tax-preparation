@@ -1,0 +1,14 @@
+# Findings of the secret scan that were checked by hand and are not secrets.
+# Each line is one finding in one commit, so the scan still covers every other line and commit.
+
+# 2026-12-26: names of federal tax rules, which stand in a field called "key" in the figures file.
+# federal.income_tax.ctc.refundable_earned_income.2026
+d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:371
+# federal.income_tax.senior_deduction.2026
+d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:436
+# federal.income_tax.amt.2026
+d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:460
+# federal.income_tax.aotc.2026
+d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:485
+# federal.income_tax.self_employment.2026
+d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:508
