@@ -65,6 +65,20 @@ describe('enforceSeparationOfDuties middleware', () => {
     expect(audits.at(-1)?.action).toBe('VITA_SOD_VIOLATION');
   });
 
+  it('uses the preparer on the quality review record when no attestation names one', async () => {
+    const fromReview = (review: unknown) => {
+      let calls = 0;
+      lookup = async () => (calls++ === 0 ? [] : [{ taxpayerUserId: 'x', review }]);
+    };
+    fromReview({ preparerUserId: 'preparer-1' });
+    expect((await run('reviewer-1')).nexted).toBe(true);
+    fromReview({ preparerUserId: 'u1' });
+    expect((await run('u1')).res.statusCode).toBe(422);
+    // Anything that is not a user id counts as no preparer.
+    fromReview({ preparerUserId: 7 });
+    expect(((await run('reviewer-1')).res.body as { error: { code: string } }).error.code).toBe('SOD_PREPARER_UNKNOWN');
+  });
+
   it('denies when no preparer is recorded (fail closed, was fail open)', async () => {
     let calls = 0;
     lookup = async () => (calls++ === 0 ? [] : [{ taxpayerUserId: 'x', review: null }]);

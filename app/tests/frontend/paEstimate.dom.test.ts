@@ -100,9 +100,10 @@ describe('PaEstimate page', () => {
     ['Net business profit', 'Net gain from sale of property', 'Rents, royalties, patents'].forEach(label => {
       expect(byLabel(label).min, label).toBe('');
     });
-    ['Compensation (wages)', 'Interest', 'Dividends'].forEach(label => {
+    ['Compensation (wages)', 'Interest income', 'Dividend income'].forEach(label => {
       const input = Array.from(container.querySelectorAll('label')).find(l => l.textContent?.trim().startsWith(label));
-      if (input) expect((document.getElementById(input.getAttribute('for')!) as HTMLInputElement).min, label).toBe('0');
+      expect(input, label).toBeDefined();
+      expect((document.getElementById(input!.getAttribute('for')!) as HTMLInputElement).min, label).toBe('0');
     });
     expect(container.textContent).toMatch(/never reduces another class/);
   });

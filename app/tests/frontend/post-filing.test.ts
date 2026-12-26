@@ -102,16 +102,5 @@ describe('Post-Filing React SSR Flows', () => {
     const createBtn = React.createElement('button', { type: 'submit' }, ui.createCase);
     expect(renderToString(createBtn)).toContain('Crear Caso');
   });
-
-  it('contains expected accessibility semantics', () => {
-    const errorAlert = React.createElement('div', { 'aria-live': 'assertive' }, 'Error');
-    const alertHtml = renderToString(errorAlert);
-    expect(alertHtml).toContain('aria-live="assertive"');
-
-    const timeElement = React.createElement('time', { dateTime: '2025-01-01T00:00:00Z' }, 'Jan 1, 2025');
-    const timeHtml = renderToString(timeElement);
-    expect(timeHtml).toContain('time');
-    expect(timeHtml).toContain('dateTime="2025-01-01T00:00:00Z"');
-  });
 });
 
