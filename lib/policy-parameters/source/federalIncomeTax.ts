@@ -163,3 +163,81 @@ export function getFederalAmtParameters(
   }
   return {...value};
 }
+
+function invalidPolicyValue(key: string, taxYear: number): ManualReviewRequiredError {
+  return new ManualReviewRequiredError(
+    {key, jurisdictionCode: 'US', asOfDate: `${taxYear}-12-31`},
+    'invalid',
+  );
+}
+
+const additionalStandardDeductionSchema = z
+  .object({unmarried: z.number().positive(), married: z.number().positive()})
+  .strict();
+
+/** IRC 63(f): added once for age 65 or older and once for blindness, per person. */
+export type FederalAdditionalStandardDeduction = z.infer<
+  typeof additionalStandardDeductionSchema
+>;
+
+export function getFederalAdditionalStandardDeduction(
+  taxYear: number,
+): FederalAdditionalStandardDeduction {
+  const key = `federal.income_tax.additional_standard_deduction.${taxYear}`;
+  const parsed = additionalStandardDeductionSchema.safeParse(
+    getIncomeTaxPolicyValue(
+      key,
+      'US',
+      taxYear,
+      'USD per person for each of age 65 or older and blind',
+    ),
+  );
+  if (!parsed.success) throw invalidPolicyValue(key, taxYear);
+  return parsed.data;
+}
+
+const seniorDeductionSchema = z
+  .object({
+    perPerson: z.number().positive(),
+    phaseoutStart: z
+      .object({joint: z.number().positive(), other: z.number().positive()})
+      .strict(),
+    phaseoutRate: z.number().positive().max(1),
+    minimumAge: z.number().int().positive(),
+  })
+  .strict();
+
+/** Schedule 1-A, Part V: the enhanced deduction for seniors. */
+export type FederalSeniorDeduction = z.infer<typeof seniorDeductionSchema>;
+
+export function getFederalSeniorDeduction(taxYear: number): FederalSeniorDeduction {
+  const key = `federal.income_tax.senior_deduction.${taxYear}`;
+  const parsed = seniorDeductionSchema.safeParse(
+    getIncomeTaxPolicyValue(key, 'US', taxYear, 'USD per person and phaseout rate'),
+  );
+  if (!parsed.success) throw invalidPolicyValue(key, taxYear);
+  return parsed.data;
+}
+
+const selfEmploymentTaxSchema = z
+  .object({
+    netEarningsShare: z.number().positive().max(1),
+    minimumNetEarnings: z.number().positive(),
+    socialSecurityRate: z.number().positive().max(1),
+    socialSecurityMaximum: z.number().positive(),
+    medicareRate: z.number().positive().max(1),
+    deductibleShare: z.number().positive().max(1),
+  })
+  .strict();
+
+/** Schedule SE, Part I. */
+export type FederalSelfEmploymentTax = z.infer<typeof selfEmploymentTaxSchema>;
+
+export function getFederalSelfEmploymentTax(taxYear: number): FederalSelfEmploymentTax {
+  const key = `federal.income_tax.self_employment.${taxYear}`;
+  const parsed = selfEmploymentTaxSchema.safeParse(
+    getIncomeTaxPolicyValue(key, 'US', taxYear, 'USD and decimal rates per tax year'),
+  );
+  if (!parsed.success) throw invalidPolicyValue(key, taxYear);
+  return parsed.data;
+}

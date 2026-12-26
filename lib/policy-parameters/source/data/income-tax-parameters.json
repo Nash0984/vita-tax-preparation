@@ -347,6 +347,189 @@
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf"
     },
     {
+      "key": "federal.income_tax.eitc_investment_income_limit.2026",
+      "jurisdictionCode": "US",
+      "value": 12200,
+      "unit": "USD per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOn": "2025-11-03",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.06(2)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Rev. Proc. 2025-32, section 4.06(2). Publication 596 (2026), Rule 6, gives the same amount.",
+        "supportingQuotes": [
+          "For taxable years beginning in 2026, the earned income tax credit is not allowed under § 32(i) if the aggregate amount of certain investment income exceeds $12,200."
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.ctc.refundable_earned_income.2026",
+      "jurisdictionCode": "US",
+      "value": {"earnedIncomeThreshold":2500,"rate":0.15,"alternativeTestMinimumChildren":3},
+      "unit": "USD threshold and rate per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 24(d)(1)(B)(i); Schedule 8812 (Form 1040) 2026, lines 16b and 18a to 20",
+      "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule 8812 (Form 1040) 2026, page 2, Part II-A. Final form, created 8/18/26.",
+        "supportingQuotes": [
+          "Is the amount on line 18a more than $2,500? No. Leave line 19 blank and enter -0- on line 20. Yes. Subtract $2,500 from the amount on line 18a. Enter the result",
+          "Multiply the amount on line 19 by 15% (0.15) and enter the result",
+          "Next. On line 16b, is the amount $5,100 or more?"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.ctc.other_dependent_credit.2026",
+      "jurisdictionCode": "US",
+      "value": 500,
+      "unit": "USD per dependent",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 24(h)(4); Schedule 8812 (Form 1040) 2026, line 7",
+      "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule 8812 (Form 1040) 2026, page 1, line 7. Final form, created 8/18/26.",
+        "supportingQuotes": [
+          "Multiply line 6 by $500"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.additional_standard_deduction.2026",
+      "jurisdictionCode": "US",
+      "value": {"unmarried":2050,"married":1650},
+      "unit": "USD per person for each of age 65 or older and blind",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOn": "2025-11-03",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.14(3)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Rev. Proc. 2025-32, section 4.14(3)",
+        "supportingQuotes": [
+          "For taxable years beginning in 2026, the additional standard deduction amount under § 63(f) for the aged or the blind is $1,650. The additional standard deduction amount is increased to $2,050 if the individual is also unmarried and not a surviving spouse."
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.senior_deduction.2026",
+      "jurisdictionCode": "US",
+      "value": {"perPerson":6000,"phaseoutStart":{"joint":150000,"other":75000},"phaseoutRate":0.06,"minimumAge":65},
+      "unit": "USD per person and phaseout rate",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 151(d)(5)(C); Schedule 1-A (Form 1040) 2026, lines 37 to 43",
+      "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule 1-A (Form 1040) 2026, Part V. Final form, created 6/16/26.",
+        "supportingQuotes": [
+          "Enter $75,000 ($150,000 if married filing jointly)",
+          "Multiply line 39 by 6% (0.06)",
+          "Subtract line 40 from $6,000. If zero or less, enter -0-",
+          "If you have a valid social security number (see instructions) and were born before January 2, 1962, enter the amount from line 41"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.amt.2026",
+      "jurisdictionCode": "US",
+      "value": {"single":{"exemptionAmount":90100,"rateThreshold":244500},"married_filing_jointly":{"exemptionAmount":140200,"rateThreshold":244500},"married_filing_separately":{"exemptionAmount":70100,"rateThreshold":122250},"head_of_household":{"exemptionAmount":90100,"rateThreshold":244500},"qualifying_surviving_spouse":{"exemptionAmount":140200,"rateThreshold":244500}},
+      "unit": "USD per tax year and filing status",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOn": "2025-11-03",
+      "citation": "IRS Revenue Procedure 2025-32, section 4.10",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Rev. Proc. 2025-32, section 4.10",
+        "supportingQuotes": [
+          "Joint Returns or Surviving Spouses $140,200",
+          "Unmarried Individuals (other than Surviving Spouses) $90,100",
+          "Married Individuals Filing Separate Returns $70,100",
+          "Married Individuals Filing Separate Returns $122,250",
+          "All Other Taxpayers $244,500"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.aotc.2026",
+      "jurisdictionCode": "US",
+      "value": {"maximumQualifiedExpensesPerStudentDollars":4000,"firstExpenseBandDollars":2000,"firstBandCreditPercent":100,"remainingBandCreditPercent":25,"maximumCreditPerStudentDollars":2500,"refundableCreditPercent":40},
+      "unit": "USD and percent per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "26 U.S.C. § 25A(b), (d), and (i); Form 8863 (2026), lines 8 and 27 to 30",
+      "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f8863.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Form 8863 (2026). Final form, created 4/28/26.",
+        "supportingQuotes": [
+          "Refundable American opportunity credit. Multiply line 7 by 40% (0.40).",
+          "Adjusted qualified education expenses (see instructions). Don't enter more than $4,000",
+          "Subtract $2,000 from line 27. If zero or less, enter -0-"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.self_employment.2026",
+      "jurisdictionCode": "US",
+      "value": {"netEarningsShare":0.9235,"minimumNetEarnings":400,"socialSecurityRate":0.124,"socialSecurityMaximum":184500,"medicareRate":0.029,"deductibleShare":0.5},
+      "unit": "USD and decimal rates per tax year",
+      "effectiveFrom": "2026-01-01",
+      "effectiveThrough": "2026-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 1401 and 1402; Schedule SE (Form 1040) 2026, lines 4a to 13",
+      "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T12:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule SE (Form 1040) 2026, Part I. Final form, created 4/27/26.",
+        "supportingQuotes": [
+          "If line 3 is more than zero, multiply line 3 by 92.35% (0.9235).",
+          "Maximum amount of combined wages and self-employment earnings subject to social security tax or the 6.2% portion of the 7.65% railroad retirement (tier 1) tax for 2026 . . . $184,500",
+          "Multiply the smaller of line 6 or line 9 by 12.4% (0.124)",
+          "Multiply line 6 by 2.9% (0.029)",
+          "Deduction for one-half of self-employment tax. Multiply line 12 by 50% (0.50)."
+        ]
+      }
+    },
+    {
       "key": "federal.income_tax.cdcc.2024",
       "jurisdictionCode": "US",
       "value": {

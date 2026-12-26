@@ -181,6 +181,25 @@ test('the record lookup returns a copy that cannot change the source data', () =
   assert.notEqual(second.citation, 'changed');
 });
 
+const hashRows: ReadonlyArray<{ name: string; hash?: string; status?: 'not_captured'; valid: boolean }> = [
+  { name: 'a document hash', hash: 'a'.repeat(SHA256_HEX_LENGTH), valid: true },
+  { name: 'no hash, and says it was not captured', status: 'not_captured', valid: true },
+  { name: 'neither a hash nor a reason', valid: false },
+  { name: 'both a hash and the not captured status', hash: 'a'.repeat(SHA256_HEX_LENGTH), status: 'not_captured', valid: false },
+];
+
+hashRows.forEach(row => {
+  test(`source evidence with ${row.name} is ${row.valid ? 'accepted' : 'refused'}`, () => {
+    const sourceEvidence = {
+      ...(row.hash && { documentSha256: row.hash }),
+      ...(row.status && { documentHashStatus: row.status }),
+      retrievedAt: '2026-01-01T00:00:00.000Z',
+      supportingQuotes: ['quote'],
+    };
+    assert.equal(versionedPolicyParameterSchema.safeParse(record({ sourceEvidence })).success, row.valid);
+  });
+});
+
 test('source description carries citation, dates and review state, and null when no publication date is recorded', () => {
   const described = describePolicyParameterSource(
     record({ publishedOn: '2024-10-22', sourceEvidence: undefined }),

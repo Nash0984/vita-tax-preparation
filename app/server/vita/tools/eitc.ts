@@ -1,11 +1,14 @@
 /**
  * Federal earned income credit from the published parameters.
  *
- * This is the formula form of IRC section 32 with whole-dollar rounding. It is
- * a reference and estimate. A filed return uses the IRS EIC Table (Form 1040
- * instructions), which can differ by a few dollars. Amounts are dollars, as the
- * policy parameters store them.
+ * For 2024 and 2025 this is the formula form of IRC section 32 with whole-dollar
+ * rounding. It is a reference and estimate. A filed return uses the IRS EIC
+ * Table (Form 1040 instructions), which can differ by a few dollars. For 2026
+ * it gives the EIC Table amount. Amounts are dollars, as the policy parameters
+ * store them.
  */
+import { earnedIncomeCreditTableAmount } from '../../tax/authority/programs/federal/income-tax/irs-table-method';
+import { TAX_YEAR as TABLE_YEAR } from '../../tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
 import {
   getFederalEitcInvestmentIncomeLimit,
   getFederalEitcParameters,
@@ -78,6 +81,9 @@ export interface EitcResult {
   reason: 'credit' | 'no_earned_income' | 'investment_income_over_limit' | 'income_over_limit';
 }
 
+/** True when the credit is the IRS EIC Table amount. Earlier years use the formula. */
+export const usesEicTable = (taxYear: number): boolean => taxYear === TABLE_YEAR;
+
 /** Whole dollars. Phase-out uses the greater of earned income and AGI, as the statute does. */
 export function computeFederalEitc(input: EitcInput): EitcResult {
   for (const [name, value] of Object.entries({
@@ -105,5 +111,12 @@ export function computeFederalEitc(input: EitcInput): EitcResult {
   const reduction = Math.max(0, incomeForPhaseOut - row.phaseOutStart[range]) * row.phaseOutRate;
   const credit = Math.round(Math.max(0, phaseInCredit - reduction));
   if (incomeForPhaseOut >= row.phaseOutEnd[range]) return { credit: 0, reason: 'income_over_limit' };
+  if (usesEicTable(input.taxYear)) {
+    const earned = Math.round(input.earnedIncome);
+    const agi = Math.round(input.adjustedGrossIncome);
+    const fromEarnings = earnedIncomeCreditTableAmount(earned, row, range);
+    if (agi < row.phaseOutStart[range]) return { credit: fromEarnings, reason: 'credit' };
+    return { credit: Math.min(fromEarnings, earnedIncomeCreditTableAmount(agi, row, range)), reason: 'credit' };
+  }
   return { credit, reason: 'credit' };
 }

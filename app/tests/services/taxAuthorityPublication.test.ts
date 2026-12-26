@@ -22,6 +22,7 @@ describe('VITA tax authority publication', () => {
     expect(() => assertTaxYearPublished(2024)).not.toThrow();
     expect(() => assertTaxYearPublished(2025)).not.toThrow();
     expect(() => assertTaxYearPublished(2023)).toThrow(ManualReviewRequiredError);
-    expect(() => assertTaxYearPublished(2026)).toThrow(ManualReviewRequiredError);
+    expect(() => assertTaxYearPublished(2026)).not.toThrow();
+    expect(() => assertTaxYearPublished(2027)).toThrow(ManualReviewRequiredError);
   });
 });
