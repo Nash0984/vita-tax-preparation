@@ -4,18 +4,20 @@ A standalone tool for volunteer tax preparation sites: taxpayer intake, preparer
 
 ## Status
 
-This repository starts as an extraction of `artifacts/jawn-vita-efile-diy` from `jawnarch` (commit a62b2ce), with the two workspace libraries it needs and three support files that used to sit outside the app. Nothing else has been merged in yet. The plan to combine the other VITA implementations is in the VITA tool research document.
+Through PR #97 (`78959c0`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and stored record screen, returning-client carryforward blind index API, tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), CI checks, and Railway/Render demo configurations.
 
-| Check | Result on 2026-12-25 |
+| Check | Result on 2026-12-26 (`main` `78959c0`) |
 | --- | --- |
-| `pnpm install` | passes with no monorepo around it |
+| `pnpm install --frozen-lockfile` | passes with no monorepo around it |
 | `pnpm run typecheck` | passes (`app`, `lib/document-security`, `lib/policy-parameters`) |
-| `lib/policy-parameters` tests | 29 of 29 pass |
+| `pnpm run build` | passes (client bundle and server bundle) |
+| `lib/policy-parameters` tests | 93 of 93 pass |
 | `lib/document-security` tests | 3 of 3 pass |
-| `app` node tests | 18 of 18 pass |
-| `app` vitest | 489 pass, 4 fail, 2 skipped (47 files). The 4 are fixed in the stage 1 pull request. |
-
-The 4 failures are all in `app/tests/e2e/auditReconstruction.test.ts` and fail the same way in `jawnarch`: the test calls `MefTransmissionService.transmit` without reserving a submission first, so the service throws "The transmission was already reconciled". The test predates the reservation step. It needs a deliberate fix. It has not been skipped.
+| `app` node tests (`tsx --test`) | 23 of 23 pass |
+| `app` vitest | 2,042 pass, 0 fail, 2 skipped (147 files; 2 IRS TY2025 MeF XSD skips without local bundle) |
+| `pnpm run test:scripts` | 12 of 12 pass |
+| `pnpm run check:test-discovery` | 161 test files (160 run by a test script, 1 allowlisted Playwright spec) |
+| `pnpm run check:audit-exceptions` & `pnpm audit --audit-level=high` | 0 ignored advisories, 0 vulnerabilities |
 
 ## Layout
 
@@ -25,11 +27,12 @@ The 4 failures are all in `app/tests/e2e/auditReconstruction.test.ts` and fail t
 
 ## Run the tests
 
-Postgres tests start a disposable cluster, so run as a user other than root with `initdb` and `pg_ctl` on the path:
+Postgres tests start a disposable cluster, so run as a user other than root with `initdb` and `pg_ctl` on the path. On a fresh host without a global `tsc`, also put `app/node_modules/.bin` on `PATH` for `lib/document-security`'s typecheck:
 
 ```sh
-pnpm install
-PATH=$PATH:/usr/lib/postgresql/16/bin pnpm run test
+pnpm install --frozen-lockfile
+PATH="$PATH:$PWD/app/node_modules/.bin:/usr/lib/postgresql/16/bin" pnpm run typecheck
+PATH="$PATH:/usr/lib/postgresql/16/bin" pnpm run test
 ```
 
 ## IRS schema tests

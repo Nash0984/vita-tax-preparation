@@ -127,11 +127,20 @@ Sign-in limits count tries per address. Railway names `X-Real-IP` as the visitor
 6. Secrets: sign in, redeploy, reload. Still signed in means the secrets are kept.
 7. After 15 idle minutes the app service shows as sleeping, and a visit wakes it.
 
-## Not tested
+## Verified on live Railway (2026-12-26)
 
-- No Railway service was created for this page. The build, both commands and every variable above ran on a local machine against PostgreSQL 16 with a superuser owner and its own certificate authority. All five practice sign-ins worked, and the app used about 150 MB of memory.
-- The `postgres` template installs PostgreSQL 18. The Render demo runs 17. If the pre-deploy command fails on 18, the image tag `17` of the same image is the one to use, on an empty volume.
-- The Railpack build was not run. Its install settings were copied and the build passed with them.
+Project `vita-tax-preparation-demo`, service `vita-demo` at `https://vita-demo-production.up.railway.app`, commit `78959c0` (PR #97):
+
+- PostgreSQL 18 (`ghcr.io/railwayapp-templates/postgres-ssl:18`): pre-deploy logged `[provision] runtime role ready` and applied all 15 migrations (`0000`–`0014`).
+- Startup logs: `VITA product boundary preflight passed`, `VITA e-file server listening`, `Demo data restored`. (An `error`-level deprecation line from eager `@google-cloud/storage` construction was observed on boot; fixed in draft PR #98.)
+- Sleep and wake + readiness: woke cleanly from `SLEEPING`; `GET /api/health/ready` returned HTTP 200 `{"status":"ok"}` with `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`. `GET /robots.txt` returned `User-agent: *\nDisallow: /`.
+- Demo sign-in over HTTPS: all 5 personas (`taxpayer`, `spouse`, `preparer`, `reviewer`, `coordinator`) returned HTTP 200 with `HttpOnly; Secure; SameSite=Lax` cookies and matching `/api/auth/me` roles.
+- Visitor address anti-spoofing (Check 5): `POST /api/auth/demo/sign-in` (`{"persona":"none"}`) returned the same `RateLimit-Policy` partition key (`pk`) across baseline, spoofed `X-Forwarded-For: 203.0.113.10`, and spoofed `X-Real-IP: 198.51.100.20` (remaining quota decremented `54 -> 53 -> 52`).
+
+## Still not verified or drifted
+
+- Check 6 (generated secrets kept across redeploy): not re-tested here so no redeploy was triggered.
+- Service setting `Wait for CI` (`checkSuites`): currently `false` on the live `vita-demo` service; toggle to `true` in Railway settings if CI gating is desired before auto-deploy.
 
 ## Sources, read 2026-12-26
 
