@@ -31,6 +31,23 @@ describe('2026 rule on refunded credits', () => {
     expect(all).toContain('1:26-cv-15634');
   });
 
+  it('covers the new Form 1040 question: what it asks, that it is a different test, who answers, and the lawsuit', () => {
+    const section = REFUNDED_CREDIT_RULE.sections.find((s) => s.title === 'The new question on Form 1040')!;
+    const text = section.points.map((p) => p.text).join(' ');
+    expect(text).toContain('lawfully authorized to work in the U.S.');
+    expect(text).toContain('different test from Schedule 3-A');
+    expect(text).toContain('Only the client answers');
+    expect(text).toContain('1:26-cv-04317');
+    expect(text).toContain('January 4, 2027 at 4:00 PM');
+    // Every statement of fact has a source. The instruction to volunteers is the site's own.
+    expect(section.points.filter((p) => !p.source).map((p) => p.text.slice(0, 23))).toEqual(['Only the client answers']);
+  });
+
+  it('is marked old from the day after the January 4 hearing', () => {
+    expect(needsRecheck(REFUNDED_CREDIT_RULE, new Date('2027-01-04T12:00:00Z'))).toBe(false);
+    expect(needsRecheck(REFUNDED_CREDIT_RULE, new Date('2027-01-05T12:00:00Z'))).toBe(true);
+  });
+
   it('uses real dates, and is due for a new check the day after recheckOn', () => {
     const { checkedOn, recheckOn } = REFUNDED_CREDIT_RULE;
     for (const d of [checkedOn, recheckOn]) expect(new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10)).toBe(d);

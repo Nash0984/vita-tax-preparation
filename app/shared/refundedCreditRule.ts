@@ -33,10 +33,17 @@ const FINAL_RULE: NoticeSource = {
   url: 'https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm',
 };
 
+const FORM_1040: NoticeSource = { title: 'Form 1040 (2026)', url: 'https://www.irs.gov/pub/irs-pdf/f1040.pdf' };
+
+const DRAFT_INSTRUCTIONS: NoticeSource = {
+  title: 'Form 1040 instructions, 2026 draft',
+  url: 'https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf',
+};
+
 export const REFUNDED_CREDIT_RULE: RuleNotice = {
   checkedOn: '2026-12-26',
-  // The answer to the Boston motion is due on this day (docket entry 10).
-  recheckOn: '2027-01-06',
+  // The court hears the motion on the Form 1040 question that afternoon, so the note is old from January 5.
+  recheckOn: '2027-01-04',
   appliesNote:
     'This topic is for 2026 returns only. It does not apply to 2025 returns.',
   sections: [
@@ -99,12 +106,35 @@ export const REFUNDED_CREDIT_RULE: RuleNotice = {
         },
         {
           text: 'The final 2026 Form 1040 is out. It says to attach Schedule 3-A when the return claims any of the four credits.',
-          source: { title: 'Form 1040 (2026)', url: 'https://www.irs.gov/pub/irs-pdf/f1040.pdf' },
+          source: FORM_1040,
         },
       ],
     },
     {
-      title: 'Status of the lawsuits',
+      title: 'The new question on Form 1040',
+      points: [
+        {
+          text: 'Page 1 of the final 2026 Form 1040 asks whether the taxpayer, and the spouse on a joint return, is a U.S. citizen, a U.S. national or an alien lawfully authorized to work in the U.S. at the time they file. Each has their own Yes and No boxes.',
+          source: FORM_1040,
+        },
+        {
+          text: 'This is a different test from Schedule 3-A. The draft IRS instructions say that a person who is authorized to work may or may not be a "qualified alien". So one person can answer Yes to this question and No on Schedule 3-A.',
+          source: DRAFT_INSTRUCTIONS,
+        },
+        {
+          text: 'Only the client answers, each spouse for themselves. Do not answer for them, guess, or tell them what to choose. If they are not sure, stop and point them to an immigration lawyer or an accredited representative.',
+        },
+        {
+          text: 'A lawsuit asks a court to block the question: League of United Latin American Citizens v. Internal Revenue Service, No. 1:26-cv-04317, federal court in Washington, D.C., filed December 9, 2026. The court set a hearing for January 4, 2027 at 4:00 PM on a motion to pause the question. The court record, last updated December 23, 2026, shows no order that blocks it.',
+          source: {
+            title: 'Court record, No. 1:26-cv-04317 (D.D.C.)',
+            url: 'https://www.courtlistener.com/docket/75477384/league-of-united-latin-american-citizens-v-internal-revenue-service/',
+          },
+        },
+      ],
+    },
+    {
+      title: 'Status of the lawsuits over the credit rule',
       points: [
         {
           text: 'Two lawsuits ask a court to pause the rule and set it aside. The court records we read show no order that pauses it.',
