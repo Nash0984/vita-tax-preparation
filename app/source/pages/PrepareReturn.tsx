@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { Alert, Badge, Button, Card, Input, Select, Spinner, useToast } from '../components/ui-lite';
+import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner, useToast } from '../components/ui-lite';
 import { US_STATES } from '@shared/usStates';
 import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
 import { formatCurrency } from '../lib/format';
 import {
-  emptyPerson,
+  emptyDependent,
   formFromSources,
   isJoint,
   toForm1040Data,
@@ -234,12 +234,22 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
 
       <form onSubmit={(e) => e.preventDefault()} noValidate aria-label="Return details">
         <Card title="Taxpayer">
-          <PersonFields prefix="taxpayer" title="Taxpayer" value={form.taxpayer} errors={errors} onChange={(next) => update((f) => ({ ...f, taxpayer: next }))} />
+          <PersonFields prefix="taxpayer" title="Taxpayer" value={form.taxpayer} errors={errors} onChange={(next) => update((f) => ({ ...f, taxpayer: { ...f.taxpayer, ...next } }))} />
+          <Checkbox
+            label="Taxpayer is legally blind"
+            checked={form.taxpayer.isBlind}
+            onChange={(e) => update((f) => ({ ...f, taxpayer: { ...f.taxpayer, isBlind: e.target.checked } }))}
+          />
         </Card>
 
         {joint ? (
           <Card title="Spouse">
-            <PersonFields prefix="spouse" title="Spouse" value={form.spouse} errors={errors} onChange={(next) => update((f) => ({ ...f, spouse: next }))} />
+            <PersonFields prefix="spouse" title="Spouse" value={form.spouse} errors={errors} onChange={(next) => update((f) => ({ ...f, spouse: { ...f.spouse, ...next } }))} />
+            <Checkbox
+              label="Spouse is legally blind"
+              checked={form.spouse.isBlind}
+              onChange={(e) => update((f) => ({ ...f, spouse: { ...f.spouse, isBlind: e.target.checked } }))}
+            />
           </Card>
         ) : null}
 
@@ -283,12 +293,22 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                 errors={errors}
                 onChange={(next) => update((f) => ({ ...f, dependents: f.dependents.map((d, i) => (i === index ? { ...d, ...next } : d)) }))}
               />
+              <Checkbox
+                label="Full-time student (at least 5 months of the tax year)"
+                checked={dependent.fullTimeStudent}
+                onChange={(e) => update((f) => ({ ...f, dependents: f.dependents.map((d, i) => (i === index ? { ...d, fullTimeStudent: e.target.checked } : d)) }))}
+              />
+              <Checkbox
+                label="Permanently and totally disabled"
+                checked={dependent.permanentlyDisabled}
+                onChange={(e) => update((f) => ({ ...f, dependents: f.dependents.map((d, i) => (i === index ? { ...d, permanentlyDisabled: e.target.checked } : d)) }))}
+              />
               <Button variant="secondary" onClick={() => update((f) => ({ ...f, dependents: f.dependents.filter((_, i) => i !== index) }))}>
                 Remove dependent {index + 1}
               </Button>
             </fieldset>
           ))}
-          <Button variant="secondary" onClick={() => update((f) => ({ ...f, dependents: [...f.dependents, { ...emptyPerson(), relationship: 'child' }] }))}>
+          <Button variant="secondary" onClick={() => update((f) => ({ ...f, dependents: [...f.dependents, emptyDependent()] }))}>
             Add a dependent
           </Button>
         </Card>

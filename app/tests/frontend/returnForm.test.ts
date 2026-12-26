@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   centsToDollars,
   dollarsToCents,
-  emptyPerson,
+  emptyDependent,
   formFromSources,
   toForm1040Data,
   validateForm,
@@ -36,7 +36,7 @@ describe('money conversion', () => {
 describe('form from the intake and the saved return', () => {
   it('starts from the intake and its practice details', () => {
     const form = formFromSources(row());
-    expect(form.taxpayer).toEqual({ firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: '40' });
+    expect(form.taxpayer).toEqual({ firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: '40', isBlind: false });
     expect(form.address).toMatchObject({ city: 'Harrisburg', state: 'PA', zipCode: '17101' });
     expect(form.wages).toBe('38000');
   });
@@ -101,7 +101,7 @@ describe('validation', () => {
 
   it('checks every dependent', () => {
     const form = valid();
-    form.dependents = [{ ...emptyPerson(), relationship: 'child' }];
+    form.dependents = [emptyDependent()];
     expect(Object.keys(validateForm(form, 'single'))).toEqual(expect.arrayContaining(['dependents.0.firstName', 'dependents.0.ssn']));
   });
 });
@@ -135,6 +135,43 @@ describe('the stored shape', () => {
     expect(data.spouseInfo).toEqual({ firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 33 });
     expect(data.address.county).toBe('baltimore_city');
     expect(data.dependents.map((d: { childTaxCredit: boolean }) => d.childTaxCredit)).toEqual([true, false]);
+  });
+
+  it.each([
+    { taxpayerBlind: true, spouseBlind: false, student: false, disabled: false },
+    { taxpayerBlind: false, spouseBlind: true, student: true, disabled: false },
+    { taxpayerBlind: true, spouseBlind: true, student: true, disabled: true },
+  ])('persists and restores blindness, full-time student, and disability flags ($taxpayerBlind/$spouseBlind/$student/$disabled)', ({ taxpayerBlind, spouseBlind, student, disabled }) => {
+    const baseRow = row({
+      filingStatus: 'married_joint',
+      prefill: {
+        taxpayer: { ssn: '900-70-0201', age: 66 },
+        spouse: { firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 65 },
+        dependents: [{ firstName: 'Jordan', lastName: 'Practice-Family', ssn: '900-70-0203', age: 21, relationship: 'child' }],
+        address: { street: '2 Practice Lane', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+      },
+    });
+    const form = formFromSources(baseRow);
+    form.taxpayer.isBlind = taxpayerBlind;
+    form.spouse.isBlind = spouseBlind;
+    form.dependents[0]!.fullTimeStudent = student;
+    form.dependents[0]!.permanentlyDisabled = disabled;
+
+    const saved = toForm1040Data(form, 'married_joint') as Record<string, any>;
+    if (taxpayerBlind) expect(saved.taxpayerInfo.isBlind).toBe(true);
+    else expect(saved.taxpayerInfo).not.toHaveProperty('isBlind');
+    if (spouseBlind) expect(saved.spouseInfo.isBlind).toBe(true);
+    else expect(saved.spouseInfo).not.toHaveProperty('isBlind');
+    if (student) expect(saved.dependents[0].fullTimeStudent).toBe(true);
+    else expect(saved.dependents[0]).not.toHaveProperty('fullTimeStudent');
+    if (disabled) expect(saved.dependents[0].permanentlyDisabled).toBe(true);
+    else expect(saved.dependents[0]).not.toHaveProperty('permanentlyDisabled');
+
+    const restored = formFromSources(baseRow, saved);
+    expect(restored.taxpayer.isBlind).toBe(taxpayerBlind);
+    expect(restored.spouse.isBlind).toBe(spouseBlind);
+    expect(restored.dependents[0]!.fullTimeStudent).toBe(student);
+    expect(restored.dependents[0]!.permanentlyDisabled).toBe(disabled);
   });
 });
 

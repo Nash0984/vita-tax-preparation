@@ -11,8 +11,14 @@ export interface PersonForm {
   age: string;
 }
 
+export interface FilerForm extends PersonForm {
+  isBlind: boolean;
+}
+
 export interface DependentForm extends PersonForm {
   relationship: string;
+  fullTimeStudent: boolean;
+  permanentlyDisabled: boolean;
 }
 
 export interface AddressForm {
@@ -24,8 +30,8 @@ export interface AddressForm {
 }
 
 export interface ReturnForm {
-  taxpayer: PersonForm;
-  spouse: PersonForm;
+  taxpayer: FilerForm;
+  spouse: FilerForm;
   address: AddressForm;
   wages: string;
   federalWithholding: string;
@@ -35,9 +41,17 @@ export interface ReturnForm {
 }
 
 export interface Prefill {
-  taxpayer?: { ssn?: string; age?: number };
-  spouse?: { firstName?: string; lastName?: string; ssn?: string; age?: number } | null;
-  dependents?: Array<{ firstName: string; lastName: string; ssn: string; age: number; relationship: string }>;
+  taxpayer?: { ssn?: string; age?: number; isBlind?: boolean };
+  spouse?: { firstName?: string; lastName?: string; ssn?: string; age?: number; isBlind?: boolean } | null;
+  dependents?: Array<{
+    firstName: string;
+    lastName: string;
+    ssn: string;
+    age: number;
+    relationship: string;
+    fullTimeStudent?: boolean;
+    permanentlyDisabled?: boolean;
+  }>;
   address?: { street?: string; city?: string; state?: string; zipCode?: string; county?: string };
 }
 
@@ -58,6 +72,13 @@ const MAX_AGE = 120;
 const CENTS = 100;
 
 export const emptyPerson = (): PersonForm => ({ firstName: '', lastName: '', ssn: '', age: '' });
+export const emptyFiler = (): FilerForm => ({ ...emptyPerson(), isBlind: false });
+export const emptyDependent = (): DependentForm => ({
+  ...emptyPerson(),
+  relationship: 'child',
+  fullTimeStudent: false,
+  permanentlyDisabled: false,
+});
 
 export function isJoint(filingStatus: string | null | undefined): boolean {
   return filingStatus === 'married_joint';
@@ -83,22 +104,27 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
   const addressSaved = (saved?.address ?? {}) as Record<string, unknown>;
   const incomeSaved = (saved?.income ?? {}) as Record<string, unknown>;
   const dependentsSaved = Array.isArray(saved?.dependents) ? (saved!.dependents as Array<Record<string, unknown>>) : null;
-  type PersonFallback = { firstName?: string; lastName?: string; ssn?: string; age?: number | string };
+  type PersonFallback = { firstName?: string; lastName?: string; ssn?: string; age?: number | string; isBlind?: boolean };
   const person = (savedPerson: Record<string, unknown>, fallback: PersonFallback): PersonForm => ({
     firstName: text(savedPerson.firstName ?? fallback.firstName),
     lastName: text(savedPerson.lastName ?? fallback.lastName),
     ssn: text(savedPerson.ssn ?? fallback.ssn),
     age: text(savedPerson.age ?? fallback.age),
   });
+  const filer = (savedFiler: Record<string, unknown>, fallback: PersonFallback): FilerForm => ({
+    ...person(savedFiler, fallback),
+    isBlind: Boolean(savedFiler.isBlind ?? fallback.isBlind),
+  });
   const hasSaved = Boolean(saved && Object.keys(saved).length > 0);
   return {
-    taxpayer: person(taxpayerSaved, {
+    taxpayer: filer(taxpayerSaved, {
       firstName: row.primaryFirstName ?? '',
       lastName: row.primaryLastName ?? '',
       ssn: prefill.taxpayer?.ssn,
       age: prefill.taxpayer?.age,
+      isBlind: prefill.taxpayer?.isBlind,
     }),
-    spouse: person(spouseSaved, { ...(prefill.spouse ?? {}) }),
+    spouse: filer(spouseSaved, { ...(prefill.spouse ?? {}) }),
     address: {
       street: text(addressSaved.street ?? prefill.address?.street),
       city: text(addressSaved.city ?? prefill.address?.city),
@@ -116,6 +142,8 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
       ssn: text(d.ssn),
       age: text(d.age),
       relationship: text(d.relationship) || 'child',
+      fullTimeStudent: Boolean(d.fullTimeStudent),
+      permanentlyDisabled: Boolean(d.permanentlyDisabled),
     })),
   };
 }
@@ -158,10 +186,14 @@ export function toForm1040Data(form: ReturnForm, filingStatus: string | null): R
     ssn: p.ssn.trim(),
     age: Number(p.age),
   });
+  const filer = (p: FilerForm) => ({
+    ...person(p),
+    ...(p.isBlind ? { isBlind: true } : {}),
+  });
   const state = form.address.state.trim().toUpperCase();
   return {
-    taxpayerInfo: person(form.taxpayer),
-    ...(isJoint(filingStatus) ? { spouseInfo: person(form.spouse) } : {}),
+    taxpayerInfo: filer(form.taxpayer),
+    ...(isJoint(filingStatus) ? { spouseInfo: filer(form.spouse) } : {}),
     address: {
       street: form.address.street.trim(),
       city: form.address.city.trim(),
@@ -179,6 +211,8 @@ export function toForm1040Data(form: ReturnForm, filingStatus: string | null): R
       ...person(d),
       relationship: d.relationship.trim() || 'child',
       childTaxCredit: Number(d.age) < 17,
+      ...(d.fullTimeStudent ? { fullTimeStudent: true } : {}),
+      ...(d.permanentlyDisabled ? { permanentlyDisabled: true } : {}),
     })),
   };
 }
