@@ -224,7 +224,9 @@ function Routes() {
 
   const signedIn = SIGNED_IN_PAGES[path];
   if (signedIn) return <SignedInPage {...signedIn} />;
-  return <PathWithIdRoutes path={path} />;
+  // The key starts the page afresh for each id. Without it, going from one household's address
+  // straight to another's keeps the first one's return, and a save would overwrite it.
+  return <PathWithIdRoutes key={path} path={path} />;
 }
 
 export default function App() {
