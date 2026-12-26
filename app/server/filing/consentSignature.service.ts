@@ -18,6 +18,9 @@
  */
 
 import { eFileIsOpenFor } from '@shared/taxYears';
+import { unansweredSigners } from '@shared/clientQuestions2026';
+import { clientQuestionsStatus } from './clientAnswers';
+import { TAX_YEAR_2026 } from './taxYear2026Return';
 import { sodDenialReason } from '../vita/sod/separationOfDuties';
 import { evaluateChecklist } from '@shared/qualityReviewChecklist';
 import crypto from 'node:crypto';
@@ -838,6 +841,22 @@ function hasOwnerEfileConsent(
   );
 }
 
+/** Readiness codes for the 2026 questions that a signer has not answered. Fails closed. */
+export async function openClientQuestions(ret: FederalTaxReturn): Promise<string[]> {
+  if (ret.taxYear !== TAX_YEAR_2026) return [];
+  const code = { taxpayer: 'client_questions', spouse: 'spouse_client_questions' } as const;
+  try {
+    return unansweredSigners(await clientQuestionsStatus(ret, null)).map(role => code[role]);
+  } catch (error) {
+    // The key is missing or the table cannot be read. The return is not ready either way.
+    logger.error('Client questions could not be checked', {
+      returnId: ret.id,
+      reason: error instanceof Error ? error.name : 'unknown',
+    });
+    return [code.taxpayer];
+  }
+}
+
 export interface QueueReadiness {
   ready: boolean;
   missing: string[];
@@ -901,6 +920,7 @@ export async function assertReadyForQueue(
   if (!ownerId) missing.push('return_owner');
   // The IRS does not take returns for this tax year yet, whatever else is done.
   if (ret && !eFileIsOpenFor(ret.taxYear)) missing.push('efile_not_open_for_tax_year');
+  if (ret) missing.push(...(await openClientQuestions(ret)));
 
   const consents = await db
     .select()

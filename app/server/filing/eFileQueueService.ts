@@ -1,5 +1,6 @@
 import { db, withTenantDatabaseContext } from '../platform/db';
 import { buildReturnDocumentData } from './returnDocumentData';
+import { clientAnswerSeals } from './clientAnswers';
 import { reviewDocumentFor2026, TAX_YEAR_2026 } from './taxYear2026Return';
 import { storage } from '../intake/storage';
 import {
@@ -195,7 +196,7 @@ export class EFileQueueService {
         // The IRS has no production schema for a year whose e-file is not open. The app's own
         // review document stands in, and readiness keeps that return out of the queue.
         form1040Xml = federalReturn.taxYear === TAX_YEAR_2026
-          ? reviewDocumentFor2026(federalReturn)
+          ? reviewDocumentFor2026(federalReturn, await clientAnswerSeals(federalReturn))
           : await this.form1040Generator.generateForm1040XML(
               personalInfo as any,
               { ...taxInput, w2Income: normalizedInput.w2Income },

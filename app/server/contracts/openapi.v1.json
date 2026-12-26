@@ -2349,6 +2349,77 @@
         ]
       }
     },
+    "/api/returns/{id}/client-answers": {
+      "put": {
+        "operationId": "putReturnsClientAnswers",
+        "summary": "PUT /api/returns/{id}/client-answers",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "400": {
+            "description": "A question on the page was not answered. Nothing was saved."
+          },
+          "403": {
+            "description": "Only the taxpayer and the spouse can answer."
+          },
+          "409": {
+            "description": "The return has no figures yet."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/returns/{id}/client-questions": {
+      "get": {
+        "operationId": "getReturnsClientQuestions",
+        "summary": "GET /api/returns/{id}/client-questions",
+        "tags": [
+          "returns"
+        ],
+        "x-guard": "session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/returns/{id}/pdf": {
       "get": {
         "operationId": "getReturnsIdPdf",

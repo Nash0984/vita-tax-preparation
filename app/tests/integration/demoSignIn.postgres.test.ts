@@ -8,7 +8,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createApp } from '../../server/app';
 import { discoverVitaMigrations } from '../../server/migrationLedger';
-import { closeDatabase } from '../../server/platform/db';
+import { closeDatabase, withTenantDatabaseContext } from '../../server/platform/db';
+import { purgeExpiredClientAnswers } from '../../server/filing/clientAnswers';
 import { resetDemoData, DEMO_PERSONAS, DEMO_TENANT_ID } from '../../server/identity/demoMode';
 import { QUALITY_REVIEW_CHECKLIST } from '../../shared/qualityReviewChecklist';
 import { emptyPaForm, paBodyFromForm } from '../../source/lib/paForm';
@@ -333,9 +334,32 @@ describe('demo sign-in on restricted PostgreSQL', () => {
   // from demo sign-in to the disabled IRS step fails a pull request before it merges.
   const ATTESTATION = 'I prepared this return from the information the taxpayer gave me, and I attest that it is accurate to the best of my knowledge.';
 
-  async function walkHousehold(intakeId: string) {
+  // The demo limits sign-ins. Tests that act as several people share one session for each of them.
+  const sessions = new Map<string, ReturnType<typeof signIn>>();
+  const sessionFor = (persona: string) => {
+    if (!sessions.has(persona)) sessions.set(persona, signIn(persona));
+    return sessions.get(persona)!;
+  };
+
+  type Answers = Record<string, string>;
+  const NO_REFUND_QUESTIONS: Answers = { citizenOrAuthorizedToWork: 'yes' };
+  const PAID_OUT: Answers = { ...NO_REFUND_QUESTIONS, receiveFederalPublicBenefit: 'yes', eligibleForFederalPublicBenefit: 'yes' };
+
+  /** A 2026 return stops at attestation until each signer answers in their own account. */
+  async function answerClientQuestions(returnId: string, joint: boolean, filerAnswers: Answers) {
+    const [preparer, taxpayer, spouse] = await Promise.all(['preparer', 'taxpayer', 'spouse'].map(sessionFor));
+    const early = await preparer.agent.post('/api/attestation').send({ returnId, attestationText: ATTESTATION });
+    expect(early.status).toBe(409);
+    expect(early.body.error.code).toBe('CLIENT_QUESTIONS_OPEN');
+    const url = `/api/returns/${returnId}/client-answers`;
+    const saved = await taxpayer.agent.put(url).send({ ...filerAnswers, answeredByMyself: true });
+    expect(saved.status, JSON.stringify(saved.body)).toBe(200);
+    if (joint) expect((await spouse.agent.put(url).send({ ...NO_REFUND_QUESTIONS, answeredByMyself: true })).status).toBe(200);
+  }
+
+  async function walkHousehold(intakeId: string, filerAnswers: Answers = NO_REFUND_QUESTIONS) {
     const [coordinator, preparer, reviewer, taxpayer, spouse] = await Promise.all(
-      ['coordinator', 'preparer', 'reviewer', 'taxpayer', 'spouse'].map(key => signIn(key)),
+      ['coordinator', 'preparer', 'reviewer', 'taxpayer', 'spouse'].map(sessionFor),
     );
     const userId = (name: string) => adminSql(`SELECT id FROM jawn_vita_efile_diy.users WHERE username = '${name}' AND tenant_id = '${DEMO_TENANT_ID}'`);
     const household = PRACTICE_HOUSEHOLDS.find(h => h.id === intakeId)!;
@@ -371,6 +395,7 @@ describe('demo sign-in on restricted PostgreSQL', () => {
       const linked = await preparer.agent.post(`/api/returns/${returnId}/spouse`).send({ spouseUsername: 'demo.spouse' });
       expect(linked.status, JSON.stringify(linked.body)).toBe(200);
     }
+    if (household.taxYear === 2026) await answerClientQuestions(returnId, joint, filerAnswers);
     const attested = await preparer.agent.post('/api/attestation').send({ returnId, attestationText: ATTESTATION });
     expect(attested.status, JSON.stringify(attested.body)).toBeLessThan(300);
 
@@ -428,13 +453,14 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     await walkHousehold('practice-family-two-children');
   }, 60_000);
 
-  it('walks a joint 2026 household from intake to practice signing, with the refund open and nothing ready to send', async () => {
-    const returnId = await walkHousehold('practice-2026-family-two-children');
-    const preparer = await signIn('preparer');
+  it('walks a joint 2026 household from intake to practice signing, and nothing is ready to send', async () => {
+    const returnId = await walkHousehold('practice-2026-family-two-children', PAID_OUT);
+    const preparer = await sessionFor('preparer');
     const detail = (await preparer.agent.get(`/api/returns/${returnId}`)).body.return;
     expect(detail.taxYear).toBe(2026);
-    expect(detail.refundAmount).toBeNull();
-    expect(detail.form1040Data.form1040For2026.schedule3A).toMatchObject({ formStatus: 'draft', answerNeeded: true });
+    const { schedule3A, refundOrOwed } = detail.form1040Data.form1040For2026;
+    expect(schedule3A).toMatchObject({ formStatus: 'draft', answerNeeded: false });
+    expect(detail.refundAmount).toBe(refundOrOwed.creditsPaidOut * 100);
     expect(detail.form1040Xml).toContain('forFiling="false"');
     const pdf = await preparer.agent.get(`/api/returns/${returnId}/pdf`);
     expect(pdf.status).toBe(200);
@@ -442,15 +468,181 @@ describe('demo sign-in on restricted PostgreSQL', () => {
 
   it('walks a 2026 retiree, whose senior deduction lowers the tax and whose refund is settled', async () => {
     const returnId = await walkHousehold('practice-2026-retiree-pension');
-    const preparer = await signIn('preparer');
+    const preparer = await sessionFor('preparer');
     const { form1040For2026 } = (await preparer.agent.get(`/api/returns/${returnId}`)).body.return.form1040Data;
     // Rev. Proc. 2025-32: $16,100 plus $2,050 at 65 or older. Schedule 1-A adds $6,000.
     expect(form1040For2026.lines).toMatchObject({ line11a: 27600, line12e: 18150, line13a: 6000, line15: 3450 });
     expect(form1040For2026.schedule3A.answerNeeded).toBe(false);
   }, 60_000);
 
+  describe('questions only the client answers', () => {
+    let returnId = '';
+    const url = () => `/api/returns/${returnId}/client-answers`;
+    const status = async (persona: string) =>
+      (await (await sessionFor(persona)).agent.get(`/api/returns/${returnId}/client-questions`)).body.questions;
+    const refundFor = async () =>
+      (await (await sessionFor('preparer')).agent.get(`/api/returns/${returnId}`)).body.return as {
+        refundAmount: number | null;
+        form1040Data: { form1040For2026: { refundOrOwed: { creditsPaidOut: number; creditsNotPaidOut: number }; lines: Record<string, number | null> } };
+      };
+
+    beforeAll(async () => {
+      const preparer = await sessionFor('preparer');
+      const row = ((await preparer.agent.get('/api/intake/queue')).body.sessions as Array<IntakeRow & { id: string; taxYear: number }>).find(
+        r => r.id === 'practice-2026-family-two-children',
+      )!;
+      const created = await preparer.agent.post('/api/returns').send({
+        intakeSessionId: row.id,
+        taxYear: 2026,
+        filingStatus: row.filingStatus,
+        // Figures in the request body are ignored. They come only from the calculation.
+        form1040Data: { ...toForm1040Data(formFromSources(row), row.filingStatus), form1040For2026: { taxYear: 2026, lines: { line34: 99999 } } },
+      });
+      expect(created.status, JSON.stringify(created.body)).toBe(201);
+      returnId = created.body.return.id;
+      expect(created.body.return.form1040Data).not.toHaveProperty('form1040For2026');
+      expect((await preparer.agent.post(`/api/returns/${returnId}/spouse`).send({ spouseUsername: 'demo.spouse' })).status).toBe(200);
+    });
+
+    it('waits for the figures', async () => {
+      const { agent } = await sessionFor('taxpayer');
+      const early = await agent.put(url()).send({ ...PAID_OUT, answeredByMyself: true });
+      expect(early.status).toBe(409);
+      expect(early.body.error.code).toBe('RETURN_NOT_CALCULATED');
+      expect((await (await sessionFor('preparer')).agent.post(`/api/returns/${returnId}/calculate`).send({})).status).toBe(200);
+      expect(await status('taxpayer')).toMatchObject({ calculated: true, asksAboutRefundedCredits: true, viewer: 'taxpayer' });
+      expect((await refundFor()).refundAmount).toBeNull();
+    });
+
+    it('takes no answer from any staff role', async () => {
+      for (const persona of ['preparer', 'reviewer', 'coordinator']) {
+        const refused = await (await sessionFor(persona)).agent.put(url()).send({ ...PAID_OUT, answeredByMyself: true });
+        expect(refused.status, persona).toBe(403);
+      }
+      expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.return_client_answers WHERE federal_return_id = '${returnId}'`)).toBe('0');
+    });
+
+    it('refuses a missing answer, an extra answer and an unsure one, and saves nothing', async () => {
+      const taxpayer = await sessionFor('taxpayer');
+      const spouse = await sessionFor('spouse');
+      const bad: Array<[typeof taxpayer, Record<string, unknown>]> = [
+        [taxpayer, { ...NO_REFUND_QUESTIONS, answeredByMyself: true }],
+        [taxpayer, { ...NO_REFUND_QUESTIONS, receiveFederalPublicBenefit: 'yes', answeredByMyself: true }],
+        [taxpayer, { ...PAID_OUT, receiveFederalPublicBenefit: 'no', answeredByMyself: true }],
+        [taxpayer, { ...PAID_OUT, eligibleForFederalPublicBenefit: 'not_sure', answeredByMyself: true }],
+        [taxpayer, PAID_OUT],
+        // The spouse answers only the work question. The filer answers Schedule 3-A for the return.
+        [spouse, { ...PAID_OUT, answeredByMyself: true }],
+      ];
+      for (const [who, body] of bad) {
+        const refused = await who.agent.put(url()).send(body);
+        expect(refused.status, JSON.stringify(body)).toBe(400);
+        expect(JSON.stringify(refused.body)).not.toMatch(/not_sure|"yes"|"no"/);
+      }
+      expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.return_client_answers WHERE federal_return_id = '${returnId}'`)).toBe('0');
+    });
+
+    it('changes only the refunded part, and gives the same figures for "no" on line 7 and "no" on line 8', async () => {
+      const { agent } = await sessionFor('taxpayer');
+      const send = (answers: Answers) => agent.put(url()).send({ ...answers, answeredByMyself: true });
+      expect((await send(PAID_OUT)).status).toBe(200);
+      const paid = await refundFor();
+      expect(paid.refundAmount).toBe(paid.form1040Data.form1040For2026.refundOrOwed.creditsPaidOut * 100);
+
+      expect((await send({ ...NO_REFUND_QUESTIONS, receiveFederalPublicBenefit: 'no' })).status).toBe(200);
+      const declined = await refundFor();
+      expect((await send({ ...PAID_OUT, eligibleForFederalPublicBenefit: 'no' })).status).toBe(200);
+      const notEligible = await refundFor();
+      expect(declined.refundAmount).toBe(declined.form1040Data.form1040For2026.refundOrOwed.creditsNotPaidOut * 100);
+      expect(notEligible.form1040Data).toEqual(declined.form1040Data);
+      expect(notEligible.form1040Data.form1040For2026.lines.line24a).toBe(paid.form1040Data.form1040For2026.lines.line24a);
+    });
+
+    it('needs the spouse too, and shows everyone dates only', async () => {
+      expect(await status('preparer')).toMatchObject({ viewer: null, signers: [{ role: 'taxpayer' }, { role: 'spouse', answeredAt: null, accountLinked: true }] });
+      const readiness = await (await sessionFor('preparer')).agent.get(`/api/${returnId}/readiness`);
+      expect(readiness.body.missing).toContain('spouse_client_questions');
+      expect(readiness.body.missing).not.toContain('client_questions');
+      expect((await (await sessionFor('spouse')).agent.put(url()).send({ citizenOrAuthorizedToWork: 'no', answeredByMyself: true })).status).toBe(200);
+      for (const persona of ['taxpayer', 'spouse', 'preparer', 'reviewer', 'coordinator']) {
+        const seen = await status(persona);
+        expect(seen.signers.every((signer: { answeredAt: string | null }) => signer.answeredAt !== null)).toBe(true);
+        expect(JSON.stringify(seen)).not.toMatch(/"yes"|"no"|citizen|eligible/i);
+      }
+    });
+
+    it('keeps the answers out of the return, the review copy, the printed copy and the audit log, and unreadable in the database', async () => {
+      const preparer = await sessionFor('preparer');
+      expect((await preparer.agent.post('/api/attestation').send({ returnId, attestationText: ATTESTATION })).status).toBeLessThan(300);
+      const detail = (await preparer.agent.get(`/api/returns/${returnId}`)).body.return;
+      expect(detail.form1040Xml).toContain('<Answered by="taxpayer"');
+      const places = [
+        JSON.stringify(detail),
+        adminSql(`SELECT to_jsonb(r)::text FROM jawn_vita_efile_diy.federal_tax_returns r WHERE id = '${returnId}'`),
+        adminSql(`SELECT string_agg(to_jsonb(a)::text, ' ') FROM jawn_vita_efile_diy.audit_logs a WHERE resource_id = '${returnId}'`),
+        adminSql(`SELECT string_agg(to_jsonb(a)::text, ' ') FROM jawn_vita_efile_diy.return_client_answers a WHERE federal_return_id = '${returnId}'`),
+      ];
+      places.forEach(text => {
+        expect(text.length).toBeGreaterThan(0);
+        expect(text).not.toMatch(/citizenOrAuthorized|FederalPublicBenefit/);
+      });
+      expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.audit_logs WHERE resource_id = '${returnId}' AND action = 'VITA_CLIENT_QUESTIONS_ANSWERED' AND outcome = 'success'`)).toBe('4');
+    });
+
+    it('clears the attestation when an answer changes, so the return is reviewed and signed again', async () => {
+      expect((await (await sessionFor('taxpayer')).agent.put(url()).send({ ...PAID_OUT, answeredByMyself: true })).status).toBe(200);
+      const missing = (await (await sessionFor('preparer')).agent.get(`/api/${returnId}/readiness`)).body.missing;
+      expect(missing).toEqual(expect.arrayContaining(['form1040_xml', 'preparer_attestation']));
+    });
+
+    it('does not count an answer copied from another return or given by someone who is no longer the signer', async () => {
+      adminSql(`UPDATE jawn_vita_efile_diy.return_client_answers SET federal_return_id = 'moved-' || federal_return_id WHERE federal_return_id = '${returnId}' AND signer_role = 'spouse'`);
+      adminSql(`UPDATE jawn_vita_efile_diy.return_client_answers SET answered_by = 'someone-else' WHERE federal_return_id = '${returnId}' AND signer_role = 'taxpayer'`);
+      expect((await status('preparer')).signers.map((signer: { answeredAt: string | null }) => signer.answeredAt)).toEqual([null, null]);
+      adminSql(`UPDATE jawn_vita_efile_diy.return_client_answers SET answered_by = (SELECT taxpayer_user_id FROM jawn_vita_efile_diy.federal_tax_returns WHERE id = '${returnId}'),
+        answers_encrypted = (SELECT answers_encrypted FROM jawn_vita_efile_diy.return_client_answers WHERE federal_return_id = 'moved-${returnId}') WHERE federal_return_id = '${returnId}'`);
+      expect((await status('preparer')).signers[0].answeredAt).toBeNull();
+      adminSql(`DELETE FROM jawn_vita_efile_diy.return_client_answers WHERE federal_return_id LIKE '%${returnId}'`);
+    });
+
+    it('asks only the work question while the rule is paused, and the refund is settled', async () => {
+      process.env.VITA_REFUNDED_CREDIT_RULE = 'paused';
+      try {
+        expect((await (await sessionFor('preparer')).agent.post(`/api/returns/${returnId}/calculate`).send({})).status).toBe(200);
+        expect(await status('taxpayer')).toMatchObject({ asksAboutRefundedCredits: false });
+        const { refundAmount, form1040Data } = await refundFor();
+        expect(refundAmount).toBe(form1040Data.form1040For2026.refundOrOwed.creditsPaidOut * 100);
+        expect((await (await sessionFor('taxpayer')).agent.put(url()).send({ ...NO_REFUND_QUESTIONS, answeredByMyself: true })).status).toBe(200);
+      } finally {
+        delete process.env.VITA_REFUNDED_CREDIT_RULE;
+      }
+      // Back in force: the filer has to answer lines 7 and 8 as well.
+      expect((await (await sessionFor('preparer')).agent.post(`/api/returns/${returnId}/calculate`).send({})).status).toBe(200);
+      expect((await status('taxpayer')).signers[0].answeredAt).toBeNull();
+      expect((await refundFor()).refundAmount).toBeNull();
+    });
+
+    it('is deleted by the seasonal purge once its season is over, and not before', async () => {
+      const count = () => adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.return_client_answers WHERE federal_return_id = '${returnId}'`);
+      const purge = (now: string) => withTenantDatabaseContext(DEMO_TENANT_ID, () => purgeExpiredClientAnswers(new Date(now)));
+      const before = count();
+      expect(Number(before)).toBeGreaterThan(0);
+      expect(await purge(new Date().toISOString())).toBe(0);
+      expect(count()).toBe(before);
+      expect(await purge('2099-01-01T00:00:00Z')).toBeGreaterThan(0);
+      expect(count()).toBe('0');
+    });
+
+    it('is not asked on a 2025 return', async () => {
+      const taxpayer = await sessionFor('taxpayer');
+      const other = adminSql(`SELECT id FROM jawn_vita_efile_diy.federal_tax_returns WHERE tax_year = 2025 AND tenant_id = '${DEMO_TENANT_ID}' LIMIT 1`);
+      expect((await taxpayer.agent.get(`/api/returns/${other}/client-questions`)).body.questions).toBeNull();
+      expect((await taxpayer.agent.put(`/api/returns/${other}/client-answers`).send({ ...NO_REFUND_QUESTIONS, answeredByMyself: true })).status).toBe(422);
+    });
+  });
+
   it('refuses to calculate a 2026 return without the ages, in words the preparer can act on', async () => {
-    const preparer = await signIn('preparer');
+    const preparer = await sessionFor('preparer');
     const created = await preparer.agent.post('/api/returns').send({
       intakeSessionId: 'practice-2026-single-wages',
       taxYear: 2026,

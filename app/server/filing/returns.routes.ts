@@ -29,12 +29,10 @@ import { Form1040Generator } from '../tax/form1040Generator';
 import { Form502Generator } from '../tax/form502Generator';
 import { eFileIsOpenFor } from '@shared/taxYears';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
-import {
-  factsFor2026,
-  figuresToStoreFor2026,
-  ReturnFactsMissingError,
-  TAX_YEAR_2026,
-} from './taxYear2026Return';
+import type { ClientAnswers2026 } from '@shared/clientQuestions2026';
+import { calculateAndStore2026Return } from './calculate2026Return';
+import { clientQuestionsStatus, saveClientAnswers } from './clientAnswers';
+import { ReturnFactsMissingError, TAX_YEAR_2026 } from './taxYear2026Return';
 
 const router = Router();
 
@@ -243,6 +241,13 @@ const editableReturnFields = z
   .partial()
   .strict();
 
+/** The 2026 form lines come only from the calculation, never from the request body. */
+function withoutFiguredLines<T extends { form1040Data?: Record<string, unknown> | null }>(content: T): T {
+  if (!content.form1040Data || !('form1040For2026' in content.form1040Data)) return content;
+  const { form1040For2026: _figured, ...entered } = content.form1040Data;
+  return { ...content, form1040Data: entered };
+}
+
 function refuseReturnFields(
   req: Request,
   res: Response,
@@ -343,7 +348,7 @@ router.post(
       }
       // The return owner comes from the intake record, never from the caller.
       const ret = await storage.createFederalTaxReturn({
-        ...content,
+        ...withoutFiguredLines(content),
         intakeSessionId,
         taxpayerUserId: intakeSession.taxpayerUserId ?? null,
         tenantId: ctx.tenantId,
@@ -386,7 +391,7 @@ router.patch(
       const { generatedXml: _staleXml, ...review } =
         (existing.qualityReview as Record<string, unknown> | null) ?? {};
       await storage.updateFederalTaxReturn(existing.id, {
-        ...parsed.data,
+        ...withoutFiguredLines(parsed.data),
         qualityReview: review,
         adjustedGrossIncome: null,
         taxableIncome: null,
@@ -451,11 +456,14 @@ router.post(
         return;
       }
       // Maryland has not published every 2026 amount, so a 2026 Maryland return gets federal figures only.
-      const stateTaxWaits = ret.taxYear === TAX_YEAR_2026;
-      const county = stateTaxWaits
-        ? ''
-        : state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
-      if (!county && state === 'MD' && !stateTaxWaits) {
+      if (ret.taxYear === TAX_YEAR_2026) {
+        const calculation = await calculateAndStore2026Return(ret);
+        const updated = await storage.getFederalTaxReturn(ret.id);
+        res.json({ return: updated ? toReturnDetail(updated, ctx.role) : null, calculation });
+        return;
+      }
+      const county = state === 'MD' ? addressCounty || legacyCounty : state === '' ? legacyCounty : '';
+      if (!county && state === 'MD') {
         res.status(422).json({
           error: {
             code: 'MARYLAND_COUNTY_REQUIRED',
@@ -489,7 +497,6 @@ router.post(
         ),
         marylandCounty: county,
         marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
-        ...(ret.taxYear === TAX_YEAR_2026 ? factsFor2026(ret) : {}),
       };
 
       const calc = county
@@ -505,20 +512,12 @@ router.post(
             };
           })();
 
-      const figures2026 = calc.federalTax.form1040
-        ? figuresToStoreFor2026(calc.federalTax.form1040)
-        : null;
-      await storage.updateFederalTaxReturn(
-        ret.id,
-        figures2026
-          ? { ...figures2026.columns, form1040Data: { ...data, form1040For2026: figures2026.stored } }
-          : {
-              adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
-              taxableIncome: calc.federalTax.taxableIncome,
-              totalTax: calc.federalTax.totalFederalTax,
-              refundAmount: calc.totalRefund,
-            },
-      );
+      await storage.updateFederalTaxReturn(ret.id, {
+        adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
+        taxableIncome: calc.federalTax.taxableIncome,
+        totalTax: calc.federalTax.totalFederalTax,
+        refundAmount: calc.totalRefund,
+      });
       // New totals change the filing; earlier XML, review and signature lapse.
       await voidFilingApprovals(ret.id, ret.tenantId);
       const updated = await storage.getFederalTaxReturn(ret.id);
@@ -529,6 +528,91 @@ router.post(
         res.status(422).json({ error: { code: err.code, message: err.message, requestId: req.requestId } });
         return;
       }
+      next(err);
+    }
+  },
+);
+
+// GET /api/returns/:id/client-questions -> { questions }
+// Which questions only the client may answer, and who has answered. Dates only, for every caller.
+router.get('/:id/client-questions', async (req, res, next) => {
+  try {
+    const ctx = authContextFromRequest(req);
+    const ret = await authorizeReturn(ctx, req.params.id as string, {
+      allowTaxpayerOwner: true,
+      allowSpouse: true,
+      roles: [...STAFF_ROLES],
+      action: 'client_questions_status',
+    });
+    res.setHeader('Cache-Control', 'private, no-store');
+    res.json({
+      questions:
+        ret.taxYear === TAX_YEAR_2026
+          ? await clientQuestionsStatus(ret, ctx.role === 'taxpayer' ? ctx.userId : null)
+          : null,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const yesOrNo = z.enum(['yes', 'no']);
+const clientAnswersBody = z
+  .object({
+    citizenOrAuthorizedToWork: yesOrNo,
+    receiveFederalPublicBenefit: yesOrNo.optional(),
+    eligibleForFederalPublicBenefit: yesOrNo.optional(),
+    answeredByMyself: z.literal(true),
+  })
+  .strict();
+
+// PUT /api/returns/:id/client-answers -> { questions }
+// The filer or the linked spouse answers in their own account. No staff role can, and no answer is
+// ever sent back, logged or audited.
+router.put(
+  '/:id/client-answers',
+  audit('VITA_CLIENT_QUESTIONS_ANSWERED', 'return'),
+  async (req, res, next) => {
+    const refuse = (status: number, code: string, message: string) =>
+      void res.status(status).json({ error: { code, message, requestId: req.requestId } });
+    try {
+      const ctx = authContextFromRequest(req);
+      if (ctx.role !== 'taxpayer') {
+        return refuse(403, 'CLIENT_ANSWERS_ONLY', 'Only the taxpayer and the spouse can answer these questions, each in their own account.');
+      }
+      const ret = await authorizeReturn(ctx, req.params.id as string, {
+        allowTaxpayerOwner: true,
+        allowSpouse: true,
+        action: 'client_answers',
+      });
+      if (ret.taxYear !== TAX_YEAR_2026) {
+        return refuse(422, 'QUESTIONS_NOT_ASKED', 'These questions are only on 2026 returns.');
+      }
+      if (refuseLockedReturn(req, res, ret.efileStatus)) return;
+      const questions = await clientQuestionsStatus(ret, ctx.userId);
+      if (!questions.calculated) {
+        return refuse(409, 'RETURN_NOT_CALCULATED', 'Your volunteer has to finish the figures first. Come back after that.');
+      }
+      const role = questions.viewer!;
+      const parsed = clientAnswersBody.safeParse(req.body ?? {});
+      const asked = role === 'taxpayer' && questions.asksAboutRefundedCredits;
+      const { answeredByMyself: _confirmed, ...answers } = parsed.success ? parsed.data : { answeredByMyself: true };
+      const given = answers as ClientAnswers2026;
+      // Only what is asked is accepted, so nothing extra is ever collected.
+      const complete = asked
+        ? given.receiveFederalPublicBenefit !== undefined &&
+          (given.receiveFederalPublicBenefit === 'yes') === (given.eligibleForFederalPublicBenefit !== undefined)
+        : given.receiveFederalPublicBenefit === undefined && given.eligibleForFederalPublicBenefit === undefined;
+      if (!parsed.success || !complete) {
+        return refuse(400, 'ANSWERS_INCOMPLETE', 'Answer every question shown on the page. Nothing was saved.');
+      }
+      await saveClientAnswers({ ret, role, userId: ctx.userId, answers: given });
+      // The figures follow the answers, and anything signed or reviewed before them lapses.
+      await calculateAndStore2026Return(ret);
+      const updated = (await storage.getFederalTaxReturn(ret.id)) ?? ret;
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json({ questions: await clientQuestionsStatus(updated, ctx.userId) });
+    } catch (err) {
       next(err);
     }
   },

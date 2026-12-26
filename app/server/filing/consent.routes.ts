@@ -11,6 +11,7 @@ import {
   taxpayerAdviceProblem,
   assertReadyForQueue,
   filingDocumentFor,
+  openClientQuestions,
   VITA_CONSENT_TYPES,
   BENEFITS_CROSS_ENROLLMENT_FORM_VERSION,
 } from '../filing/consentSignature.service';
@@ -666,6 +667,17 @@ router.post(
         roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
         action: 'preparer_attestation',
       });
+      if ((await openClientQuestions(ret)).length > 0) {
+        res.status(409).json({
+          error: {
+            code: 'CLIENT_QUESTIONS_OPEN',
+            message:
+              'The taxpayer, and the spouse on a joint return, must first answer the 2026 questions in their own accounts. You cannot answer for them.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       const built = await eFileQueueService.submitForEFile(ret.id);
       if (!built.success) {
         res.status(422).json({

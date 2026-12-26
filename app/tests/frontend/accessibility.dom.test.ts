@@ -111,6 +111,12 @@ const fixtures = vi.hoisted(() => {
         },
       },
     },
+    '/api/returns/ret-1/client-questions': {
+      questions: {
+        taxYear: 2026, calculated: true, asksAboutRefundedCredits: true, refundedPart: 7400, viewer: 'taxpayer',
+        signers: [{ role: 'taxpayer', answeredAt: null, accountLinked: true }, { role: 'spouse', answeredAt: null, accountLinked: true }],
+      },
+    },
     '/api/ret-1/readiness': { ready: false, missing: ['taxpayer_advice', 'taxpayer_signature'] },
     '/api/form8879/ret-1': {
       viewer: 'taxpayer',
@@ -181,6 +187,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/prepare/in-2', role: 'vita_preparer' },
   { path: '/review/ret-1', role: 'vita_quality_reviewer' },
   { path: '/form8879/ret-1', role: 'taxpayer' },
+  { path: '/client-questions/ret-1', role: 'taxpayer' },
   { path: '/form8879/ret-1', role: 'vita_site_coordinator' },
 ];
 

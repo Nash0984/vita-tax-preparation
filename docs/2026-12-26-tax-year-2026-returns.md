@@ -17,11 +17,31 @@ Bottom line: the app figures a 2026 federal return from the final 2026 forms and
 - Intake asks for the tax year, 2026 or 2025. Without a choice it stays last year, as before.
 - A 2026 return is calculated from the ages, the withholding and the income on the preparer's form. A missing age is refused with a plain message.
 - The form lines are kept with the return under `form1040For2026`. The preparer and the reviewer see them line by line.
-- While Schedule 3-A is unanswered the refund is not stored. The screens and the printed copy show both results.
+- Until the filer answers Schedule 3-A the refund is not stored. The screens and the printed copy show both results.
 - The IRS has no production e-file schema for 2026, so the app builds its own review copy (`app/server/filing/taxYear2026Return.ts`). It says it is not an IRS file. The preparer attests to it, the reviewer checks it and the taxpayer practice signs it.
 - Readiness always lists `efile_not_open_for_tax_year` for 2026, so a 2026 return cannot enter the e-file queue. `app/shared/taxYears.ts` holds that setting, what the year waits on and the date it was checked.
 - Three practice households are 2026 returns: a family in North Carolina, a single worker in Pennsylvania and a retiree in New Mexico.
 - A 2026 return with a Maryland address gets federal figures only.
+
+## Questions only the client answers
+
+Two parts of a 2026 return ask about a person's status. The app treats the answers as its most sensitive data.
+
+| Question | Where it is | Who answers | Status of the wording |
+| --- | --- | --- | --- |
+| Citizen, national or lawfully authorized to work | Form 1040, page 1 | The filer and the spouse, each for themselves | Final form. The help text follows the IRS draft instructions |
+| Line 7: wants the federal public benefit | Schedule 3-A | The filer, for the return | IRS draft created 6/24/26 |
+| Line 8: citizen, national or qualified alien | Schedule 3-A | The filer, for the return. One spouse is enough | IRS draft created 6/24/26 |
+
+- The questions come after the preparer calculates and before the preparer attests. Lines 7 and 8 are asked only when some credit would be paid out and the rule is in force.
+- Each signer answers in their own account at `/client-questions/:id`. No staff role can answer. Nothing is prefilled.
+- "I am not sure" is not sent or stored. The page stops and points to an immigration lawyer or an accredited representative.
+- Answers are encrypted in `return_client_answers` (migration 0014) with the key in `VITA_PIN_KEY`. They are never in the return's form data, the logs, the audit log or any response. Callers get the date of the answer.
+- Staff see the refund that results. "No" on line 7 and "no" on line 8 give the same figures, so staff cannot tell them apart.
+- The review copy carries a keyed seal over each person's answers. A new answer clears the attestation, and the return is reviewed and signed again.
+- With `VITA_REFUNDED_CREDIT_RULE=paused` only the work question is asked.
+
+When the final Schedule 3-A or the final instructions come out, compare the wording in `app/shared/clientQuestions2026.ts` word for word.
 
 ## When the IRS opens 2026 e-file
 
