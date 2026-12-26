@@ -72,7 +72,10 @@ export const versionedPolicyParameterSchema = z
     publishedOnStatus: z.literal('unknown').optional(),
     sourceEvidence: z
       .object({
-        documentSha256: z.string().regex(/^[a-f0-9]{64}$/),
+        /** SHA-256 of the document bytes. Absent only when documentHashStatus says why. */
+        documentSha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+        /** 'not_captured': the text was read from the official address, the bytes were not saved. */
+        documentHashStatus: z.literal('not_captured').optional(),
         retrievedAt: z.string().datetime(),
         supportingQuotes: z.array(z.string().trim().min(1)).min(1),
         /** 'unverified' until a person has compared the quotes with the official page. */
@@ -94,6 +97,12 @@ export const versionedPolicyParameterSchema = z
           .optional(),
       })
       .strict()
+      .refine(
+        evidence =>
+          (evidence.documentSha256 === undefined) ===
+          (evidence.documentHashStatus === 'not_captured'),
+        {message: 'sourceEvidence needs a document hash, or documentHashStatus not_captured, and never both'},
+      )
       .optional(),
   })
   .strict()

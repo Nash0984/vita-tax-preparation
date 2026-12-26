@@ -213,3 +213,56 @@ export function getFederalRefundableCtcEarnedIncomeParameters(
     sourceUrl: record.sourceUrl,
   };
 }
+
+/** IRC 24(h)(4): the nonrefundable credit for a dependent who is not a child for the child tax credit. */
+export function getFederalOtherDependentCredit(taxYear: number): number {
+  const key = `federal.income_tax.ctc.other_dependent_credit.${taxYear}`;
+  const value = getIncomeTaxPolicyValue<number>(key, 'US', taxYear, 'USD per dependent');
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new ManualReviewRequiredError(
+      {key, jurisdictionCode: 'US', asOfDate: `${taxYear}-12-31`},
+      'invalid',
+    );
+  }
+  return value;
+}
+
+export interface FederalAmericanOpportunityCreditParameters extends Record<string, unknown> {
+  maximumQualifiedExpensesPerStudentDollars: number;
+  firstExpenseBandDollars: number;
+  firstBandCreditPercent: number;
+  remainingBandCreditPercent: number;
+  maximumCreditPerStudentDollars: number;
+  refundableCreditPercent: number;
+}
+
+export function getFederalAmericanOpportunityCreditParameters(
+  taxYear: number,
+): FederalAmericanOpportunityCreditParameters {
+  const key = `federal.income_tax.aotc.${taxYear}`;
+  const value = getIncomeTaxPolicyValue<FederalAmericanOpportunityCreditParameters>(
+    key,
+    'US',
+    taxYear,
+    'USD and percent per tax year',
+  );
+  const amounts = [
+    value.maximumQualifiedExpensesPerStudentDollars,
+    value.firstExpenseBandDollars,
+    value.firstBandCreditPercent,
+    value.remainingBandCreditPercent,
+    value.maximumCreditPerStudentDollars,
+    value.refundableCreditPercent,
+  ];
+  if (
+    amounts.some(amount => !Number.isFinite(amount) || amount <= 0) ||
+    value.firstExpenseBandDollars > value.maximumQualifiedExpensesPerStudentDollars ||
+    value.refundableCreditPercent > 100
+  ) {
+    throw new ManualReviewRequiredError(
+      {key, jurisdictionCode: 'US', asOfDate: `${taxYear}-12-31`},
+      'invalid',
+    );
+  }
+  return value;
+}

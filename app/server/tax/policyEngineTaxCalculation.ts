@@ -13,6 +13,10 @@ import type {
   Form1099NECData,
 } from './taxDocumentExtraction';
 import { createLogger } from '../platform/logger.service';
+import {
+  TAX_YEAR as FORM_1040_LINE_YEAR,
+  type Form1040Result2026,
+} from './authority/programs/federal/income-tax/form-1040-tax-year-2026';
 import { vitaTaxRulesEngine } from './authority/programs/maryland/income-tax/current/tax-rules-engine';
 
 const logger = createLogger('PolicyEngineTaxCalculation');
@@ -111,6 +115,8 @@ export interface TaxCalculationResult {
   };
   marginalTaxRate: number;
   effectiveTaxRate: number;
+  /** Every form line in whole dollars. Tax year 2026 only. */
+  form1040?: Form1040Result2026;
 }
 
 export interface CombinedBenefitsTaxResult {
@@ -189,6 +195,9 @@ export class PolicyEngineTaxCalculationService {
       (d) => d.relationship === 'child',
     ).length;
     const totalDependents = (input.dependents || []).length;
+    const employeeTaxes =
+      (input.w2Income?.socialSecurityWithholding || 0) +
+      (input.w2Income?.medicareWithholding || 0);
     return {
       filingStatus: mappedFiling,
       taxYear: input.taxYear,
@@ -202,6 +211,23 @@ export class PolicyEngineTaxCalculationService {
       numberOfStudents: input.dependents?.filter(
         (d) => d.studentStatus === 'full_time',
       ).length,
+      ...(input.taxYear === FORM_1040_LINE_YEAR && {
+        investmentIncome:
+          (input.interestIncome || 0) + (input.dividendIncome || 0) + (input.capitalGains || 0),
+        taxpayerAge: input.taxpayer.age,
+        taxpayerIsBlind: input.taxpayer.isBlind,
+        spouseAge: input.spouse?.age,
+        spouseIsBlind: input.spouse?.isBlind,
+        dependentDetails: (input.dependents || []).map((d) => ({
+          age: d.age,
+          relationship: d.relationship,
+          fullTimeStudent: d.studentStatus === 'full_time',
+          permanentlyDisabled: d.disabilityStatus,
+        })),
+        federalWithholding: input.w2Income?.federalWithholding,
+        // Zero means the amounts were not entered. A paid W-2 never has zero in both boxes.
+        socialSecurityAndMedicareWithheld: employeeTaxes > 0 ? employeeTaxes : undefined,
+      }),
     };
   }
 
@@ -209,6 +235,7 @@ export class PolicyEngineTaxCalculationService {
     fed: Awaited<ReturnType<typeof vitaTaxRulesEngine.calculateFederalOnly>>,
     input: TaxHouseholdInput,
   ): TaxCalculationResult {
+    if (fed.form1040) return this.taxResultFromFormLines(fed, fed.form1040);
     const federalWithholding = input.w2Income?.federalWithholding || 0;
     const refundableCredits = fed.eitc;
     const nonRefundableCredits = fed.childTaxCredit;
@@ -247,6 +274,51 @@ export class PolicyEngineTaxCalculationService {
         fed.adjustedGrossIncome > 0
           ? (Math.max(0, totalTax) / fed.adjustedGrossIncome) * 100
           : 0,
+    };
+  }
+
+  /**
+   * Tax year 2026. `refund` counts the credits as paid out. When Schedule 3-A
+   * still needs the filer's answer, `form1040.schedule3A.answerNeeded` says so.
+   */
+  private taxResultFromFormLines(
+    fed: Awaited<ReturnType<typeof vitaTaxRulesEngine.calculateFederalOnly>>,
+    form1040: Form1040Result2026,
+  ): TaxCalculationResult {
+    const { lines, refundOrOwed } = form1040;
+    const cents = (dollars: number) => dollars * 100;
+    return {
+      totalIncome: cents(lines.line9),
+      adjustedGrossIncome: cents(lines.line11a),
+      deduction: cents(lines.line14),
+      taxableIncome: cents(lines.line15),
+      taxableSocialSecurity: 0,
+      incomeTax: cents(lines.line16),
+      totalCredits: fed.totalCredits,
+      totalTax: cents(lines.line24a),
+      eitc: cents(lines.line27a),
+      childTaxCredit: cents(lines.line19 + lines.line28),
+      additionalChildTaxCredit: cents(lines.line28),
+      premiumTaxCredit: 0,
+      childDependentCareCredit: 0,
+      educationCredits: cents(form1040.education.total),
+      federalWithholding: cents(lines.line25d),
+      estimatedTaxPayments: 0,
+      refund: cents(
+        form1040.schedule3A.line32b ? refundOrOwed.creditsNotPaidOut : refundOrOwed.creditsPaidOut,
+      ),
+      deductionBreakdown: {
+        standardDeduction: cents(lines.line12e),
+        itemizedDeduction: 0,
+        usedStandardDeduction: true,
+      },
+      creditBreakdown: {
+        nonRefundableCredits: cents(lines.line19 + lines.line20),
+        refundableCredits: cents(lines.line32a),
+      },
+      marginalTaxRate: 0,
+      effectiveTaxRate: lines.line11a > 0 ? (lines.line24a / lines.line11a) * 100 : 0,
+      form1040,
     };
   }
 

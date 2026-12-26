@@ -8,7 +8,7 @@ import {
 
 describe('published federal tax-year parameters', () => {
   it('advertises only years with all required approved parameter families', () => {
-    expect(getSupportedFederalIncomeTaxYears()).toEqual([2025, 2024]);
+    expect(getSupportedFederalIncomeTaxYears()).toEqual([2026, 2025, 2024]);
   });
 
   it('uses exact tax-year and filing-status records', () => {

@@ -66,6 +66,9 @@ export const estimateRequestSchema = z
 
 export type EstimateRequest = z.infer<typeof estimateRequestSchema>;
 
+const TAX_YEAR_2026_SOURCE_NOTE =
+  'The 2026 amounts were read from final IRS forms and tables on December 26, 2026. No person has compared them with the forms yet.';
+
 const cents = (dollarsValue: number) => dollarsValue * 100;
 const toDollars = (centsValue: number) => Math.round(centsValue) / 100;
 
@@ -86,6 +89,14 @@ export interface EstimateResult {
     refundOrOwed: number;
   };
   citations: Citation[];
+  /** Tax year 2026 only: what Schedule 3-A changes. Whole dollars. */
+  refundedCredits?: {
+    formStatus: 'draft';
+    ruleInForce: boolean;
+    refundedPart: number;
+    refundOrOwedIfPaidOut: number;
+    refundOrOwedIfNotPaidOut: number;
+  };
   warnings: string[];
   notice: string;
 }
@@ -148,7 +159,10 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
   // The engine limits the refundable child tax credit to $1,700 per child and,
   // for fewer than 3 children, to 15% of earned income over $2,500 (IRC 24(d)).
   // The limit is a sourced parameter. Say so while a person has not checked it.
-  if (result.childTaxCredit > result.incomeTax) {
+  // Tax year 2026 follows Schedule 8812 line by line and carries its own list of checks.
+  if (result.form1040) {
+    warnings.push(...result.form1040.checks, TAX_YEAR_2026_SOURCE_NOTE);
+  } else if (result.childTaxCredit > result.incomeTax) {
     const earnedIncomeLimit = getFederalRefundableCtcEarnedIncomeParameters(request.taxYear);
     const childAgeLimit = getFederalChildTaxCreditParameters(request.taxYear).qualifyingChildAgeExclusive;
     const qualifyingChildren = request.dependents.filter(
@@ -181,6 +195,15 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
       refundOrOwed: toDollars(result.refund),
     },
     citations,
+    ...(result.form1040 && {
+      refundedCredits: {
+        formStatus: result.form1040.schedule3A.formStatus,
+        ruleInForce: result.form1040.schedule3A.ruleInForce,
+        refundedPart: result.form1040.schedule3A.line6,
+        refundOrOwedIfPaidOut: result.form1040.refundOrOwed.creditsPaidOut,
+        refundOrOwedIfNotPaidOut: result.form1040.refundOrOwed.creditsNotPaidOut,
+      },
+    }),
     warnings,
     notice:
       'This is an estimate for practice and screening. It is not a tax return, it is not saved, and it does not replace the IRS tables used to prepare a return.',

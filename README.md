@@ -75,6 +75,14 @@ Returning-client lookup stores a keyed HMAC-SHA-256 of the SSN, never the SSN. W
 
 To rotate, set the new key as current and move the old one into `VITA_SSN_INDEX_PREVIOUS_KEYS`. Old rows keep working until the seasonal purge removes them. Threat model: `docs/2026-12-25-carryforward-threat-model.md`.
 
+## 2026 rule on refunded credits
+
+T.D. 10064 changes who receives the refunded part of four credits on 2026 returns. Two lawsuits ask a court to pause it.
+
+| Variable | Meaning |
+| --- | --- |
+| `VITA_REFUNDED_CREDIT_RULE` | `in_force` (also when unset) applies Schedule 3-A. `paused` turns it off: no amount changes and no question is asked. Any other value is refused. |
+
 ## Standards
 
 `docs/2026-12-25-standards.md` lists the standards this build follows, which of them a test or CI job checks today, and which are not yet checked.
