@@ -11,6 +11,8 @@ import { discoverVitaMigrations } from '../../server/migrationLedger';
 import { closeDatabase } from '../../server/platform/db';
 import { resetDemoData, DEMO_PERSONAS, DEMO_TENANT_ID } from '../../server/identity/demoMode';
 import { QUALITY_REVIEW_CHECKLIST } from '../../shared/qualityReviewChecklist';
+import { emptyPaForm, paBodyFromForm } from '../../source/lib/paForm';
+import { formFromSources, toForm1040Data, type IntakeRow } from '../../source/lib/returnForm';
 import { PRACTICE_HOUSEHOLDS } from '../../server/vita/demo/practiceHouseholds';
 
 const migrationFiles = discoverVitaMigrations();
@@ -96,6 +98,9 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     process.env.JAWN_VITA_EFILE_DIY_DB_SSL_MODE = 'disable';
     FILING_SETTINGS.forEach(name => delete process.env[name]);
     process.env.VITA_DEMO_MODE = 'on';
+    // Synthetic key for the Form 8879 ERO PIN. Not a secret.
+    process.env.VITA_PIN_KEY_ID = 'synthetic-demo-pin-key-1';
+    process.env.VITA_PIN_KEY = Buffer.alloc(32, 9).toString('base64');
     app = createApp({ sessionCookieSecure: false });
   }, 120000);
 
@@ -260,6 +265,27 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     expect((await coordinator.agent.post('/api/intake/no-such-intake/assign').send({ volunteerUserId: id('demo.preparer') })).status).toBe(404);
     expect((await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({})).status).toBe(400);
 
+    // Once a return exists for the intake, the preparer who started it keeps it.
+    const started = await preparer.agent.post('/api/returns').send({
+      intakeSessionId: 'practice-single-wages',
+      taxYear: 2025,
+      filingStatus: 'single',
+      form1040Data: {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
+        income: { w2Income: 3800000, federalWithholding: 0, interest: 0, otherIncome: 0 },
+        dependents: [],
+      },
+    });
+    expect(started.status, JSON.stringify(started.body)).toBe(201);
+    for (const target of [id('demo.preparer'), null]) {
+      const refused = await coordinator.agent.post('/api/intake/practice-single-wages/assign').send({ volunteerUserId: target });
+      expect(refused.status, JSON.stringify(refused.body)).toBe(409);
+      expect(refused.body.error.code).toBe('RETURN_STARTED');
+    }
+    expect(adminSql(`SELECT assigned_volunteer_id FROM jawn_vita_efile_diy.vita_intake_sessions WHERE id = 'practice-single-wages'`)).toBe(id('demo.preparer'));
+    adminSql(`DELETE FROM jawn_vita_efile_diy.federal_tax_returns WHERE intake_session_id = 'practice-single-wages' AND tenant_id = '${DEMO_TENANT_ID}'`);
+
     // A preparer without an active certification cannot take one.
     adminSql(`UPDATE jawn_vita_efile_diy.volunteer_certifications SET expires_at = now() - interval '1 day', issued_at = now() - interval '400 days'
       WHERE volunteer_user_id = '${id('demo.preparer')}'`);
@@ -302,6 +328,99 @@ describe('demo sign-in on restricted PostgreSQL', () => {
     adminSql(`DELETE FROM jawn_vita_efile_diy.ero_attestations WHERE return_id = '${returnId}'`);
     adminSql(`DELETE FROM jawn_vita_efile_diy.federal_tax_returns WHERE id = '${returnId}'`);
   });
+
+  // The browser walkthrough as API calls, through the same helpers the screens use, so a break anywhere
+  // from demo sign-in to the disabled IRS step fails a pull request before it merges.
+  const ATTESTATION = 'I prepared this return from the information the taxpayer gave me, and I attest that it is accurate to the best of my knowledge.';
+
+  async function walkHousehold(intakeId: string) {
+    const [coordinator, preparer, reviewer, taxpayer, spouse] = await Promise.all(
+      ['coordinator', 'preparer', 'reviewer', 'taxpayer', 'spouse'].map(key => signIn(key)),
+    );
+    const userId = (name: string) => adminSql(`SELECT id FROM jawn_vita_efile_diy.users WHERE username = '${name}' AND tenant_id = '${DEMO_TENANT_ID}'`);
+    const household = PRACTICE_HOUSEHOLDS.find(h => h.id === intakeId)!;
+    const typedName = `${household.firstName} ${household.lastName}`;
+    const joint = household.filingStatus === 'married_joint';
+
+    // The coordinator takes the intake back and gives it to the preparer.
+    expect((await coordinator.agent.post(`/api/intake/${intakeId}/assign`).send({ volunteerUserId: null })).status).toBe(200);
+    expect((await coordinator.agent.post(`/api/intake/${intakeId}/assign`).send({ volunteerUserId: userId('demo.preparer') })).status).toBe(200);
+
+    // The preparer starts the return from the intake exactly as the workbench does.
+    const row = ((await preparer.agent.get('/api/intake/queue')).body.sessions as Array<IntakeRow & { id: string; taxYear: number }>).find(r => r.id === intakeId)!;
+    expect(row).toBeDefined();
+    const created = await preparer.agent.post('/api/returns').send({
+      intakeSessionId: intakeId,
+      taxYear: row.taxYear,
+      filingStatus: row.filingStatus,
+      form1040Data: toForm1040Data(formFromSources(row), row.filingStatus),
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const returnId = created.body.return.id as string;
+    const calculated = await preparer.agent.post(`/api/returns/${returnId}/calculate`).send({});
+    expect(calculated.status, JSON.stringify(calculated.body)).toBe(200);
+    if (household.state === 'PA') {
+      const input = paBodyFromForm({ ...emptyPaForm(), compensationIncome: String(household.wages), eligibilityIncomeDollars: String(household.wages), filingCategory: 'unmarried_separated_deceased' });
+      const stored = await preparer.agent.post('/api/pa-returns').send({ federalReturnId: returnId, input });
+      expect(stored.status, JSON.stringify(stored.body)).toBe(201);
+      const listed = await preparer.agent.get(`/api/pa-returns?federalReturnId=${returnId}`);
+      expect(listed.body.paReturns).toHaveLength(1);
+    }
+    if (joint) {
+      const linked = await preparer.agent.post(`/api/returns/${returnId}/spouse`).send({ spouseUsername: 'demo.spouse' });
+      expect(linked.status, JSON.stringify(linked.body)).toBe(200);
+    }
+    const attested = await preparer.agent.post('/api/attestation').send({ returnId, attestationText: ATTESTATION });
+    expect(attested.status, JSON.stringify(attested.body)).toBeLessThan(300);
+
+    // The reviewer sees it as prepared, passes it, and then it reads reviewed.
+    const statusOf = async (who: { agent: ReturnType<typeof request.agent> }) =>
+      ((await who.agent.get('/api/returns')).body.returns as Array<{ id: string; status: string }>).find(r => r.id === returnId)?.status;
+    expect(await statusOf(reviewer)).toBe('prepared');
+    expect((await reviewer.agent.get(`/api/returns/${returnId}`)).status).toBe(200);
+    expect((await reviewer.agent.get(`/api/intake/${intakeId}`)).status).toBe(200);
+    const review = await reviewer.agent.post('/api/quality-review').send({ returnId, checklist: QUALITY_REVIEW_CHECKLIST.map(item => ({ itemId: item.id, answer: 'pass' })) });
+    expect(review.status, JSON.stringify(review.body)).toBeLessThan(300);
+    expect(await statusOf(reviewer)).toBe('reviewed');
+    const advice = await reviewer.agent.post('/api/quality-review/advice').send({ returnId, idRechecked: true, contactMethod: 'in_person' });
+    expect(advice.status, JSON.stringify(advice.body)).toBeLessThan(300);
+
+    // The taxpayer consents and signs, then signs Form 8879. On a joint return the spouse signs too.
+    expect((await taxpayer.agent.post('/api/consent').send({ returnId, consentType: 'irs_efile', formVersion: '2024.1', agreed: true })).status).toBeLessThan(300);
+    const signed = await taxpayer.agent.post('/api/signature').send({ returnId, signerRole: 'taxpayer', signatureMethod: 'typed_name', typedName });
+    expect(signed.status, JSON.stringify(signed.body)).toBeLessThan(300);
+    expect((await taxpayer.agent.post(`/api/form8879/${returnId}/signature-request`).send({})).status).toBeLessThan(300);
+    const signed8879 = await taxpayer.agent.post(`/api/form8879/${returnId}/sign`).send({ typedName, consentAccepted: true });
+    expect(signed8879.status, JSON.stringify(signed8879.body)).toBeLessThan(300);
+    if (joint) {
+      const mine = ((await spouse.agent.get('/api/returns')).body.returns as Array<{ id: string; signerRole: string }>).find(r => r.id === returnId);
+      expect(mine?.signerRole).toBe('spouse');
+      const spouseName = `${household.spouse!.firstName} ${household.spouse!.lastName}`;
+      expect((await spouse.agent.post('/api/signature').send({ returnId, signerRole: 'spouse', signatureMethod: 'typed_name', typedName: spouseName })).status).toBeLessThan(300);
+      expect((await spouse.agent.post(`/api/form8879/${returnId}/spouse-signature-request`).send({})).status).toBeLessThan(300);
+      const spouse8879 = await spouse.agent.post(`/api/form8879/${returnId}/spouse-sign`).send({ typedName: spouseName, consentAccepted: true });
+      expect(spouse8879.status, JSON.stringify(spouse8879.body)).toBeLessThan(300);
+    }
+
+    // The coordinator is the ERO. Then queueing stops at the disabled IRS step and nothing is sent.
+    const ero = await coordinator.agent.post(`/api/form8879/${returnId}/ero-attest`).send({ eroPin: 48271 });
+    expect(ero.status, JSON.stringify(ero.body)).toBeLessThan(300);
+    expect(ero.body.form8879.status).toBe('complete');
+    const submit = await coordinator.agent.post(`/api/efile/${returnId}/submit`).send({});
+    expect(submit.status, JSON.stringify(submit.body)).toBe(422);
+    expect(submit.body.error.code).toBe('IRS_TRANSMISSION_OFF');
+    expect(adminSql(`SELECT count(*) FROM jawn_vita_efile_diy.efile_transmissions WHERE tenant_id = '${DEMO_TENANT_ID}'`)).toBe('0');
+    expect(await statusOf(coordinator)).toBe('reviewed');
+    return returnId;
+  }
+
+  it('walks a single practice household from demo sign-in to the disabled IRS step', async () => {
+    await walkHousehold('practice-single-wages');
+  }, 60_000);
+
+  it('walks a joint practice household, both spouses signing, to the disabled IRS step', async () => {
+    await walkHousehold('practice-family-two-children');
+  }, 60_000);
 
   it('answers 404 once the switch is off', async () => {
     delete process.env.VITA_DEMO_MODE;

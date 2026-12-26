@@ -28,6 +28,9 @@ vi.mock('../../source/lib/auth', () => ({
   hasRole: (user: { role?: string } | null, roles: string[]) => Boolean(user?.role && roles.includes(user.role)),
 }));
 vi.mock('react-helmet-async', () => ({ Helmet: () => null }));
+vi.mock('../../source/lib/router', () => ({
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: `#${to}` }, children),
+}));
 
 import ReviewQueue from '../../source/pages/ReviewQueue';
 import { ToastProvider } from '../../source/components/ui-lite';
@@ -148,6 +151,13 @@ describe('ReviewQueue page', () => {
     await act(async () => button('Check again').click());
     expect(text()).not.toContain('We could not check the IRS status');
     expect(text()).toContain('IRS transmission is off');
+  });
+
+  it('links each return to its Form 8879 page, for the signatures and the ERO PIN', async () => {
+    serve(returns);
+    await render();
+    const link = container.querySelector('a[href="#/form8879/r2"]');
+    expect(link?.textContent).toContain('Form 8879');
   });
 
   it('keeps a separation-of-duties refusal on the page', async () => {

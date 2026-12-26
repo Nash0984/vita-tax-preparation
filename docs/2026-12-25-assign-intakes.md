@@ -13,4 +13,4 @@ Before this, no screen and no API could give an intake to a preparer. Practice h
 
 `demoSignIn.postgres.test.ts` (real PostgreSQL, demo personas): list, role limits (preparer, reviewer, taxpayer get 403), unassign and assign, the preparer's queue follows, audit rows, wrong role of target 422, unknown user 422, unknown intake 404, missing field 400, an expired certification makes the preparer unqualified and unassignable. `assignIntakes.dom.test.ts` (page), the contract parity test (two new paths), and an axe entry for `/assign`.
 
-Not covered by a test: the 409 once a return exists (the condition is one query).
+The 409 once a return exists is tested too: the preparer starts a return through the API, then both assigning and taking back answer 409 `RETURN_STARTED` and the assignment is unchanged.
