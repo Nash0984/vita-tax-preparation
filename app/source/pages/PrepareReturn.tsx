@@ -17,6 +17,7 @@ import {
 } from '../lib/returnForm';
 import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
+import ClientQuestionsCard from '../components/ClientQuestionsCard';
 import TaxYearNotice from '../components/TaxYearNotice';
 import Form1040Lines2026 from '../components/Form1040Lines2026';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
@@ -315,6 +316,8 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
               <p>Not calculated yet.</p>
             )}
           </Card>
+
+          {figures2026 ? <ClientQuestionsCard returnId={detail.id} refreshKey={detail} /> : null}
 
           <Card title="Form 8879">
             <p>

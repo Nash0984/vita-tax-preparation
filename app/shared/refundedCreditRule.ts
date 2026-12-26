@@ -77,6 +77,9 @@ export const REFUNDED_CREDIT_RULE: RuleNotice = {
           source: FINAL_RULE,
         },
         {
+          text: 'In this app the taxpayer answers in their own account, before the preparer attests to the return. The app does not let a volunteer answer and shows staff only that an answer was given.',
+        },
+        {
           text: "Your site's document checks are a separate thing. Check photo ID and Social Security or ITIN documents the way your site always does.",
         },
         {

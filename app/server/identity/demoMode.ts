@@ -149,6 +149,7 @@ async function ensureDemoUser(persona: DemoPersona): Promise<DemoUser> {
  * login cannot delete from those.
  */
 export const DEMO_RESET_TABLES = [
+  'return_client_answers',
   'form8879_ceremonies',
   'form8879_signature_requests',
   'taxpayer_document_requests',

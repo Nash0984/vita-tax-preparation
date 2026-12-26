@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import {
-  factsFor2026,
+  inputFor2026,
   figuresToStoreFor2026,
   reviewDocumentFor2026,
   ReturnFactsMissingError,
@@ -44,9 +44,14 @@ const calculated = (inForce = true) => {
   return { taxYear: 2026, id: 'ret-2026', filingStatus: 'married_joint', ...columns, form1040Data: { ...formData, form1040For2026: stored } };
 };
 
+const SEALS = [
+  { role: 'taxpayer' as const, answeredAt: '2027-02-01T15:00:00.000Z', seal: 'a'.repeat(64) },
+  { role: 'spouse' as const, answeredAt: '2027-02-01T16:00:00.000Z', seal: 'b'.repeat(64) },
+];
+
 describe('facts a 2026 return needs', () => {
   it('reads every age and the withholding from the stored form', () => {
-    expect(factsFor2026(ret())).toEqual({
+    expect(inputFor2026(ret())).toEqual({
       taxpayerAge: 36,
       taxpayerIsBlind: false,
       spouseAge: 35,
@@ -57,6 +62,12 @@ describe('facts a 2026 return needs', () => {
         { age: 4, relationship: 'child', fullTimeStudent: false, permanentlyDisabled: false },
       ],
       federalWithholding: 50000,
+      filingStatus: 'married_joint',
+      taxYear: 2026,
+      wages: 4100000,
+      investmentIncome: 8000,
+      otherIncome: 8000,
+      numberOfQualifyingChildren: 2,
     });
   });
 
@@ -65,12 +76,12 @@ describe('facts a 2026 return needs', () => {
     ['the spouse', { ...formData, spouseInfo: { ...formData.spouseInfo, age: '' } }],
     ['dependent 2', { ...formData, dependents: [formData.dependents[0], { ...formData.dependents[1], age: null }] }],
   ])('refuses without the age of %s and says whose it is', (whose, data) => {
-    expect(() => factsFor2026(ret(data))).toThrow(ReturnFactsMissingError);
-    expect(() => factsFor2026(ret(data))).toThrow(new RegExp(`age of ${whose} `));
+    expect(() => inputFor2026(ret(data))).toThrow(ReturnFactsMissingError);
+    expect(() => inputFor2026(ret(data))).toThrow(new RegExp(`age of ${whose} `));
   });
 
   it('refuses a filing status the 2026 calculation does not cover', () => {
-    expect(() => factsFor2026(ret(formData, 'widow'))).toThrow(/not supported for 2026/);
+    expect(() => inputFor2026(ret(formData, 'widow'))).toThrow(/not supported for 2026/);
   });
 });
 
@@ -101,20 +112,23 @@ describe('what is stored after a 2026 calculation', () => {
 
 describe('the review copy', () => {
   it('says it is not an IRS file and carries the people and the lines', () => {
-    const xml = reviewDocumentFor2026(calculated() as never);
+    const xml = reviewDocumentFor2026(calculated() as never, SEALS);
     expect(xml).toContain('<ReturnReviewDocument taxYear="2026" forFiling="false">');
     expect(xml).toContain('It is not an IRS file and it cannot be sent to the IRS.');
     expect(xml).not.toContain('irs.gov/efile');
     expect(xml).toContain('900-70-0604');
     expect(xml).toContain('Waits for Schedule 3-A');
+    // It shows who answered and when, and never an answer.
+    expect(xml).toContain(`<Answered by="spouse" at="2027-02-01T16:00:00.000Z" seal="${'b'.repeat(64)}"/>`);
+    expect(xml).not.toMatch(/citizen|eligible|authorized/i);
   });
 
   it('is the same text for the same return, so a signature over it still matches', () => {
-    expect(reviewDocumentFor2026(calculated() as never)).toBe(reviewDocumentFor2026(calculated() as never));
+    expect(reviewDocumentFor2026(calculated() as never, SEALS)).toBe(reviewDocumentFor2026(calculated() as never, SEALS));
   });
 
   it('refuses a return that was not calculated', () => {
-    expect(() => reviewDocumentFor2026(ret())).toThrow(/Calculate the return first/);
+    expect(() => reviewDocumentFor2026(ret(), [])).toThrow(/Calculate the return first/);
   });
 });
 

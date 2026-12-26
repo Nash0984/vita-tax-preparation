@@ -15,6 +15,7 @@ import {
 } from '@shared/form1040For2026';
 import type { Form1040Result2026 } from '../tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
 import type { VITATaxInput } from '../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
+import type { AnswerSeal } from './clientAnswers';
 import { record } from './returnDocumentData';
 
 export const TAX_YEAR_2026 = 2026;
@@ -34,8 +35,10 @@ function age(value: unknown, whose: string): number {
   return years;
 }
 
-/** The facts the 2026 calculation reads, from the stored form data. Money stays in cents. */
-export function factsFor2026(ret: Pick<FederalTaxReturn, 'filingStatus' | 'form1040Data'>): Partial<VITATaxInput> {
+type Input2026 = Omit<VITATaxInput, 'marylandCounty' | 'marylandResidentMonths'>;
+
+/** What the 2026 calculation reads, from the stored form data. Money stays in cents. */
+export function inputFor2026(ret: Pick<FederalTaxReturn, 'filingStatus' | 'form1040Data'>): Input2026 {
   const data = record(ret.form1040Data);
   const taxpayer = record(data.taxpayerInfo);
   const spouse = record(data.spouseInfo);
@@ -47,7 +50,18 @@ export function factsFor2026(ret: Pick<FederalTaxReturn, 'filingStatus' | 'form1
   }
   const joint = ret.filingStatus === 'married_joint';
   const dependents = Array.isArray(data.dependents) ? data.dependents.map(record) : [];
+  const amount = (value: unknown) => Number(value ?? 0);
+  const investmentIncome = amount(income.interest) + amount(income.dividends);
   return {
+    filingStatus: (ret.filingStatus ?? 'single') as Input2026['filingStatus'],
+    taxYear: TAX_YEAR_2026,
+    wages: amount(income.w2Income ?? income.wages),
+    otherIncome: investmentIncome + amount(income.otherIncome),
+    investmentIncome,
+    selfEmploymentIncome: income.selfEmploymentIncome ? amount(income.selfEmploymentIncome) : undefined,
+    businessExpenses: income.businessExpenses ? amount(income.businessExpenses) : undefined,
+    // The 2026 calculation counts children from their ages below. It does not read this number.
+    numberOfQualifyingChildren: dependents.length,
     taxpayerAge: age(taxpayer.age, 'the taxpayer'),
     taxpayerIsBlind: Boolean(taxpayer.isBlind),
     ...(joint ? { spouseAge: age(spouse.age, 'the spouse'), spouseIsBlind: Boolean(spouse.isBlind) } : {}),
@@ -58,7 +72,7 @@ export function factsFor2026(ret: Pick<FederalTaxReturn, 'filingStatus' | 'form1
       fullTimeStudent: Boolean(dependent.fullTimeStudent),
       permanentlyDisabled: Boolean(dependent.permanentlyDisabled),
     })),
-    federalWithholding: Number(income.federalWithholding ?? 0),
+    federalWithholding: amount(income.federalWithholding),
   };
 }
 
@@ -101,6 +115,7 @@ const personForDocument = (person: Record<string, unknown>) => ({
 /** The app's own copy of a 2026 return for attestation, review and practice signing. */
 export function reviewDocumentFor2026(
   ret: Pick<FederalTaxReturn, 'id' | 'filingStatus' | 'form1040Data'>,
+  clientAnswerSeals: readonly AnswerSeal[],
 ): string {
   const data = record(ret.form1040Data);
   const stored = storedForm1040For2026(data);
@@ -135,6 +150,14 @@ export function reviewDocumentFor2026(
         RuleInForce: String(stored.schedule3A.ruleInForce),
         RefundedPart: String(stored.schedule3A.refundedPart),
       },
+      ...(clientAnswerSeals.length > 0
+        ? {
+            // Shows that each person answered, and when. The answers themselves are never in this copy.
+            ClientAnswers: {
+              Answered: clientAnswerSeals.map(({ role, answeredAt, seal }) => ({ $: { by: role, at: answeredAt, seal } })),
+            },
+          }
+        : {}),
     },
   });
 }

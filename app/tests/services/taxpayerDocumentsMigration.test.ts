@@ -29,6 +29,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0011_reject_notice_clock.sql',
       '0012_return_spouse_user.sql',
       '0013_form8879_spouse.sql',
+      '0014_return_client_answers.sql',
     ]);
     expect(
       migration.indexOf(

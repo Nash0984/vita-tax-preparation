@@ -59,7 +59,7 @@ The Form 8879 ERO PIN is stored only as an AES-256-GCM envelope. The key is not 
 | Variable | Meaning |
 | --- | --- |
 | `VITA_PIN_KEY_ID` | Name of the current key, for example `2026-a`. Stored in each envelope so old keys keep working. |
-| `VITA_PIN_KEY` | 32 random bytes, base64. Generate one with `openssl rand -base64 32`. |
+| `VITA_PIN_KEY` | Encrypts the ERO PIN and, on 2026 returns, the answers only the client gives. 32 random bytes, base64. Generate one with `openssl rand -base64 32`. |
 
 To rotate, keep the old key available to the keyring, set the new id as current, and re-encrypt nothing: old envelopes open with their own key id.
 

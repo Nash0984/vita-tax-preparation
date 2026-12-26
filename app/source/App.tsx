@@ -10,6 +10,7 @@ import TaxpayerDashboard from './pages/TaxpayerDashboard';
 import VitaIntake from './pages/VitaIntake';
 import ConsentSignature from './pages/ConsentSignature';
 import Form8879Sign from './pages/Form8879Sign';
+import ClientQuestions from './pages/ClientQuestions';
 import PrepareQueue from './pages/PrepareQueue';
 import AssignIntakes from './pages/AssignIntakes';
 import PrepareReturn from './pages/PrepareReturn';
@@ -182,6 +183,15 @@ function PathWithIdRoutes({ path }: { path: string }) {
   if (form8879Match) {
     return (
       <SignedInPage page={() => <Form8879Sign returnId={form8879Match.params.id} />} />
+    );
+  }
+  const clientQuestionsMatch = matchPath('/client-questions/:id', path);
+  if (clientQuestionsMatch) {
+    return (
+      <SignedInPage
+        roles={['taxpayer']}
+        page={() => <ClientQuestions returnId={clientQuestionsMatch.params.id} />}
+      />
     );
   }
   const caseMatch = matchPath('/post-filing/:id', path);

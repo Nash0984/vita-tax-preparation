@@ -207,6 +207,15 @@ function ReturnCard({
         </div>
       ) : null}
 
+      {ret.taxYear === 2026 && ret.status === 'prepared' ? (
+        <div style={{ marginTop: '1rem' }}>
+          <p>The 2026 forms have questions that only you can answer. Your volunteer cannot answer them for you.</p>
+          <Link to={`/client-questions/${ret.id}`}>
+            <Button>Answer your 2026 questions</Button>
+          </Link>
+        </div>
+      ) : null}
+
       <div className="row" style={{ marginTop: '1rem' }}>
         <Link to={`/form8879/${ret.id}`}>Form 8879 e-file signature</Link>
         <Link to="/intake">Update intake information</Link>
