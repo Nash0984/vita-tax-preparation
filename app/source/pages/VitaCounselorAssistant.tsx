@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Card, Select } from '../components/ui-lite';
 import ApprovedAnswerSearch from '../components/ApprovedAnswerSearch';
+import RuleNoticeCard from '../components/RuleNoticeCard';
 import { ASK_WHEN_UNSURE, COUNSELOR_TOPICS } from '@shared/counselorTopics';
+import { ruleNoticeFor } from '@shared/refundedCreditRule';
 
 export default function VitaCounselorAssistant() {
   const [topicId, setTopicId] = useState(COUNSELOR_TOPICS[0]!.id);
   const topic = COUNSELOR_TOPICS.find((t) => t.id === topicId)!;
+  const notice = ruleNoticeFor(topic.id);
   return (
     <>
       <Helmet>
@@ -26,6 +29,11 @@ export default function VitaCounselorAssistant() {
           onChange={(e) => setTopicId(e.target.value)}
         />
         <p>{topic.situation}</p>
+        {notice ? (
+          <Alert tone="info" title="Which returns this covers">
+            <p>{notice.appliesNote}</p>
+          </Alert>
+        ) : null}
         <h2 className="section-title">Ask the taxpayer</h2>
         <ul>
           {topic.askTheTaxpayer.map((q) => (
@@ -47,6 +55,8 @@ export default function VitaCounselorAssistant() {
           <p>{ASK_WHEN_UNSURE}</p>
         </Alert>
       </Card>
+
+      {notice ? <RuleNoticeCard notice={notice} /> : null}
 
       <Card title="Look up an approved answer">
         <ApprovedAnswerSearch

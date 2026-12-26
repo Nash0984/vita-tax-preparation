@@ -4,6 +4,8 @@
  * The assistant does not decide any of them. For each one it names the IRS
  * documents to read and says when to stop and ask. It states no tax rule, so
  * it cannot drift from the current-year rules. URLs are IRS publication pages.
+ * A topic about a brand-new rule can have a dated notice, kept apart from the
+ * topic with its own sources: see refundedCreditRule.ts.
  */
 export interface CounselorReference {
   title: string;
@@ -86,6 +88,26 @@ export const COUNSELOR_TOPICS: readonly CounselorTopic[] = [
       'Who paid for the plan the benefit came from?',
     ],
     references: [P4012, P4491],
+  },
+  {
+    id: 'refunded-credits-2026',
+    title: 'Refunded part of a credit (2026 returns only)',
+    situation:
+      'The return is for tax year 2026 and claims the Earned Income Tax Credit, the Additional Child Tax Credit, the American Opportunity Tax Credit or the adoption credit.',
+    askTheTaxpayer: [
+      'Which tax year is this return for? If it is 2025 or earlier, stop here. This topic does not apply.',
+      'Is it a joint return?',
+      'Has the taxpayer already filed a 2026 return that claims any of these credits?',
+      'Can the taxpayer answer the status question on Schedule 3-A? Read it with them. Do not answer it for them.',
+    ],
+    references: [
+      {
+        title: 'Refundable tax credits, with what is new for tax year 2026',
+        url: 'https://www.irs.gov/credits-deductions/individuals/refundable-tax-credits',
+      },
+      P4012,
+      P4491,
+    ],
   },
   {
     id: 'out-of-scope',

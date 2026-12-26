@@ -152,3 +152,42 @@ describe('personal details in a search', () => {
   });
 });
 
+describe('Counselor assistant, 2026 rule on refunded credits', () => {
+  const pickTopic = async (id: string) => {
+    await act(async () => {
+      root.render(React.createElement(VitaCounselorAssistant));
+    });
+    const select = container.querySelector('select')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(select, id);
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  };
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('says first that the topic does not cover 2025 returns, and shows the check date and sources', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-27T12:00:00Z') });
+    await pickTopic('refunded-credits-2026');
+    const text = container.textContent!;
+    expect(text).toContain('It does not apply to 2025 returns');
+    expect(text.indexOf('It does not apply to 2025 returns')).toBeLessThan(text.indexOf('Ask the taxpayer'));
+    expect(text).toContain('Checked against the sources on December 26, 2026.');
+    expect(text).toContain('Do not file a draft form.');
+    expect(container.querySelector('a[href="https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm"]')).toBeTruthy();
+    expect(text).not.toContain('This note may be out of date');
+  });
+
+  it('warns once the note is past its recheck date', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-07T12:00:00Z') });
+    await pickTopic('refunded-credits-2026');
+    expect(container.textContent).toContain('This note may be out of date');
+    expect(container.textContent).toContain('January 6, 2027');
+  });
+
+  it('shows no rule note on the other topics', async () => {
+    await pickTopic('filing-status');
+    expect(container.textContent).not.toContain('About this new rule');
+  });
+});
