@@ -314,6 +314,13 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
               <Link to={`/form8879/${detail.id}`}>Form 8879: signatures and the ERO PIN</Link>
             </p>
           </Card>
+          {form.address.state.trim().toUpperCase() === 'PA' ? (
+            <Card title="Pennsylvania">
+              <p>
+                <Link to={`/pa-return/${detail.id}`}>Open the Pennsylvania PA-40 record for this return</Link>
+              </p>
+            </Card>
+          ) : null}
 
           {joint ? (
             <Card title="Spouse account">

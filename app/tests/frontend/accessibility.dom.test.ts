@@ -69,6 +69,13 @@ const fixtures = vi.hoisted(() => {
       { id: 'ret-9', rejectCode: 'R0000-902', rejectReason: 'Duplicate', rejectedAt: '2025-02-01T09:00:00Z', rejectNotice: { state: 'overdue', dueAt: '2025-02-02T09:00:00Z', overdueMinutes: 195 } },
       { id: 'ret-8', rejectCode: null, rejectReason: null, rejectedAt: '2099-02-01T09:00:00Z', rejectNotice: { state: 'due', dueAt: '2099-02-02T09:00:00Z' } },
     ] },
+    '/api/pa-returns?federalReturnId=ret-1': {
+      paReturns: [{
+        id: 'pa-1', federalReturnId: 'ret-1', taxYear: 2025, status: 'draft',
+        input: { taxYear: 2025, compensationIncome: 38000, paWithholding: 1100, paResidentCredit: 0, federalEarnedIncomeCredit: 0, taxForgiveness: { eligibilityIncomeDollars: 38000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 } },
+        result: { estimateOnly: true, taxYear: 2025, pennsylvania: { income: { totalPAIncome: 38000 }, paStateTax: 1167, paFlatTaxRate: 0.0307, paResidentCredit: 0, credits: { paTaxForgiveness: 0, workingPennsylvaniansTaxCredit: 0, totalCredits: 0, forgivenessPct: 0 }, taxAfterCredits: 1167, paWithholding: 1100, estimatedPayments: 0, totalPayments: 1100, refund: -67 }, citations: [], notice: 'A draft for practice.' },
+      }],
+    },
     '/api/intake/volunteers': { volunteers: [{ id: 'v1', username: 'demo.preparer', qualified: true }, { id: 'v2', username: 'lapsed.preparer', qualified: false }] },
     '/api/intake/queue': {
       sessions: [
@@ -168,6 +175,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/post-filing', role: 'vita_site_coordinator' },
   { path: '/admin/rules', role: 'admin' },
   { path: '/prepare', role: 'vita_preparer' },
+  { path: '/pa-return/ret-1', role: 'vita_preparer' },
   { path: '/assign', role: 'vita_site_coordinator' },
   { path: '/prepare/in-1', role: 'vita_preparer' },
   { path: '/prepare/in-2', role: 'vita_preparer' },

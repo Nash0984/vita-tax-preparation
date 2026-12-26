@@ -4,6 +4,8 @@ import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 
 const post = vi.fn();
+const get = vi.fn();
+const put = vi.fn();
 vi.mock('../../source/lib/api', () => {
   class ApiError extends Error {
     code: string;
@@ -17,7 +19,7 @@ vi.mock('../../source/lib/api', () => {
     }
   }
   return {
-    api: { get: vi.fn(), post: (...a: unknown[]) => post(...a) },
+    api: { get: (...a: unknown[]) => get(...a), post: (...a: unknown[]) => post(...a), put: (...a: unknown[]) => put(...a) },
     ApiError,
     errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
   };
@@ -168,5 +170,87 @@ describe('PaEstimate page', () => {
     await change(byLabel('Schedule SP filing category'), 'married');
     await submit();
     expect(container.textContent).toContain('Too small');
+  });
+});
+
+describe('PaEstimate saved to a return', () => {
+  const stored = {
+    id: 'pa-1',
+    federalReturnId: 'ret-1',
+    taxYear: 2025,
+    status: 'draft',
+    input: {
+      taxYear: 2025, compensationIncome: 38000, interestIncome: 0, dividendIncome: 0, netBusinessProfit: 0, netGainFromProperty: 0,
+      rentalRoyaltyIncome: 0, estateTrustIncome: 0, gamblingWinnings: 0, paWithholding: 1100, estimatedPayments: 0,
+      paResidentCredit: 0, federalEarnedIncomeCredit: 0,
+      taxForgiveness: { eligibilityIncomeDollars: 38000, filingCategory: 'unmarried_separated_deceased', dependentChildren: 0 },
+    },
+    result: response,
+  };
+  const renderFor = async (returnId: string) => {
+    await act(async () => {
+      root.render(React.createElement(PaEstimate, { returnId }));
+    });
+  };
+  const text = () => container.textContent ?? '';
+  const buttonText = (needle: string) => Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes(needle)) as HTMLButtonElement | undefined;
+  const inputByLabel = (label: string) => {
+    const l = Array.from(container.querySelectorAll('label')).find(x => x.textContent?.startsWith(label))!;
+    return container.querySelector(`#${l.getAttribute('for')}`) as HTMLInputElement | HTMLSelectElement;
+  };
+
+  beforeEach(() => {
+    get.mockReset();
+    put.mockReset();
+  });
+
+  it('loads the stored record into the form and shows its saved result', async () => {
+    get.mockResolvedValue({ paReturns: [stored] });
+    await renderFor('ret-1');
+    expect(get).toHaveBeenCalledWith('/api/pa-returns?federalReturnId=ret-1');
+    expect(inputByLabel('Compensation').value).toBe('38000');
+    expect(text()).toContain('Saved on this return');
+    expect(text()).toContain('Pennsylvania estimate for 2025');
+  });
+
+  it('updates the record with PUT and shows the recomputed result', async () => {
+    get.mockResolvedValue({ paReturns: [stored] });
+    put.mockResolvedValue({ paReturn: { ...stored, result: { ...response, pennsylvania: { ...response.pennsylvania, paStateTax: 1000 } } } });
+    await renderFor('ret-1');
+    await act(async () => buttonText('Save to the return')!.click());
+    expect(put).toHaveBeenCalledWith('/api/pa-returns/pa-1', { input: expect.objectContaining({ taxYear: 2025, compensationIncome: 38000 }) });
+    expect(post).not.toHaveBeenCalled();
+    expect(text()).toContain('$1,000.00');
+  });
+
+  it('creates the record with POST when none exists yet', async () => {
+    get.mockResolvedValue({ paReturns: [] });
+    post.mockResolvedValue({ paReturn: stored });
+    await renderFor('ret-1');
+    expect(text()).toContain('No Pennsylvania record is saved on this return yet');
+    const category = inputByLabel('Schedule SP filing category') as HTMLSelectElement;
+    await act(async () => {
+      category.value = 'married';
+      category.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => buttonText('Save to the return')!.click());
+    expect(post).toHaveBeenCalledWith('/api/pa-returns', { federalReturnId: 'ret-1', input: expect.objectContaining({ taxYear: 2025 }) });
+  });
+
+  it('shows the server message when saving is refused', async () => {
+    get.mockResolvedValue({ paReturns: [stored] });
+    put.mockRejectedValue(new ApiError('The Pennsylvania tax rules for 2026 are not approved yet. A person must review them first.', 'MANUAL_REVIEW_REQUIRED', 422));
+    await renderFor('ret-1');
+    await act(async () => buttonText('Save to the return')!.click());
+    expect(text()).toContain('not approved yet');
+  });
+
+  it('keeps the estimate-only page unchanged when no return is given', async () => {
+    await act(async () => {
+      root.render(React.createElement(PaEstimate));
+    });
+    expect(get).not.toHaveBeenCalled();
+    expect(buttonText('Save to the return')).toBeUndefined();
+    expect(text()).toContain('Estimate Pennsylvania tax');
   });
 });
