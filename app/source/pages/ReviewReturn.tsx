@@ -8,7 +8,9 @@ import { compareIntake, type IntakeFacts } from '../lib/intakeCompare';
 import { Link } from '../lib/router';
 import { readinessLabel } from '../lib/readinessLabels';
 import TaxYearNotice from '../components/TaxYearNotice';
+import Form1040Lines2025 from '../components/Form1040Lines2025';
 import Form1040Lines2026 from '../components/Form1040Lines2026';
+import { storedForm1040For2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
 import {
   emptyChecklistState,
@@ -111,6 +113,7 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
   if (!detail || !readiness) return <Spinner label="Loading the return" />;
 
   const data = detail.form1040Data ?? {};
+  const figures2025 = storedForm1040For2025(detail.form1040Data);
   const figures2026 = storedForm1040For2026(detail.form1040Data);
   const joint = detail.filingStatus === 'married_joint';
   const money = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents / CENTS));
@@ -213,6 +216,11 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
         </Button>
       </Card>
 
+      {figures2025 ? (
+        <Card title="2025 Form 1040, line by line">
+          <Form1040Lines2025 figures={figures2025} />
+        </Card>
+      ) : null}
       {figures2026 ? (
         <Card title="2026 Form 1040, line by line">
           <Form1040Lines2026 figures={figures2026} />

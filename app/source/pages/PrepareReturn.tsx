@@ -19,7 +19,9 @@ import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
 import ClientQuestionsCard from '../components/ClientQuestionsCard';
 import TaxYearNotice from '../components/TaxYearNotice';
+import Form1040Lines2025 from '../components/Form1040Lines2025';
 import Form1040Lines2026 from '../components/Form1040Lines2026';
+import { storedForm1040For2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
 
 interface ReturnDetail {
@@ -200,6 +202,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
 
   const money = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents / CENTS));
   const calculated = detail?.totalTax !== null && detail?.totalTax !== undefined;
+  const figures2025 = storedForm1040For2025(detail?.form1040Data);
   const figures2026 = storedForm1040For2026(detail?.form1040Data);
 
   return (
@@ -305,6 +308,8 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
           <Card title="Figures">
             {calculated && figures2026 ? (
               <Form1040Lines2026 figures={figures2026} />
+            ) : calculated && figures2025 ? (
+              <Form1040Lines2025 figures={figures2025} />
             ) : calculated ? (
               <ul>
                 <li>Adjusted gross income: {money(detail.adjustedGrossIncome)}</li>

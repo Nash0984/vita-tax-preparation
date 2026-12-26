@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   calculateForm1040For2026,
   type Form1040Input2026,
-} from '../../server/tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
+} from '../../server/tax/authority/programs/federal/income-tax/form-1040-line-by-line';
 
 const cents = (dollars: number) => dollars * 100;
 const run = (overrides: Partial<Form1040Input2026>) =>

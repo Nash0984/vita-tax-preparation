@@ -30,6 +30,8 @@ The 2 skipped tests run only with a local copy of the IRS TY2025 schemas (README
 
 ## 4. Refundable child tax credit earned-income limit (in, unverified)
 
+Update, December 26, 2026: 2025 now follows Schedule 8812 line by line, with the payroll tax test and with earned income after half of self-employment tax. The notes on 3 or more children and on self-employment below are true for 2024 only. See `2026-12-26-tax-year-2025-calculation.md`.
+
 Parameter `federal.income_tax.ctc.refundable_earned_income.{2024,2025}` holds the IRC 24(d) limit: 15% of earned income over $2,500. The engine applies it with fewer than 3 qualifying children. Source: Credit Limit Worksheet B, lines 2 to 5, in the Schedule 8812 instructions (2025: irs.gov/instructions/i1040s8, page reviewed 30-Apr-2026, SHA-256 `eef618e2...8630`; 2024: irs.gov/pub/irs-prior/i1040s8--2024.pdf, SHA-256 `90a5507b...8d60`). Quotes and hashes sit in `sourceEvidence`. `reviewStatus` is `unverified`.
 
 Open:

@@ -38,9 +38,10 @@ describe('buildEitcAtlas TY2025', () => {
   });
 });
 
+// The amounts are rows of the 2025 EIC Table in the Form 1040 instructions.
 describe('computeFederalEitc TY2025', () => {
-  it('phases in at the published rate: 1 child, $10,000 earned is 34%', () => {
-    expect(at(10000)).toEqual({ credit: 3400, reason: 'credit' });
+  it('gives the table amount while the credit rises: 1 child, $10,000 earned', () => {
+    expect(at(10000)).toEqual({ credit: 3409, reason: 'credit' });
   });
 
   it('reaches the maximum at the earned income limit: 1 child, $12,730', () => {
@@ -49,11 +50,12 @@ describe('computeFederalEitc TY2025', () => {
   });
 
   it('stays at the maximum up to the start of the phase-out: $23,350 single', () => {
-    expect(at(23350).credit).toBe(4328);
+    expect(at(23349).credit).toBe(4328);
+    expect(at(23350).credit).toBe(4324);
   });
 
-  it('phases out at the published rate: $40,000 single with 1 child', () => {
-    expect(at(40000).credit).toBe(Math.round(4328 - 0.1598 * (40000 - 23350)));
+  it('gives the table amount while the credit falls: $40,000 single with 1 child', () => {
+    expect(at(40000).credit).toBe(1663);
   });
 
   it('is 0 at the end of the phase-out and above it', () => {
@@ -64,8 +66,8 @@ describe('computeFederalEitc TY2025', () => {
   it('gives joint filers the higher phase-out range', () => {
     // $28,000 is before the joint start ($30,470) and after the other start ($23,350).
     expect(at(28000, { marriedFilingJointly: true }).credit).toBe(4328);
-    expect(at(28000, { marriedFilingJointly: false }).credit).toBe(Math.round(4328 - 0.1598 * (28000 - 23350)));
-    expect(at(40000, { marriedFilingJointly: true }).credit).toBe(Math.round(4328 - 0.1598 * (40000 - 30470)));
+    expect(at(28000, { marriedFilingJointly: false }).credit).toBe(3581);
+    expect(at(40000, { marriedFilingJointly: true }).credit).toBe(2801);
   });
 
   it('uses the greater of earned income and AGI for the phase-out', () => {

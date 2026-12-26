@@ -69,6 +69,9 @@ export type EstimateRequest = z.infer<typeof estimateRequestSchema>;
 const TAX_YEAR_2026_SOURCE_NOTE =
   'The 2026 amounts were read from final IRS forms and tables on December 26, 2026. No person has compared them with the forms yet.';
 
+const TAX_YEAR_2025_SOURCE_NOTE =
+  'The 2025 amounts were read from final IRS forms and tables. No person has compared all of them with the forms yet.';
+
 const cents = (dollarsValue: number) => dollarsValue * 100;
 const toDollars = (centsValue: number) => Math.round(centsValue) / 100;
 
@@ -159,9 +162,12 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
   // The engine limits the refundable child tax credit to $1,700 per child and,
   // for fewer than 3 children, to 15% of earned income over $2,500 (IRC 24(d)).
   // The limit is a sourced parameter. Say so while a person has not checked it.
-  // Tax year 2026 follows Schedule 8812 line by line and carries its own list of checks.
+  // Tax years 2025 and 2026 follow Schedule 8812 line by line and carry their own list of checks.
   if (result.form1040) {
-    warnings.push(...result.form1040.checks, TAX_YEAR_2026_SOURCE_NOTE);
+    warnings.push(
+      ...result.form1040.checks,
+      result.form1040.taxYear === 2025 ? TAX_YEAR_2025_SOURCE_NOTE : TAX_YEAR_2026_SOURCE_NOTE,
+    );
   } else if (result.childTaxCredit > result.incomeTax) {
     const earnedIncomeLimit = getFederalRefundableCtcEarnedIncomeParameters(request.taxYear);
     const childAgeLimit = getFederalChildTaxCreditParameters(request.taxYear).qualifyingChildAgeExclusive;
@@ -195,7 +201,7 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
       refundOrOwed: toDollars(result.refund),
     },
     citations,
-    ...(result.form1040 && {
+    ...(result.form1040?.taxYear === 2026 && {
       refundedCredits: {
         formStatus: result.form1040.schedule3A.formStatus,
         ruleInForce: result.form1040.schedule3A.ruleInForce,

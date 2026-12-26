@@ -8,6 +8,7 @@
 
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import type { StoredForm1040For2026 } from '@shared/form1040For2026';
+import type { StoredForm1040For2025 } from '@shared/form1040For2025';
 import type {
   TaxCalculationResult,
   TaxHouseholdInput,
@@ -62,6 +63,8 @@ export interface Form1040Options {
   preparerPTIN?: string;
   preparationDate?: Date;
   includeWatermark?: boolean;
+  /** The stored 2025 form lines. They add the senior deduction and self-employment tax rows. */
+  form1040For2025?: StoredForm1040For2025;
   /** The stored 2026 form lines. They add the rows that only a 2026 return has. */
   form1040For2026?: StoredForm1040For2026;
 }
@@ -252,6 +255,8 @@ export class Form1040Generator {
     }
     row('Total income', money(taxResult.totalIncome), true);
 
+    const form2025 = options.form1040For2025;
+    const form2026 = options.form1040For2026;
     section('Adjusted gross income and deductions');
     const adjustments = Math.max(
       0,
@@ -267,12 +272,12 @@ export class Form1040Generator {
       taxResult.deductionBreakdown.usedStandardDeduction
         ? 'Standard deduction'
         : 'Itemized deductions',
-      money(taxResult.deduction),
+      money(form2025 ? taxResult.deductionBreakdown.standardDeduction : taxResult.deduction),
     );
-    const form2026 = options.form1040For2026;
     const wholeDollars = (dollars: number) => money(dollars * 100);
-    if (form2026?.lines.line13a) {
-      row('Senior deduction (Schedule 1-A)', wholeDollars(form2026.lines.line13a));
+    const seniorDeduction = form2026?.lines.line13a ?? form2025?.lines.line13b;
+    if (seniorDeduction) {
+      row('Senior deduction (Schedule 1-A)', wholeDollars(seniorDeduction));
     }
     row('Taxable income', money(taxResult.taxableIncome), true);
 
@@ -297,7 +302,12 @@ export class Form1040Generator {
           taxResult.childDependentCareCredit,
       ),
       'Total credits',
-      money(taxResult.totalCredits),
+      // A 2025 return carries line 21 here for the filing XML. The printed total has every credit.
+      money(
+        form2025
+          ? taxResult.creditBreakdown.nonRefundableCredits + taxResult.creditBreakdown.refundableCredits
+          : taxResult.totalCredits,
+      ),
     );
     twoColumnRow(
       'Federal withholding',
@@ -305,8 +315,9 @@ export class Form1040Generator {
       'Estimated payments',
       money(taxResult.estimatedTaxPayments),
     );
-    if (form2026?.lines.line23) {
-      row('Self-employment tax', wholeDollars(form2026.lines.line23));
+    const otherTaxes = form2026?.lines.line23 ?? form2025?.lines.line23;
+    if (otherTaxes) {
+      row('Self-employment tax', wholeDollars(otherTaxes));
     }
     row('Total tax', money(taxResult.totalTax), true);
     if (form2026?.schedule3A.answerNeeded) {

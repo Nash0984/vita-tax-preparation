@@ -14,3 +14,7 @@ d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/incom
 d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:508
 # pa.tax_forgiveness.schedule_sp.2026
 5b88d95c1a42678ab71dc493d18fa505dd992644:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:738
+# federal.income_tax.senior_deduction.2025
+97ec19dfa02b3feec0e96b99b0928a0801ca3ed0:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:482
+# federal.income_tax.self_employment.2025
+97ec19dfa02b3feec0e96b99b0928a0801ca3ed0:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:586

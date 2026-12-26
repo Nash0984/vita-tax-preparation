@@ -391,6 +391,28 @@
       }
     },
     {
+      "key": "federal.income_tax.ctc.other_dependent_credit.2025",
+      "jurisdictionCode": "US",
+      "value": 500,
+      "unit": "USD per dependent",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 24(h)(4); Schedule 8812 (Form 1040) 2025, line 7",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040s8--2025.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T14:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule 8812 (Form 1040) 2025, page 1, lines 6 and 7. Final form, created 7/30/25.",
+        "supportingQuotes": [
+          "Number of other dependents, including any qualifying children who are not under age 17 or who do not have the required social security number",
+          "Multiply line 6 by $500"
+        ]
+      }
+    },
+    {
       "key": "federal.income_tax.ctc.other_dependent_credit.2026",
       "jurisdictionCode": "US",
       "value": 500,
@@ -412,6 +434,30 @@
       }
     },
     {
+      "key": "federal.income_tax.additional_standard_deduction.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "unmarried": 2000,
+        "married": 1600
+      },
+      "unit": "USD per person for each of age 65 or older and blind",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "publishedOn": "2024-11-04",
+      "citation": "IRS Revenue Procedure 2024-40, section 2.15(3)",
+      "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T14:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Rev. Proc. 2024-40, section 2.15(3). Public Law 119-21 raised the basic amounts and left these. The 2025 Form 1040 instructions chart agrees: single, one box checked, $17,750, which is $15,750 plus $2,000.",
+        "supportingQuotes": [
+          "For taxable years beginning in 2025, the additional standard deduction amount under § 63(f) for the aged or the blind is $1,600. The additional standard deduction amount is increased to $2,000 if the individual is also unmarried and not a surviving spouse."
+        ]
+      }
+    },
+    {
       "key": "federal.income_tax.additional_standard_deduction.2026",
       "jurisdictionCode": "US",
       "value": {"unmarried":2050,"married":1650},
@@ -429,6 +475,38 @@
         "sourceLocation": "Rev. Proc. 2025-32, section 4.14(3)",
         "supportingQuotes": [
           "For taxable years beginning in 2026, the additional standard deduction amount under § 63(f) for the aged or the blind is $1,650. The additional standard deduction amount is increased to $2,050 if the individual is also unmarried and not a surviving spouse."
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.senior_deduction.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "perPerson": 6000,
+        "phaseoutStart": {
+          "joint": 150000,
+          "other": 75000
+        },
+        "phaseoutRate": 0.06,
+        "minimumAge": 65
+      },
+      "unit": "USD per person and phaseout rate",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 151(d)(5)(C), added by Public Law 119-21, section 70103; Schedule 1-A (Form 1040) 2025, lines 31 to 37",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T14:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule 1-A (Form 1040) 2025, Part V. Final form, created 11/4/25.",
+        "supportingQuotes": [
+          "Enter $75,000 ($150,000 if married filing jointly)",
+          "Multiply line 33 by 6% (0.06)",
+          "Subtract line 34 from $6,000. If zero or less, enter -0-",
+          "If you have a valid social security number (see instructions) and were born before January 2, 1961, enter the amount from line 35"
         ]
       }
     },
@@ -501,6 +579,38 @@
           "Refundable American opportunity credit. Multiply line 7 by 40% (0.40).",
           "Adjusted qualified education expenses (see instructions). Don't enter more than $4,000",
           "Subtract $2,000 from line 27. If zero or less, enter -0-"
+        ]
+      }
+    },
+    {
+      "key": "federal.income_tax.self_employment.2025",
+      "jurisdictionCode": "US",
+      "value": {
+        "netEarningsShare": 0.9235,
+        "minimumNetEarnings": 400,
+        "socialSecurityRate": 0.124,
+        "socialSecurityMaximum": 176100,
+        "medicareRate": 0.029,
+        "deductibleShare": 0.5
+      },
+      "unit": "USD and decimal rates per tax year",
+      "effectiveFrom": "2025-01-01",
+      "effectiveThrough": "2025-12-31",
+      "status": "approved",
+      "publishedOnStatus": "unknown",
+      "citation": "IRC 1401 and 1402; Schedule SE (Form 1040) 2025, lines 4a to 13",
+      "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040sse--2025.pdf",
+      "sourceEvidence": {
+        "documentHashStatus": "not_captured",
+        "retrievedAt": "2026-12-26T14:00:00Z",
+        "reviewStatus": "unverified",
+        "sourceLocation": "Schedule SE (Form 1040) 2025, Part I. Final form, created 5/7/25.",
+        "supportingQuotes": [
+          "If line 3 is more than zero, multiply line 3 by 92.35% (0.9235).",
+          "Maximum amount of combined wages and self-employment earnings subject to social security tax or the 6.2% portion of the 7.65% railroad retirement (tier 1) tax for 2025 . . . $176,100",
+          "Multiply the smaller of line 6 or line 9 by 12.4% (0.124)",
+          "Multiply line 6 by 2.9% (0.029)",
+          "Deduction for one-half of self-employment tax. Multiply line 12 by 50% (0.50)."
         ]
       }
     },

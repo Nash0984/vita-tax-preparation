@@ -4,12 +4,14 @@ import {
   earnedIncomeCreditTableAmount,
   regularIncomeTax,
 } from '../../server/tax/authority/programs/federal/income-tax/irs-table-method';
-import taxTable from '../fixtures/irs-2026-tax-table.json';
-import eicTable from '../fixtures/irs-2026-earned-income-credit-table.json';
+import taxTable2025 from '../fixtures/irs-2025-tax-table.json';
+import taxTable2026 from '../fixtures/irs-2026-tax-table.json';
+import eicTable2025 from '../fixtures/irs-2025-earned-income-credit-table.json';
+import eicTable2026 from '../fixtures/irs-2026-earned-income-credit-table.json';
 
 const STATUSES = ['single', 'married_filing_jointly', 'married_filing_separately', 'head_of_household'];
 
-describe('2026 Tax Table', () => {
+describe.each([[2025, taxTable2025], [2026, taxTable2026]])('%i Tax Table', (year, taxTable) => {
   it('has every published row, with no gap from $0 to $100,000', () => {
     expect(taxTable.rows).toHaveLength(2062);
     expect(taxTable.rows[0]![0]).toBe(0);
@@ -19,7 +21,7 @@ describe('2026 Tax Table', () => {
 
   it.each(STATUSES)('gives the published tax at both ends of every row, %s', (status) => {
     const column = STATUSES.indexOf(status) + 2;
-    const brackets = getFederalIncomeTaxBrackets(2026, status);
+    const brackets = getFederalIncomeTaxBrackets(year, status);
     const wrong = taxTable.rows.filter(
       (row) =>
         regularIncomeTax(row[0]!, brackets) !== row[column] ||
@@ -27,7 +29,9 @@ describe('2026 Tax Table', () => {
     );
     expect(wrong).toEqual([]);
   });
+});
 
+describe('Tax Computation Worksheet, $100,000 and more', () => {
   // 2026 Tax Computation Worksheet, Publication 1040 (2026): multiply, then subtract.
   it.each([
     ['single', 100_000, 0.22, 5_288],
@@ -46,16 +50,16 @@ describe('2026 Tax Table', () => {
   });
 });
 
-describe('2026 EIC Table', () => {
-  const parameters = getFederalEitcParameters(2026);
+describe.each([[2025, eicTable2025, 1374, 68_700], [2026, eicTable2026, 1405, 70_250]])('%i EIC Table', (year, eicTable, rowCount, lastIncome) => {
+  const parameters = getFederalEitcParameters(year);
   const columns = (['other', 'joint'] as const).flatMap((range, r) =>
     [0, 1, 2, 3].map((children) => ({ range, children, column: 2 + r * 4 + children })),
   );
 
-  it('has every published row, with no gap from $1 to $70,250', () => {
-    expect(eicTable.rows).toHaveLength(1405);
+  it('has every published row, with no gap from $1', () => {
+    expect(eicTable.rows).toHaveLength(rowCount);
     expect(eicTable.rows[0]![0]).toBe(1);
-    expect(eicTable.rows.at(-1)![1]).toBe(70_250);
+    expect(eicTable.rows.at(-1)![1]).toBe(lastIncome);
     eicTable.rows.slice(1).forEach((row, i) => expect(row[0]).toBe(eicTable.rows[i]![1]));
     expect(eicTable.rows.flat().filter((cell) => cell === null)).toHaveLength(eicTable.partialBands.length);
   });

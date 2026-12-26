@@ -8,12 +8,16 @@ import { vitaTaxRulesEngine } from '../tax/authority/programs/maryland/income-ta
 import { refundedCreditAnswerFor } from './clientAnswers';
 import { voidFilingApprovals } from './consentSignature.service';
 import { record } from './returnDocumentData';
-import { figuresToStoreFor2026, inputFor2026 } from './taxYear2026Return';
+import { form1040ReturnFacts } from './form1040ReturnFacts';
+import { figuresToStoreFor2026, TAX_YEAR_2026 } from './taxYear2026Return';
 
 export async function calculateAndStore2026Return(ret: FederalTaxReturn) {
   const refundedCreditAnswer = await refundedCreditAnswerFor(ret);
-  const federalTax = await vitaTaxRulesEngine.calculateFederalOnly({ ...inputFor2026(ret), refundedCreditAnswer });
-  if (!federalTax.form1040) throw new Error('The 2026 calculation returned no form lines.');
+  const federalTax = await vitaTaxRulesEngine.calculateFederalOnly({
+    ...form1040ReturnFacts(ret, TAX_YEAR_2026),
+    refundedCreditAnswer,
+  });
+  if (federalTax.form1040?.taxYear !== TAX_YEAR_2026) throw new Error('The 2026 calculation returned no form lines.');
   const { stored, columns } = figuresToStoreFor2026(federalTax.form1040);
   await storage.updateFederalTaxReturn(ret.id, {
     ...columns,

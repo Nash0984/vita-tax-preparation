@@ -114,7 +114,7 @@ describe('GET /api/vita/eitc-atlas and POST /api/vita/eitc', () => {
       .post('/api/vita/eitc')
       .send({ qualifyingChildren: 1, marriedFilingJointly: false, earnedIncome: 10000, adjustedGrossIncome: 10000 });
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ credit: 3400, reason: 'credit' });
+    expect(res.body).toMatchObject({ credit: 3409, reason: 'credit' });
     expect(res.body.notice).toMatch(/EIC Table/);
   });
 

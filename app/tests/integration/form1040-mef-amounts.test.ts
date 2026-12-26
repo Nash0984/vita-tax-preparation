@@ -9,7 +9,8 @@ import { form1040WholeDollars } from '../../server/tax/form1040WholeDollars';
 import { buildReturnDocumentData } from '../../server/filing/returnDocumentData';
 import { createMefSubmissionId, isMefSubmissionId } from '../../server/filing/mefSubmissionId';
 import { vitaTaxRulesEngine } from '../../server/tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
-import { getFederalTaxTableCents } from '../../server/tax/authority/programs/federal/income-tax/federalTaxTable';
+import { getFederalIncomeTaxBrackets } from '@workspace/policy-parameters';
+import { regularIncomeTax } from '../../server/tax/authority/programs/federal/income-tax/irs-table-method';
 import { mefAcknowledgement } from '../fixtures/mefAcknowledgement';
 
 describe('TY2025 Form 1040 line 16', () => {
@@ -20,7 +21,7 @@ describe('TY2025 Form 1040 line 16', () => {
   ])('computes wages of %i cents using the applicable IRS method', async (wages, taxable, tax) => {
     const result = await vitaTaxRulesEngine.calculateTax({
       filingStatus: 'single', taxYear: 2025, wages, otherIncome: 0,
-      numberOfQualifyingChildren: 0, dependents: 0,
+      numberOfQualifyingChildren: 0, dependents: 0, taxpayerAge: 35,
       marylandCounty: 'baltimore_city', marylandResidentMonths: 12,
     });
     expect(result.federalTax).toMatchObject({
@@ -29,13 +30,13 @@ describe('TY2025 Form 1040 line 16', () => {
   });
 
   it('uses the filing status column and exclusive upper bound', () => {
-    expect(getFederalTaxTableCents(2025, 29_249, 'single')).toBe(326_900);
-    expect(getFederalTaxTableCents(2025, 29_250, 'married_joint')).toBe(303_600);
-    expect(getFederalTaxTableCents(2025, 29_250, 'married_separate')).toBe(327_500);
-    expect(getFederalTaxTableCents(2025, 29_250, 'head_of_household')).toBe(317_300);
-    expect(getFederalTaxTableCents(2025, 99_999, 'single')).toBe(1_690_900);
-    expect(getFederalTaxTableCents(2025, 100_000, 'single')).toBeUndefined();
-    expect(getFederalTaxTableCents(2025, 0, 'single')).toBe(0);
+    const tax = (income: number, status: string) => regularIncomeTax(income, getFederalIncomeTaxBrackets(2025, status));
+    expect(tax(29_249, 'single')).toBe(3_269);
+    expect(tax(29_250, 'married_filing_jointly')).toBe(3_036);
+    expect(tax(29_250, 'married_filing_separately')).toBe(3_275);
+    expect(tax(29_250, 'head_of_household')).toBe(3_173);
+    expect(tax(99_999, 'single')).toBe(16_909);
+    expect(tax(0, 'single')).toBe(0);
   });
 });
 

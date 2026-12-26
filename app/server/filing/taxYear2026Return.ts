@@ -1,6 +1,6 @@
 /**
- * What a stored 2026 return needs that a 2025 return does not: each person's age for the
- * calculation, the form lines kept with the return, and the app's own review document.
+ * What a stored 2026 return needs that a 2025 return does not: its own form lines, with
+ * Schedule 3-A, and the app's own review document.
  *
  * The IRS has not opened e-file for 2026 and publishes no production schema for it, so the
  * document the preparer attests to and the taxpayer practice signs is not an IRS file. It
@@ -13,68 +13,12 @@ import {
   storedForm1040For2026,
   type StoredForm1040For2026,
 } from '@shared/form1040For2026';
-import type { Form1040Result2026 } from '../tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
-import type { VITATaxInput } from '../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
+import type { Form1040Result2026 } from '../tax/authority/programs/federal/income-tax/form-1040-line-by-line';
 import type { AnswerSeal } from './clientAnswers';
 import { record } from './returnDocumentData';
 
 export const TAX_YEAR_2026 = 2026;
-const SUPPORTED_FILING_STATUSES = new Set(['single', 'married_joint', 'married_separate', 'head_of_household']);
 const CENTS = 100;
-
-/** A 2026 return that cannot be figured yet, with words the preparer can act on. */
-export class ReturnFactsMissingError extends Error {
-  readonly code = 'RETURN_FACTS_MISSING';
-}
-
-function age(value: unknown, whose: string): number {
-  const years = typeof value === 'number' ? value : value === undefined || value === null || value === '' ? NaN : Number(value);
-  if (!Number.isInteger(years) || years < 0) {
-    throw new ReturnFactsMissingError(`Enter the age of ${whose} at the end of 2026. Age decides the deductions and credits.`);
-  }
-  return years;
-}
-
-type Input2026 = Omit<VITATaxInput, 'marylandCounty' | 'marylandResidentMonths'>;
-
-/** What the 2026 calculation reads, from the stored form data. Money stays in cents. */
-export function inputFor2026(ret: Pick<FederalTaxReturn, 'filingStatus' | 'form1040Data'>): Input2026 {
-  const data = record(ret.form1040Data);
-  const taxpayer = record(data.taxpayerInfo);
-  const spouse = record(data.spouseInfo);
-  const income = record(data.income);
-  if (!SUPPORTED_FILING_STATUSES.has(ret.filingStatus ?? 'single')) {
-    throw new ReturnFactsMissingError(
-      'This filing status is not supported for 2026 yet. Prepare the return by hand with the 2026 forms.',
-    );
-  }
-  const joint = ret.filingStatus === 'married_joint';
-  const dependents = Array.isArray(data.dependents) ? data.dependents.map(record) : [];
-  const amount = (value: unknown) => Number(value ?? 0);
-  const investmentIncome = amount(income.interest) + amount(income.dividends);
-  return {
-    filingStatus: (ret.filingStatus ?? 'single') as Input2026['filingStatus'],
-    taxYear: TAX_YEAR_2026,
-    wages: amount(income.w2Income ?? income.wages),
-    otherIncome: investmentIncome + amount(income.otherIncome),
-    investmentIncome,
-    selfEmploymentIncome: income.selfEmploymentIncome ? amount(income.selfEmploymentIncome) : undefined,
-    businessExpenses: income.businessExpenses ? amount(income.businessExpenses) : undefined,
-    // The 2026 calculation counts children from their ages below. It does not read this number.
-    numberOfQualifyingChildren: dependents.length,
-    taxpayerAge: age(taxpayer.age, 'the taxpayer'),
-    taxpayerIsBlind: Boolean(taxpayer.isBlind),
-    ...(joint ? { spouseAge: age(spouse.age, 'the spouse'), spouseIsBlind: Boolean(spouse.isBlind) } : {}),
-    dependents: dependents.length,
-    dependentDetails: dependents.map((dependent, index) => ({
-      age: age(dependent.age, `dependent ${index + 1}`),
-      relationship: String(dependent.relationship ?? '').toLowerCase().includes('child') ? 'child' : 'other_dependent',
-      fullTimeStudent: Boolean(dependent.fullTimeStudent),
-      permanentlyDisabled: Boolean(dependent.permanentlyDisabled),
-    })),
-    federalWithholding: amount(income.federalWithholding),
-  };
-}
 
 /** The form lines to keep with the return, and the four stored money columns in cents. */
 export function figuresToStoreFor2026(result: Form1040Result2026) {
