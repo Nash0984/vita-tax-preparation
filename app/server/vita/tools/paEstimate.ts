@@ -6,6 +6,7 @@
  * Every parameter comes from the dated policy data. A year without approved
  * parameters raises ManualReviewRequiredError. Nothing is guessed.
  */
+import { combineSpouseClass } from '../pa40/jointIncome';
 import { z } from 'zod';
 import {
   FormPA40Generator,
@@ -48,6 +49,19 @@ export const paEstimateRequestSchema = z
         dependentChildren: z.number().int().min(0).max(MAX_DEPENDENT_CHILDREN),
       })
       .strict(),
+    /**
+     * The spouse's own amounts for the three classes that allow a loss, on a joint return. The fields above
+     * then hold the taxpayer's own amounts, and the two are combined by the PA rule that spouses never offset
+     * each other (see pa40/jointIncome.ts).
+     */
+    spouse: z
+      .object({
+        netBusinessProfit: dollarsOrLoss.default(0),
+        netGainFromProperty: dollarsOrLoss.default(0),
+        rentalRoyaltyIncome: dollarsOrLoss.default(0),
+      })
+      .strict()
+      .optional(),
     philadelphia: z
       .object({
         resident: z.boolean(),
@@ -62,8 +76,17 @@ export const paEstimateRequestSchema = z
 
 export type PaEstimateRequest = z.infer<typeof paEstimateRequestSchema>;
 
+export interface JointClassLine {
+  taxpayer: number;
+  spouse: number;
+  /** What goes on the PA-40 line. */
+  reported: number;
+}
+
 export interface PaEstimateResponse {
   estimateOnly: true;
+  /** Present when the spouse's amounts were sent. */
+  jointIncome?: { netBusinessProfit: JointClassLine; netGainFromProperty: JointClassLine; rentalRoyaltyIncome: JointClassLine };
   taxYear: number;
   pennsylvania: PATaxResult;
   philadelphia?: PhillyWageTaxResult;
@@ -98,15 +121,26 @@ function federalStub(request: PaEstimateRequest): TaxCalculationResult {
   };
 }
 
+function jointLine(taxpayer: number, spouse: number): JointClassLine {
+  return { taxpayer, spouse, reported: combineSpouseClass(taxpayer, spouse) };
+}
+
 export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResponse {
   const generator = new FormPA40Generator();
+  const jointIncome = request.spouse
+    ? {
+        netBusinessProfit: jointLine(request.netBusinessProfit, request.spouse.netBusinessProfit),
+        netGainFromProperty: jointLine(request.netGainFromProperty, request.spouse.netGainFromProperty),
+        rentalRoyaltyIncome: jointLine(request.rentalRoyaltyIncome, request.spouse.rentalRoyaltyIncome),
+      }
+    : undefined;
   const input: PennsylvaniaSpecificInput = {
     compensationIncome: request.compensationIncome,
     interestIncome: request.interestIncome,
     dividendIncome: request.dividendIncome,
-    netBusinessProfit: request.netBusinessProfit,
-    netGainFromProperty: request.netGainFromProperty,
-    rentalRoyaltyIncome: request.rentalRoyaltyIncome,
+    netBusinessProfit: jointIncome?.netBusinessProfit.reported ?? request.netBusinessProfit,
+    netGainFromProperty: jointIncome?.netGainFromProperty.reported ?? request.netGainFromProperty,
+    rentalRoyaltyIncome: jointIncome?.rentalRoyaltyIncome.reported ?? request.rentalRoyaltyIncome,
     estateTrustIncome: request.estateTrustIncome,
     gamblingWinnings: request.gamblingWinnings,
     paWithholding: request.paWithholding,
@@ -141,6 +175,7 @@ export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResp
   );
   return {
     estimateOnly: true,
+    ...(jointIncome ? { jointIncome } : {}),
     taxYear: request.taxYear,
     pennsylvania,
     ...(philadelphia ? { philadelphia } : {}),

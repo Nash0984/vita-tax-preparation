@@ -254,3 +254,40 @@ describe('PaEstimate saved to a return', () => {
     expect(text()).toContain('Estimate Pennsylvania tax');
   });
 });
+
+describe('PaEstimate joint income by spouse', () => {
+  const text = () => container.textContent ?? '';
+  const label = (start: string) => Array.from(container.querySelectorAll('label')).find(l => l.textContent?.startsWith(start));
+  beforeEach(() => {
+    post.mockReset();
+    get.mockReset();
+  });
+
+  it('shows the spouse fields only when ticked, and sends them', async () => {
+    post.mockResolvedValue({ ...response, jointIncome: { netBusinessProfit: { taxpayer: 10000, spouse: -4000, reported: 10000 }, netGainFromProperty: { taxpayer: 0, spouse: 0, reported: 0 }, rentalRoyaltyIncome: { taxpayer: 0, spouse: 0, reported: 0 } } });
+    await act(async () => {
+      root.render(React.createElement(PaEstimate));
+    });
+    expect(label("Spouse's net business profit")).toBeUndefined();
+    expect(text()).toContain('PA does not let spouses offset');
+    const box = label("Enter the spouse's net profit or loss separately")!;
+    const checkbox = container.querySelector(`#${box.getAttribute('for')}`) as HTMLInputElement;
+    await act(async () => checkbox.click());
+    const field = container.querySelector(`#${label("Spouse's net business profit")!.getAttribute('for')}`) as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, '-4000');
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const category = container.querySelector(`#${label('Schedule SP filing category')!.getAttribute('for')}`) as HTMLSelectElement;
+    await act(async () => {
+      category.value = 'married';
+      category.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await act(async () => (Array.from(container.querySelectorAll('button')).find(b => b.textContent?.includes('Estimate Pennsylvania tax')) as HTMLButtonElement).click());
+    expect(post.mock.calls[0][1].spouse).toEqual({ netBusinessProfit: -4000, netGainFromProperty: 0, rentalRoyaltyIncome: 0 });
+    expect(text()).toContain('Joint income, by spouse');
+    const row = Array.from(container.querySelectorAll('tbody tr')).find(tr => tr.textContent?.includes('Net business profit (line 4)'))!;
+    expect(row.textContent).toContain('$10,000.00');
+    expect(row.textContent).toContain('-$4,000.00');
+  });
+});

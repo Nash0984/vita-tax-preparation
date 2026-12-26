@@ -60,3 +60,17 @@ describe('paFormFromInput', () => {
     expect(paFormFromInput('x')).toEqual(emptyPaForm());
   });
 });
+
+describe('the spouse amounts', () => {
+  it('sends the spouse amounts only when the box is ticked, and takes them back from a stored record', () => {
+    const base = { ...emptyPaForm(), compensationIncome: '60000', netBusinessProfit: '10000', filingCategory: 'married', eligibilityIncomeDollars: '70000' };
+    expect('spouse' in paBodyFromForm(base)).toBe(false);
+    const ticked = { ...base, includeSpouse: true, spouseNetBusinessProfit: '-4000', spouseNetGainFromProperty: '', spouseRentalRoyaltyIncome: '1200' };
+    const body = paBodyFromForm(ticked);
+    expect(body.spouse).toEqual({ netBusinessProfit: -4000, netGainFromProperty: 0, rentalRoyaltyIncome: 1200 });
+    const back = paFormFromInput(body);
+    expect(back.includeSpouse).toBe(true);
+    expect(back.spouseNetBusinessProfit).toBe('-4000');
+    expect(paBodyFromForm(back)).toEqual(body);
+  });
+});

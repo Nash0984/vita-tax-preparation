@@ -28,6 +28,10 @@ export interface PaForm {
   eligibilityIncomeDollars: string;
   filingCategory: string;
   dependentChildren: string;
+  includeSpouse: boolean;
+  spouseNetBusinessProfit: string;
+  spouseNetGainFromProperty: string;
+  spouseRentalRoyaltyIncome: string;
   includePhiladelphia: boolean;
   phillyStatus: string;
   wagesBeforeJuly1: string;
@@ -52,6 +56,10 @@ export const emptyPaForm = (): PaForm => ({
   eligibilityIncomeDollars: '',
   filingCategory: '',
   dependentChildren: '0',
+  includeSpouse: false,
+  spouseNetBusinessProfit: '',
+  spouseNetGainFromProperty: '',
+  spouseRentalRoyaltyIncome: '',
   includePhiladelphia: false,
   phillyStatus: 'resident',
   wagesBeforeJuly1: '',
@@ -74,6 +82,15 @@ export function paBodyFromForm(form: PaForm) {
       filingCategory: form.filingCategory,
       dependentChildren: Number(form.dependentChildren),
     },
+    ...(form.includeSpouse
+      ? {
+          spouse: {
+            netBusinessProfit: wholeDollars(form.spouseNetBusinessProfit),
+            netGainFromProperty: wholeDollars(form.spouseNetGainFromProperty),
+            rentalRoyaltyIncome: wholeDollars(form.spouseRentalRoyaltyIncome),
+          },
+        }
+      : {}),
     ...(form.includePhiladelphia
       ? {
           philadelphia: {
@@ -95,6 +112,7 @@ export function paFormFromInput(input: unknown): PaForm {
   if (!input || typeof input !== 'object') return base;
   const data = input as Record<string, unknown>;
   const forgiveness = (data.taxForgiveness && typeof data.taxForgiveness === 'object' ? data.taxForgiveness : {}) as Record<string, unknown>;
+  const spouse = data.spouse && typeof data.spouse === 'object' ? (data.spouse as Record<string, unknown>) : null;
   const philly = data.philadelphia && typeof data.philadelphia === 'object' ? (data.philadelphia as Record<string, unknown>) : null;
   const form: PaForm = {
     ...base,
@@ -108,6 +126,12 @@ export function paFormFromInput(input: unknown): PaForm {
     dependentChildren: text(forgiveness.dependentChildren, base.dependentChildren),
   };
   for (const [key] of PA_MONEY_FIELDS) form[key] = text(data[key]);
+  if (spouse) {
+    form.includeSpouse = true;
+    form.spouseNetBusinessProfit = text(spouse.netBusinessProfit);
+    form.spouseNetGainFromProperty = text(spouse.netGainFromProperty);
+    form.spouseRentalRoyaltyIncome = text(spouse.rentalRoyaltyIncome);
+  }
   if (philly) {
     form.includePhiladelphia = true;
     form.phillyStatus = philly.resident === false ? 'nonresident' : 'resident';
