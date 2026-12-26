@@ -132,10 +132,15 @@ Sign-in limits count tries per address. Railway names `X-Real-IP` as the visitor
 Project `vita-tax-preparation-demo`, service `vita-demo` at `https://vita-demo-production.up.railway.app`, commit `78959c0` (PR #97):
 
 - PostgreSQL 18 (`ghcr.io/railwayapp-templates/postgres-ssl:18`): pre-deploy logged `[provision] runtime role ready` and applied all 15 migrations (`0000`–`0014`).
-- Startup logs: `VITA product boundary preflight passed`, `VITA e-file server listening`, `Demo data restored`. (An `error`-level deprecation line from eager `@google-cloud/storage` construction was observed on boot; fixed in draft PR #98.)
+- Startup logs: `VITA product boundary preflight passed`, `VITA e-file server listening`, `Demo data restored`. (An `error`-level deprecation line from eager `@google-cloud/storage` construction was observed on boot; fixed in PR #98.)
 - Sleep and wake + readiness: woke cleanly from `SLEEPING`; `GET /api/health/ready` returned HTTP 200 `{"status":"ok"}` with `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`. `GET /robots.txt` returned `User-agent: *\nDisallow: /`.
 - Demo sign-in over HTTPS: all 5 personas (`taxpayer`, `spouse`, `preparer`, `reviewer`, `coordinator`) returned HTTP 200 with `HttpOnly; Secure; SameSite=Lax` cookies and matching `/api/auth/me` roles.
 - Visitor address anti-spoofing (Check 5): `POST /api/auth/demo/sign-in` (`{"persona":"none"}`) returned the same `RateLimit-Policy` partition key (`pk`) across baseline, spoofed `X-Forwarded-For: 203.0.113.10`, and spoofed `X-Real-IP: 198.51.100.20` (remaining quota decremented `54 -> 53 -> 52`).
+
+Post-merge update (`ba129a9`, deployment `ad4e635b-8f46-44eb-9d62-f094650154bd`, `2026-12-26T19:14:25Z`):
+
+- Logs (`19:14:40Z`–`19:22:26Z`) showed `[provision] runtime role ready`, `[migrate] jawn_vita_efile_diy migrations complete (15 discovered)`, `VITA product boundary preflight passed`, `VITA e-file server listening`, and `Demo data restored` with **zero error or warning lines** (confirming PR #98 eliminated the `@google-cloud/storage` deprecation log). Container shut down cleanly to `SLEEPING` after idle timeout (`19:22:26Z`).
+- `describe-service` confirmed `customDomains: []` and `checkSuites: false`. See `docs/2026-12-26-website-incorporation.md` for custom subdomain (`vita.appliedpolicysystems.com`) and website integration steps.
 
 ## Still not verified or drifted
 
