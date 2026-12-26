@@ -1,7 +1,7 @@
 /**
  * Joint PA-40 income, kept separate by spouse.
  *
- * 2025 PA-40 instructions (PA-40 IN), "Joint Income - Joint Returns", excerpts read 2026-12-26 at
+ * 2025 PA-40 instructions (PA-40 IN), "Joint Income - Joint Returns", read 2026-12-26 (full PDF sha256 e8996504a4302a65055e697ba6301a3e41a411a4802645a5fc5f653f7538c172, checked by the parent session) at
  * https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf
  *   "The income and losses of a taxpayer and spouse must be determined separately."
  *   "PA law does not allow spouses to offset income and losses with each other, even when both have activity in
