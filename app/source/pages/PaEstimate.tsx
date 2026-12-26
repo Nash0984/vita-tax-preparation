@@ -26,6 +26,7 @@ interface PaEstimateResponse {
     balanceDueOrRefund: number;
     isResident: boolean;
   };
+  jointIncome?: Record<'netBusinessProfit' | 'netGainFromProperty' | 'rentalRoyaltyIncome', { taxpayer: number; spouse: number; reported: number }>;
   citations: Array<{ id: string; citation: string; title: string; sourceUrl: string | null; approvalStatus: string }>;
   notice: string;
 }
@@ -187,6 +188,26 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
           </div>
         </Card>
 
+        <Card title="Married filing jointly: the spouse's own amounts">
+          <Checkbox
+            label="Enter the spouse's net profit or loss separately"
+            checked={form.includeSpouse}
+            onChange={(e) => setForm((f) => ({ ...f, includeSpouse: e.target.checked }))}
+          />
+          <p className="muted">
+            PA does not let spouses offset each other's income and losses. Two incomes add. Two losses add. Income and a
+            loss: only the income is reported (2025 PA-40 instructions, &quot;Joint Income - Joint Returns&quot;). When this is ticked, the
+            three lines above (business, property gain, rents) are the taxpayer&apos;s own amounts.
+          </p>
+          {form.includeSpouse ? (
+            <div className="row">
+              {money1('spouseNetBusinessProfit', "Spouse's net business profit", 'A loss may be negative.', true)}
+              {money1('spouseNetGainFromProperty', "Spouse's net gain from sale of property", 'A loss may be negative.', true)}
+              {money1('spouseRentalRoyaltyIncome', "Spouse's rents, royalties, patents", 'A loss may be negative.', true)}
+            </div>
+          ) : null}
+        </Card>
+
         <Card title="Payments and credits (whole dollars)">
           <div className="row">
             {money1('paWithholding', 'PA tax withheld')}
@@ -288,6 +309,39 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
             </table>
             <p className="muted">{result.notice}</p>
           </Card>
+          {result.jointIncome ? (
+            <Card title="Joint income, by spouse">
+              <table className="ui-table">
+                <caption className="visually-hidden">Taxpayer and spouse amounts and the line reported</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Class</th>
+                    <th scope="col">Taxpayer</th>
+                    <th scope="col">Spouse</th>
+                    <th scope="col">Reported on the PA-40</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(
+                    [
+                      ['Net business profit (line 4)', result.jointIncome.netBusinessProfit],
+                      ['Net gain from property (line 5)', result.jointIncome.netGainFromProperty],
+                      ['Rents, royalties, patents (line 6)', result.jointIncome.rentalRoyaltyIncome],
+                    ] as const
+                  ).map(([label, line]) => (
+                    <tr key={label}>
+                      <th scope="row">{label}</th>
+                      <td>{money(line.taxpayer)}</td>
+                      <td>{money(line.spouse)}</td>
+                      <td>
+                        <strong>{money(line.reported)}</strong>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          ) : null}
           {result.philadelphia ? (
             <Card title="Philadelphia wage tax">
               <table className="ui-table">
