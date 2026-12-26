@@ -191,6 +191,26 @@ describe('VitaIntake interview', () => {
     expect(h1().textContent).toBe('Your answers are saved');
   });
 
+  it('lets the person choose 2026, says it cannot be filed yet, and sends the year', async () => {
+    post.mockResolvedValue({});
+    await render();
+    await type('First name', 'Pat');
+    await type('Last name', 'Example');
+    await click(button('Next'));
+    await click(field('2026'));
+    expect(text()).toContain('2026 returns cannot be filed yet');
+    await click(field('Single'));
+    await click(button('Next'));
+    await type('Number of dependents', '0');
+    await click(button('Next'));
+    await click(field('No income'));
+    await click(button('Next'));
+    await click(button('Next'));
+    expect(text()).toContain('Tax year2026');
+    await click(button('Save my answers'));
+    expect(post.mock.calls.at(-1)![1]).toMatchObject({ taxYear: 2026 });
+  });
+
   it('submits from the keyboard with Enter through the form', async () => {
     await render();
     await type('First name', 'Pat');

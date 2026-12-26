@@ -165,7 +165,7 @@ export function createForm8879Router(options: Form8879RouterOptions = {}): Route
             ? 'taxpayer'
             : 'spouse';
       // The signing step needs the request id. The PIN never appears here.
-      res.json({ form8879: status, viewer });
+      res.json({ form8879: status, viewer, taxYear: ret.taxYear });
     } catch (error) {
       next(error);
     }

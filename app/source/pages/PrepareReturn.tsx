@@ -17,6 +17,9 @@ import {
 } from '../lib/returnForm';
 import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
+import TaxYearNotice from '../components/TaxYearNotice';
+import Form1040Lines2026 from '../components/Form1040Lines2026';
+import { storedForm1040For2026 } from '@shared/form1040For2026';
 
 interface ReturnDetail {
   id: string;
@@ -196,6 +199,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
 
   const money = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents / CENTS));
   const calculated = detail?.totalTax !== null && detail?.totalTax !== undefined;
+  const figures2026 = storedForm1040For2026(detail?.form1040Data);
 
   return (
     <>
@@ -211,6 +215,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
         {intake.practice ? <Badge tone="info">Practice household</Badge> : null} Everything here is entered in dollars. Nothing is sent to the IRS from this page.
       </p>
       {intake.scenario ? <p className="muted">{intake.scenario}</p> : null}
+      <TaxYearNotice taxYear={intake.taxYear} />
 
       {actionError ? (
         <Alert tone="danger" title="That did not work">
@@ -297,7 +302,9 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
       {detail ? (
         <>
           <Card title="Figures">
-            {calculated ? (
+            {calculated && figures2026 ? (
+              <Form1040Lines2026 figures={figures2026} />
+            ) : calculated ? (
               <ul>
                 <li>Adjusted gross income: {money(detail.adjustedGrossIncome)}</li>
                 <li>Taxable income: {money(detail.taxableIncome)}</li>

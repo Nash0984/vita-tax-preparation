@@ -2,6 +2,7 @@
 export const READINESS_LABELS: Record<string, string> = {
   return: 'The return cannot be found.',
   return_owner: 'The return has no taxpayer account.',
+  efile_not_open_for_tax_year: 'The IRS has not opened e-file for this tax year. The return can be prepared, reviewed and practice signed, but not sent.',
   form1040_xml: 'The Form 1040 has not been built yet. The preparer attests to build it.',
   preparer_attestation: 'The preparer has not attested to the return.',
   quality_review: 'A quality reviewer has not reviewed the return.',

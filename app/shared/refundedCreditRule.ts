@@ -38,7 +38,7 @@ export const REFUNDED_CREDIT_RULE: RuleNotice = {
   // The answer to the Boston motion is due on this day (docket entry 10).
   recheckOn: '2027-01-06',
   appliesNote:
-    'This topic is for 2026 returns only. It does not apply to 2025 returns, and 2025 returns are what this app prepares.',
+    'This topic is for 2026 returns only. It does not apply to 2025 returns.',
   sections: [
     {
       title: 'What the rule says',

@@ -1,3 +1,4 @@
+import { storedForm1040For2026, type Form1040LineKey2026 } from '@shared/form1040For2026';
 import type { Form1040PersonalInfo } from '../tax/form1040Generator';
 import type {
   Form502PersonalInfo,
@@ -39,13 +40,41 @@ function filingStatus(value: unknown): TaxHouseholdInput['filingStatus'] {
       : 'single';
 }
 
+/** The stored 2026 form lines, in the shape the printed copy reads. Cents. Other years pass through. */
+function withLinesFor2026(data: JsonRecord): JsonRecord {
+  const stored = storedForm1040For2026(data);
+  if (!stored) return data;
+  const cents = (key: Form1040LineKey2026) => (stored.lines[key] ?? 0) * 100;
+  return {
+    ...data,
+    calculations: {
+      totalIncome: cents('line9'),
+      adjustedGrossIncome: cents('line11a'),
+      taxableIncome: cents('line15'),
+      incomeTax: cents('line16'),
+      totalTax: cents('line24a'),
+      totalCredits: cents('line19') + cents('line20') + cents('line32a') - cents('line32b'),
+      refund: cents('line34') - cents('line37'),
+    },
+    deductions: { deduction: cents('line12e'), standardDeductionAmount: cents('line12e') },
+    credits: {
+      eitc: cents('line27a'),
+      childTaxCredit: cents('line19'),
+      additionalChildTaxCredit: cents('line28'),
+      educationCredits: cents('line20') + cents('line29'),
+      nonRefundableCredits: cents('line19') + cents('line20'),
+      refundableCredits: cents('line32a') - cents('line32b'),
+    },
+  };
+}
+
 /**
  * Personal information, tax input and tax result for the Form 1040 and
  * Form 502 generators, read from a stored return. Both the PDF route and the
  * e-file XML step use it, so the signed XML and the PDF show the same figures.
  */
 export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any) {
-  const federalData = record(federalReturn.form1040Data);
+  const federalData = withLinesFor2026(record(federalReturn.form1040Data));
   const taxpayer = record(federalData.taxpayerInfo ?? federalData.taxpayer);
   const spouse = record(federalData.spouseInfo ?? federalData.spouse);
   const address = record(federalData.address);

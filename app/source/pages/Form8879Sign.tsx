@@ -4,6 +4,7 @@ import { Alert, Badge, Button, Card, Checkbox, Input, Spinner, useToast } from '
 import { api, errorMessage } from '../lib/api';
 import { hasRole, useAuth, type UserRole } from '../lib/auth';
 import { useRouter } from '../lib/router';
+import TaxYearNotice from '../components/TaxYearNotice';
 
 type Viewer = 'taxpayer' | 'spouse' | 'staff';
 
@@ -22,6 +23,7 @@ interface Form8879Status {
 interface Loaded {
   form8879: Form8879Status;
   viewer: Viewer;
+  taxYear?: number;
 }
 
 const ERO_ROLES: UserRole[] = ['vita_site_coordinator', 'admin'];
@@ -148,6 +150,7 @@ export default function Form8879Sign({ returnId }: { returnId: string }) {
         Then the ERO enters a PIN. Nothing is sent to the IRS from this page.
       </p>
 
+      <TaxYearNotice taxYear={loaded.taxYear} />
       <Card title="Where this stands">
         <p>
           <strong>Status:</strong> {STATUS_TEXT[status.status]}

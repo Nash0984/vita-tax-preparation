@@ -17,6 +17,7 @@
  *     can be sent.
  */
 
+import { eFileIsOpenFor } from '@shared/taxYears';
 import { sodDenialReason } from '../vita/sod/separationOfDuties';
 import { evaluateChecklist } from '@shared/qualityReviewChecklist';
 import crypto from 'node:crypto';
@@ -898,6 +899,8 @@ export async function assertReadyForQueue(
   const ownerId = ret?.taxpayerUserId ?? null;
   if (!ret) missing.push('return');
   if (!ownerId) missing.push('return_owner');
+  // The IRS does not take returns for this tax year yet, whatever else is done.
+  if (ret && !eFileIsOpenFor(ret.taxYear)) missing.push('efile_not_open_for_tax_year');
 
   const consents = await db
     .select()

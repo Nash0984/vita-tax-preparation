@@ -7,6 +7,9 @@ import { formatCurrency } from '../lib/format';
 import { compareIntake, type IntakeFacts } from '../lib/intakeCompare';
 import { Link } from '../lib/router';
 import { readinessLabel } from '../lib/readinessLabels';
+import TaxYearNotice from '../components/TaxYearNotice';
+import Form1040Lines2026 from '../components/Form1040Lines2026';
+import { storedForm1040For2026 } from '@shared/form1040For2026';
 import {
   emptyChecklistState,
   maskSsn,
@@ -108,6 +111,7 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
   if (!detail || !readiness) return <Spinner label="Loading the return" />;
 
   const data = detail.form1040Data ?? {};
+  const figures2026 = storedForm1040For2026(detail.form1040Data);
   const joint = detail.filingStatus === 'married_joint';
   const money = (cents: number | null) => (cents === null ? '—' : formatCurrency(cents / CENTS));
   const built = !readiness.missing.includes('form1040_xml') && !readiness.missing.includes('preparer_attestation');
@@ -173,6 +177,7 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
         Nothing is sent to the IRS from this page.
       </p>
 
+      <TaxYearNotice taxYear={detail.taxYear} />
       {actionError ? (
         <Alert tone="danger" title="That did not work">
           {actionError}
@@ -200,13 +205,19 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
           <li>Adjusted gross income: {money(detail.adjustedGrossIncome)}</li>
           <li>Taxable income: {money(detail.taxableIncome)}</li>
           <li>Total federal tax: {money(detail.totalTax)}</li>
-          <li>Refund: {money(detail.refundAmount)}</li>
+          <li>Refund: {figures2026 && detail.refundAmount === null ? 'Not settled. See the form lines below.' : money(detail.refundAmount)}</li>
           <li>Dependents: {Array.isArray(data.dependents) ? data.dependents.length : 0}</li>
         </ul>
         <Button variant="secondary" onClick={() => setReveal((shown) => !shown)}>
           {reveal ? 'Hide the SSNs' : 'Show the SSNs to check them'}
         </Button>
       </Card>
+
+      {figures2026 ? (
+        <Card title="2026 Form 1040, line by line">
+          <Form1040Lines2026 figures={figures2026} />
+        </Card>
+      ) : null}
 
       {detail.intakeSessionId ? (
         <Card title="What the taxpayer reported at intake">
