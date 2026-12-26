@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
@@ -45,8 +46,31 @@ describe('render.yaml', () => {
   });
 
   it('removes the migration login from the environment of the running web process', () => {
-    expect(String(service.startCommand)).toContain('env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL pnpm');
-    expect(String(service.startCommand)).toContain('pnpm --filter ./app run start');
+    expect(String(service.startCommand)).toContain('env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL node ');
+  });
+
+  it('starts what the build made, with no package manager to download on a wake', () => {
+    const start = String(service.startCommand);
+    const scripts = JSON.parse(readFileSync(path.join(root, 'app/package.json'), 'utf8')).scripts as Record<string, string>;
+    expect(start).not.toMatch(/\b(pnpm|npm|npx|yarn|corepack)\b/);
+    expect(start.startsWith('cd app && ')).toBe(true);
+    expect(start.endsWith(scripts.start)).toBe(true);
+  });
+
+  it('runs that command with the database host set and the owner string gone', () => {
+    const script = String(service.startCommand).replace(
+      /node dist\/server\/index\.js$/,
+      `node -p 'JSON.stringify([process.env.JAWN_VITA_EFILE_DIY_DB_HOST, process.env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL ?? null, process.cwd()])'`,
+    );
+    const out = execFileSync('bash', ['-c', script], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        PATH: process.env.PATH,
+        JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL: 'postgresql://owner@db.example.internal:5432/x',
+      },
+    });
+    expect(JSON.parse(out)).toEqual(['db.example.internal', null, path.join(root, 'app')]);
   });
 
   it('turns on the demo settings', () => {
