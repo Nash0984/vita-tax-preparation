@@ -571,7 +571,7 @@ describe('full canonical lifecycle', () => {
     const submit = await reviewer
       .post(`/api/efile/${returnId}/submit`)
       .send({});
-    expect([202, 422]).toContain(submit.status);
+    expect(submit.status, JSON.stringify(submit.body)).toBe(202);
     expect(submit.body.federalReturnId).toBe(returnId);
 
     // Status shape.
@@ -585,7 +585,7 @@ describe('full canonical lifecycle', () => {
     // Retry (transient -> retryable).
     stubFetch(() => ({ status: 500, text: async () => 'melt again' }));
     const retry = await reviewer.post(`/api/efile/${returnId}/retry`).send({});
-    expect([202, 422]).toContain(retry.status);
+    expect(retry.status, JSON.stringify(retry.body)).toBe(202);
 
     // Drive to a permanent rejection so we can correct.
     stubFetch((_url, init) => ({

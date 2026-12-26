@@ -15,6 +15,11 @@ import { configureTestWebAuthn, verifiedAdmin, verifiedStaff } from './support/v
 
 const migrationFiles = discoverVitaMigrations();
 
+// Certifications have to be current today, whatever today is.
+const dayFromToday = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const ISSUED_ON = dayFromToday(-30);
+const EXPIRES_ON = dayFromToday(300);
+
 function command(name: string): string {
   try {
     return execFileSync('sh', ['-c', `command -v ${name}`], {
@@ -732,8 +737,8 @@ describe('site administration with restricted PostgreSQL', () => {
       volunteerUserId: 'preparer-a',
       level: 'advanced',
       certificationNumber: 'CERT-A-2026',
-      issuedAt: '2026-01-01',
-      expiresAt: '2027-01-01',
+      issuedAt: ISSUED_ON,
+      expiresAt: EXPIRES_ON,
       verificationStatus: 'pending',
     });
     expect(unverified.status).toBe(201);
@@ -743,8 +748,8 @@ describe('site administration with restricted PostgreSQL', () => {
           volunteerUserId: 'preparer-a',
           level: 'site_coordinator',
           certificationNumber: 'INVALID-CERT-LEVEL',
-          issuedAt: '2026-01-01',
-          expiresAt: '2027-01-01',
+          issuedAt: ISSUED_ON,
+          expiresAt: EXPIRES_ON,
         })
       ).status,
     ).toBe(400);
@@ -813,8 +818,8 @@ describe('site administration with restricted PostgreSQL', () => {
         volunteerUserId: 'reviewer-basic',
         level: 'basic',
         certificationNumber: 'CERT-BASIC-QR-2026',
-        issuedAt: '2026-01-01',
-        expiresAt: '2027-01-01',
+        issuedAt: ISSUED_ON,
+        expiresAt: EXPIRES_ON,
         verificationStatus: 'verified',
       });
     expect(basicReviewerCertification.status).toBe(201);
@@ -838,8 +843,8 @@ describe('site administration with restricted PostgreSQL', () => {
         volunteerUserId: 'reviewer-a',
         level: 'advanced',
         certificationNumber: 'CERT-QR-2026',
-        issuedAt: '2026-01-01',
-        expiresAt: '2027-01-01',
+        issuedAt: ISSUED_ON,
+        expiresAt: EXPIRES_ON,
         verificationStatus: 'verified',
       });
     expect(reviewerCertification.status).toBe(201);

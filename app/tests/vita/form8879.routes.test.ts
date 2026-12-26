@@ -343,22 +343,24 @@ describe('Form 8879 signing waits for the reviewer\'s advice', () => {
 });
 
 describe('Form 8879 production runtime without a PIN key', () => {
-  it('answers 503 and names a setting, never a value', async () => {
+  it('answers 503 and says signing is not set up', async () => {
     const saved = { id: process.env.VITA_PIN_KEY_ID, key: process.env.VITA_PIN_KEY };
     delete process.env.VITA_PIN_KEY_ID;
     delete process.env.VITA_PIN_KEY;
     try {
       const app = express();
       app.use(express.json());
-      app.use('/api/form8879', createForm8879Router());
+      // The real runtime with a stand-in authorizer. With the real one the test never got past the
+      // database lookup, so it passed on any 500.
+      const authorize = (async () => ({ id: 'ret-1', tenantId: 't1', taxpayerUserId: TAXPAYER.id })) as never;
+      app.use('/api/form8879', createForm8879Router({ authorize }));
       app.use((err: { status?: number; code?: string; message: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
         res.status(err.status ?? 500).json({ error: { code: err.code ?? 'INTERNAL', message: err.status ? err.message : 'internal' } });
       });
       as(TAXPAYER);
-      // The default authorizer reads the return from storage. The runtime is built first, so a
-      // missing key answers before any lookup happens only if the route reaches it; use status.
       const res = await request(app).get('/api/form8879/ret-1');
-      expect([503, 404, 500]).toContain(res.status);
+      expect(res.status, JSON.stringify(res.body)).toBe(503);
+      expect(res.body.error).toMatchObject({ code: 'FORM_8879_NOT_CONFIGURED', message: expect.stringMatching(/not set up/) });
     } finally {
       if (saved.id !== undefined) process.env.VITA_PIN_KEY_ID = saved.id;
       if (saved.key !== undefined) process.env.VITA_PIN_KEY = saved.key;

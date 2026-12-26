@@ -63,6 +63,9 @@ describe('reject notice status', () => {
     const late = { ...rejected, rejectNoticeAdvisedAt: at(25 * MS_PER_HOUR) };
     expect(rejectNoticeStatus(inTime, at(30 * MS_PER_HOUR)).state).toBe('advised');
     expect(rejectNoticeStatus(late, at(30 * MS_PER_HOUR)).state).toBe('advised_late');
+    // Told exactly at the due time is still in time.
+    const atDue = { ...rejected, rejectNoticeAdvisedAt: at(24 * MS_PER_HOUR) };
+    expect(rejectNoticeStatus(atDue, at(30 * MS_PER_HOUR)).state).toBe('advised');
   });
 
   it('has no clock for a return that is not rejected', () => {

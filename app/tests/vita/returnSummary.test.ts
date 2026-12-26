@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FederalTaxReturn } from '@shared/schema';
-import { toReturnSummary, uiStatusFor } from '../../server/vita/tools/returnSummary';
+import { toReturnDetail, toReturnSummary, uiStatusFor } from '../../server/vita/tools/returnSummary';
 
 const row = (patch: Partial<FederalTaxReturn> = {}): FederalTaxReturn =>
   ({
@@ -155,5 +155,31 @@ describe('every route that returns a return uses a closed-field projection', () 
     };
     walk(dir);
     expect(offenders).toEqual([]);
+  });
+});
+
+describe('a return with every field filled', () => {
+  // A row of nulls cannot show that a value is passed on, so every nullable field has one here.
+  const filled = {
+    intakeSessionId: 'intake-9', rejectCode: 'R0000-500-01', rejectReason: 'Mismatch', submissionId: 'sub-9',
+    nextRetryAt: new Date('2026-02-01'), efileSubmittedAt: new Date('2026-02-02'), efileAcceptedAt: new Date('2026-02-03'),
+    originalReturnId: 'ret-0', adjustedGrossIncome: 3000000, taxableIncome: 1425000, totalTax: 145000, refundAmount: 55000,
+  };
+  const full = row({ ...filled, isAmended: true, retryCount: 2 });
+
+  it('passes each value on in the summary', () => {
+    const { adjustedGrossIncome: _agi, taxableIncome: _taxable, ...inSummary } = filled;
+    expect(toReturnSummary(full)).toMatchObject({ ...inSummary, isAmended: true, retryCount: 2, filingStatus: 'single' });
+  });
+
+  it('adds the amounts and form data in the detail, and the XML for staff only', () => {
+    const detail = { ...filled, form1040Data: full.form1040Data, validationErrors: full.validationErrors, taxpayerUserId: 'taxpayer-1' };
+    for (const role of ['vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator', 'admin']) {
+      expect(toReturnDetail(full, role), role).toMatchObject({ ...detail, form1040Xml: full.form1040Xml });
+    }
+    for (const role of ['taxpayer', undefined]) {
+      expect(toReturnDetail(full, role)).toMatchObject(detail);
+      expect(toReturnDetail(full, role)).not.toHaveProperty('form1040Xml');
+    }
   });
 });

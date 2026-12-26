@@ -8,6 +8,9 @@ import {
   type TaxScreenerAuthoritySnapshot,
 } from '../../server/tax/taxScreenerParams.service';
 
+// The sample authority ends 2026-12-31. Without a date the service uses today, so these tests would fail in 2027.
+const AS_OF = new Date('2025-01-01T00:00:00.000Z');
+
 const evidence = (): PublishedParameter<never>['evidence'] => ({
   authorityRevision: 'vita-tax-screener-test-1',
   authorityDigest: 'sha256:test',
@@ -78,14 +81,14 @@ describe('VITA tax-screener parameter contract', () => {
   it('rejects a missing state authority instead of inventing a percentage', () => {
     expect(() =>
       getTaxScreenerParams(
-        { taxYear: 2024, jurisdictionCode: 'CA' },
+        { taxYear: 2024, jurisdictionCode: 'CA', asOf: AS_OF },
         authority(),
       ),
     ).toThrow(/No VITA state EITC authority/);
   });
 
   it('rejects unresolved household sizes when the increment is unavailable', () => {
-    const params = getTaxScreenerParams({ taxYear: 2024 }, authority());
+    const params = getTaxScreenerParams({ taxYear: 2024, asOf: AS_OF }, authority());
     expect(() =>
       resolveFpl({ ...params, fplAdditionalPerson: 0 }, 3),
     ).toThrow(/cannot resolve/);
