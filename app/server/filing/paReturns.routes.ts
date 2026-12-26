@@ -5,6 +5,7 @@
  *   POST /          staff: create the record for a federal return (computes and saves)
  *   GET  /          staff: the records for one federal return (?federalReturnId=)
  *   GET  /:id       staff: one record
+ *   GET  /:id/xml   staff: download XSD-validated PA-40 draft XML (when forms are released)
  *   PUT  /:id       staff: replace the input and recompute
  *
  * A record is a draft. Nothing here is sent to the state or the IRS. The result
@@ -17,12 +18,16 @@ import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { ManualReviewRequiredError } from '@workspace/policy-parameters';
 import { paTaxReturns, type PaTaxReturn } from '@shared/schema';
+import { eFileIsOpenFor } from '@shared/taxYears';
 import { db } from '../platform/db';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { audit } from '../compliance/audit';
 import { authContextFromRequest, authorizeReturn } from './returnAccess';
-import { estimatePennsylvania, paEstimateRequestSchema } from '../vita/tools/paEstimate';
+import { buildReturnDocumentData } from './returnDocumentData';
+import { estimatePennsylvania, paCalculationInputs, paEstimateRequestSchema } from '../vita/tools/paEstimate';
+import type { FormPA40PersonalInfo } from '../vita/pa40/formPA40Generator';
+import { FormPA40XmlGenerator } from '../vita/pa40/formPA40XmlGenerator';
 import { retainUntilEndOfNextYear } from '../vita/ceremony/pgAdapters';
 
 const router = Router();
@@ -170,6 +175,112 @@ router.get('/:id', requireRole(...STAFF), async (req: Request, res: Response, ne
     next(error);
   }
 });
+
+router.get(
+  '/:id/xml',
+  requireRole(...STAFF),
+  audit('VITA_PA_RETURN_XML_EXPORT', 'pa_return'),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const row = await findForTenant(String(req.params.id), ctx.tenantId);
+      if (!row) {
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Pennsylvania return not found' } });
+        return;
+      }
+      const federal = await authorizeReturn(ctx, row.federalReturnId, {
+        allowTaxpayerOwner: false,
+        roles: [...STAFF],
+        action: 'pa_return_xml_export',
+      });
+      if (!eFileIsOpenFor(row.taxYear)) {
+        res.status(HTTP_UNPROCESSABLE).json({
+          error: {
+            code: 'PA_XML_NOT_OPEN_FOR_TAX_YEAR',
+            message: `Pennsylvania PA-40 XML is not available for ${row.taxYear} yet because the state has not released the ${row.taxYear} forms.`,
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const parsed = paEstimateRequestSchema.safeParse(row.paInput);
+      if (!parsed.success) {
+        res.status(HTTP_UNPROCESSABLE).json({
+          error: {
+            code: 'PA_RECORD_INVALID',
+            message: 'The saved Pennsylvania figures could not be read for XML export. Save the record again first.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      let calc: ReturnType<typeof paCalculationInputs>;
+      try {
+        calc = paCalculationInputs(parsed.data);
+      } catch (error) {
+        if (error instanceof ManualReviewRequiredError) return manualReview(res, row.taxYear);
+        throw error;
+      }
+      const docData = buildReturnDocumentData(federal);
+      const personalInfo: FormPA40PersonalInfo = {
+        ...docData.personalInfo,
+        philadelphiaResident: Boolean(parsed.data.philadelphia?.resident),
+        dependents: docData.personalInfo.dependents?.map(({ firstName, lastName, ssn, relationship }) => ({
+          firstName,
+          lastName,
+          ssn,
+          relationship,
+        })),
+      };
+      const xmlGen = new FormPA40XmlGenerator();
+      const paTaxResult = {
+        ...calc.result.pennsylvania,
+        ...(calc.result.philadelphia ? { phillyWageTax: calc.result.philadelphia } : {}),
+      };
+      let xml: string;
+      try {
+        xml = await xmlGen.generateFormPA40XML(
+          personalInfo,
+          docData.taxInput,
+          calc.federalStub,
+          paTaxResult,
+          calc.paInput,
+          { taxYear: row.taxYear },
+        );
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith('Validation failed:')) {
+          res.status(HTTP_UNPROCESSABLE).json({
+            error: {
+              code: 'PA_XML_INCOMPLETE',
+              message: 'Complete the taxpayer name, SSN, and address on the federal return before downloading PA-40 XML.',
+              requestId: req.requestId,
+            },
+          });
+          return;
+        }
+        throw error;
+      }
+      const validation = await xmlGen.validateXML(xml);
+      if (!validation.valid) {
+        res.status(HTTP_UNPROCESSABLE).json({
+          error: {
+            code: 'PA_XML_INVALID',
+            message: 'The generated PA-40 XML did not pass schema validation.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="pa40-${row.taxYear}-draft.xml"`);
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.status(200).send(xml);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 router.put(
   '/:id',

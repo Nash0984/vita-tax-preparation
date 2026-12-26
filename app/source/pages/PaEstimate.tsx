@@ -1,4 +1,4 @@
-import { PREPARED_TAX_YEARS } from '@shared/taxYears';
+import { eFileIsOpenFor, PREPARED_TAX_YEARS } from '@shared/taxYears';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner } from '../components/ui-lite';
@@ -56,6 +56,8 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
   const [storedLoaded, setStoredLoaded] = useState(!returnId);
   // On a return, the Pennsylvania record is for the year of that return.
   const [returnYear, setReturnYear] = useState<number | null>(null);
+  const [downloadingXml, setDownloadingXml] = useState(false);
+  const [xmlError, setXmlError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!returnId) return;
@@ -124,6 +126,32 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
       setStoredId(saved.paReturn.id);
       return saved.paReturn.result;
     });
+  }
+
+  const xmlOpen = eFileIsOpenFor(Number(form.taxYear));
+
+  async function onDownloadXml() {
+    if (!storedId) return;
+    setDownloadingXml(true);
+    setXmlError(null);
+    let url: string | null = null;
+    try {
+      const blob = await api.download(`/api/pa-returns/${encodeURIComponent(storedId)}/xml`, {
+        headers: { Accept: 'application/xml' },
+      });
+      url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `pa40-${form.taxYear}-draft.xml`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (err) {
+      setXmlError(errorMessage(err));
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      setDownloadingXml(false);
+    }
   }
 
   const money1 = (key: keyof typeof form, label: string, hint?: string, allowLoss = false) => (
@@ -281,6 +309,11 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
             <p>{error}</p>
           </Alert>
         ) : null}
+        {xmlError ? (
+          <Alert tone="danger" title="Could not download PA-40 XML">
+            <p>{xmlError}</p>
+          </Alert>
+        ) : null}
         <div className="row">
           <Button type="submit" variant={returnId ? 'secondary' : undefined} disabled={loading || !storedLoaded || !form.filingCategory}>
             {loading ? 'Working…' : 'Estimate Pennsylvania tax'}
@@ -290,7 +323,23 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
               Save to the return
             </Button>
           ) : null}
+          {returnId && storedId ? (
+            <Button
+              type="button"
+              variant="secondary"
+              loading={downloadingXml}
+              disabled={loading || !storedLoaded || downloadingXml || !xmlOpen}
+              onClick={onDownloadXml}
+            >
+              Download PA-40 draft XML
+            </Button>
+          ) : null}
         </div>
+        {returnId && storedId && !xmlOpen ? (
+          <p className="muted">
+            PA-40 draft XML is not available for {form.taxYear} until Pennsylvania releases its {form.taxYear} forms.
+          </p>
+        ) : null}
       </form>
 
       {loading ? <Spinner label="Estimating" /> : null}

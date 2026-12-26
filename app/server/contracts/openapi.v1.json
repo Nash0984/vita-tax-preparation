@@ -1993,6 +1993,46 @@
         ]
       }
     },
+    "/api/pa-returns/{id}/xml": {
+      "get": {
+        "operationId": "getPaReturnsXml",
+        "summary": "GET /api/pa-returns/{id}/xml",
+        "tags": [
+          "pa-returns"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "XSD-validated PA-40 draft XML attachment."
+          },
+          "403": {
+            "description": "Not a staff role."
+          },
+          "404": {
+            "description": "Not found."
+          },
+          "422": {
+            "description": "PA_XML_NOT_OPEN_FOR_TAX_YEAR, PA_RECORD_INVALID, MANUAL_REVIEW_REQUIRED, PA_XML_INCOMPLETE, or PA_XML_INVALID."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/post-filing/cases": {
       "get": {
         "operationId": "getPostFilingCases",

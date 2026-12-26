@@ -125,7 +125,11 @@ function jointLine(taxpayer: number, spouse: number): JointClassLine {
   return { taxpayer, spouse, reported: combineSpouseClass(taxpayer, spouse) };
 }
 
-export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResponse {
+export function paCalculationInputs(request: PaEstimateRequest): {
+  federalStub: TaxCalculationResult;
+  paInput: PennsylvaniaSpecificInput;
+  result: PaEstimateResponse;
+} {
   const generator = new FormPA40Generator();
   const jointIncome = request.spouse
     ? {
@@ -134,7 +138,7 @@ export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResp
         rentalRoyaltyIncome: jointLine(request.rentalRoyaltyIncome, request.spouse.rentalRoyaltyIncome),
       }
     : undefined;
-  const input: PennsylvaniaSpecificInput = {
+  const paInput: PennsylvaniaSpecificInput = {
     compensationIncome: request.compensationIncome,
     interestIncome: request.interestIncome,
     dividendIncome: request.dividendIncome,
@@ -153,10 +157,11 @@ export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResp
     phillyTaxableWagesOnOrAfterJuly1: request.philadelphia?.wagesOnOrAfterJuly1,
     phillyWageTaxWithheld: request.philadelphia?.wageTaxWithheld,
   };
-  const pennsylvania = generator.calculatePATax(federalStub(request), input, request.taxYear);
+  const stub = federalStub(request);
+  const pennsylvania = generator.calculatePATax(stub, paInput, request.taxYear);
   const philadelphia = request.philadelphia
     ? generator.calculatePhillyWageTax(
-        input,
+        paInput,
         {
           taxpayerFirstName: '',
           taxpayerLastName: '',
@@ -174,13 +179,21 @@ export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResp
     citation => citation.jurisdictionCode === 'PA',
   );
   return {
-    estimateOnly: true,
-    ...(jointIncome ? { jointIncome } : {}),
-    taxYear: request.taxYear,
-    pennsylvania,
-    ...(philadelphia ? { philadelphia } : {}),
-    citations,
-    notice:
-      'An estimate for practice and screening. It is not a return. Citations are unapproved reference candidates.',
+    federalStub: stub,
+    paInput,
+    result: {
+      estimateOnly: true,
+      ...(jointIncome ? { jointIncome } : {}),
+      taxYear: request.taxYear,
+      pennsylvania,
+      ...(philadelphia ? { philadelphia } : {}),
+      citations,
+      notice:
+        'An estimate for practice and screening. It is not a return. Citations are unapproved reference candidates.',
+    },
   };
+}
+
+export function estimatePennsylvania(request: PaEstimateRequest): PaEstimateResponse {
+  return paCalculationInputs(request).result;
 }

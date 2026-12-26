@@ -12,6 +12,12 @@ The server stores a Pennsylvania PA-40 draft for a federal return (`POST /api/pa
 
 ## Tests
 
-`paForm.test.ts` (round trip, zeros stay zeros, odd input), `paEstimate.dom.test.ts` (load, PUT, POST, refusal, estimate-only mode unchanged), `prepare.dom.test.ts` (link only for a PA household), axe entry for `/pa-return/ret-1`.
+`paForm.test.ts` (round trip, zeros stay zeros, odd input), `paEstimate.dom.test.ts` (load, PUT, POST, XML download, XML error alert, 2026 disabled state, refusal, estimate-only mode unchanged), `apiContract.test.ts` (`GET /api/pa-returns/:id/xml` XSD validity, whole-dollar units, Philadelphia wages, incomplete filer, 2026 refusal, role and tenant guards), `prepare.dom.test.ts` (link only for a PA household), axe entry for `/pa-return/ret-1`.
 
-Not done: a per-spouse split of the PA income classes, and the PA-40 XML download from this page.
+## PA-40 draft XML download
+
+- `GET /api/pa-returns/:id/xml` (staff, audited as `VITA_PA_RETURN_XML_EXPORT`) builds a PA-40 draft XML using the stored whole-dollar PA inputs (never the federal return's cents) and validates it against `app/integrations/state/schema/xsd/pa-efile-pa40.xsd` with `xmllint-wasm`.
+- It refuses with 422 `PA_XML_NOT_OPEN_FOR_TAX_YEAR` while `eFileIsOpenFor(taxYear)` is `false` (2026 PA forms are not released yet), 422 `PA_XML_INCOMPLETE` when the parent federal return lacks filer name, SSN, or address, and 422 `PA_XML_INVALID` if schema validation fails.
+- On `/pa-return/:returnId`, **Download PA-40 draft XML** appears once a PA record is saved. For 2026 it stays disabled with a plain-language note until Pennsylvania releases its 2026 forms.
+
+Per-spouse income loss classes on PA-40 lines 4, 5, and 6 landed in PR #78. Still waiting on official sources: 2026 PA-40 forms/XML and per-spouse Schedules A, B, and T.
