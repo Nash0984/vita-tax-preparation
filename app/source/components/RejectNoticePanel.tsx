@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, useToast } from './ui-lite';
 import { api, errorMessage } from '../lib/api';
+import { fixSteps } from '../lib/returnStatus';
 
 type Notice =
   | { state: 'not_rejected' }
@@ -99,6 +100,11 @@ export default function RejectNoticePanel({ now }: { now?: Date }) {
                 </span>
                 <Badge tone={note.tone}>{note.text}</Badge>
               </span>
+              <ol className="ui-list" data-testid="fix-steps" aria-label={`Fix steps for return ${row.id}`}>
+                {fixSteps(row.rejectReason, row.rejectCode).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
               <Button variant="secondary" loading={busy === row.id} onClick={() => void advised(row)}>
                 The taxpayer was told<span className="visually-hidden"> about return {row.id}</span>
               </Button>
