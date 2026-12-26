@@ -1818,6 +1818,45 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     expect(row('ret-other').adjusted_gross_income - row('ret-no-other').adjusted_gross_income).toBe(2100000);
   });
 
+  it('saves the 2025 refund after tax withheld, from the form lines and without Maryland tax', async () => {
+    const saved = async (id: string, address: Record<string, unknown>) => {
+      seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
+      row(id).tax_year = 2025;
+      row(id).form1040_data = {
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...address },
+        income: { w2Income: 3800000, federalWithholding: 300000 },
+      };
+      const res = await calc(id);
+      expect(res.status, JSON.stringify(res.body)).toBe(200);
+      return row(id);
+    };
+    const pennsylvania = await saved('ret-2025-pa', { state: 'PA' });
+    // 38,000 - 15,750 = 22,250. Tax Table, single: 2,435. Withheld: 3,000.
+    expect(pennsylvania).toMatchObject({ total_tax: 243500, refund_amount: 56500 });
+    expect(pennsylvania.form1040_data.form1040For2025.lines).toMatchObject({ line24: 2435, line25d: 3000, line34: 565 });
+    expect(await saved('ret-2025-md', { state: 'MD', county: 'baltimore_city' })).toMatchObject({ total_tax: 243500, refund_amount: 56500 });
+  });
+
+  it('refuses a 2025 return with no age, in words the preparer can act on', async () => {
+    seedReturn({ id: 'ret-2025-noage', taxpayerUserId: 'u-taxpayer' });
+    row('ret-2025-noage').tax_year = 2025;
+    delete row('ret-2025-noage').form1040_data.taxpayerInfo.age;
+    const res = await calc('ret-2025-noage');
+    expect(res.status).toBe(422);
+    expect(res.body.error).toMatchObject({ code: 'RETURN_FACTS_MISSING', message: expect.stringContaining('age of the taxpayer') });
+  });
+
+  it('never takes 2025 form lines from the request body', async () => {
+    seedReturn({ id: 'ret-2025-forged', taxpayerUserId: 'u-taxpayer' });
+    const preparer = request.agent(app);
+    await login(preparer, 'preparer');
+    const forged = { taxYear: 2025, lines: { line34: 999999 }, checks: [] };
+    const res = await preparer.patch('/api/returns/ret-2025-forged').send({ form1040Data: { income: {}, form1040For2025: forged } });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(row('ret-2025-forged').form1040_data).toEqual({ income: {} });
+  });
+
   it('still adds Maryland tax when the household names a Maryland county', async () => {
     seedReturn({ id: 'ret-md-calc', taxpayerUserId: 'u-taxpayer' });
     const res = await calc('ret-md-calc');

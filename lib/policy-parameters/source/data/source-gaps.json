@@ -158,6 +158,11 @@
     },
     {
       "jurisdiction": "US",
+      "parameter": "federal.income_tax.ctc.other_dependent_credit.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
       "parameter": "federal.income_tax.ctc.other_dependent_credit.2026",
       "effectiveFrom": "2026-01-01"
     },
@@ -203,8 +208,18 @@
     },
     {
       "jurisdiction": "US",
+      "parameter": "federal.income_tax.self_employment.2025",
+      "effectiveFrom": "2025-01-01"
+    },
+    {
+      "jurisdiction": "US",
       "parameter": "federal.income_tax.self_employment.2026",
       "effectiveFrom": "2026-01-01"
+    },
+    {
+      "jurisdiction": "US",
+      "parameter": "federal.income_tax.senior_deduction.2025",
+      "effectiveFrom": "2025-01-01"
     },
     {
       "jurisdiction": "US",

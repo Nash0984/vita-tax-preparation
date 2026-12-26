@@ -37,6 +37,8 @@ const worksheetSchema = z
       other: exemptionSchedule,
       jointOrHead: exemptionSchedule,
     }),
+    /** Form 502, exemptions line B: per filer, once for age 65 or older and once for blindness. */
+    ageOrBlindExemption: threshold.optional(),
     eitc: z.object({
       stateNonrefundableRate: rate,
       stateRefundableRate: rate,
@@ -167,10 +169,16 @@ export function calculateMarylandTaxableIncome(input: {
   federalAgiCents: number;
   filingStatus: MarylandFilingStatus;
   dependents: number;
+  /** Boxes checked for the filers: age 65 or older, and blind. */
+  filerAgeOrBlindBoxes?: number;
+  /** Each of these dependents counts twice. */
+  dependents65OrOlder?: number;
   taxYear: number;
 }) {
+  const boxes = input.filerAgeOrBlindBoxes ?? 0;
+  const olderDependents = input.dependents65OrOlder ?? 0;
   assertMoney(input.federalAgiCents, false);
-  assertCount(input.dependents);
+  [input.dependents, boxes, olderDependents].forEach(assertCount);
   const policy = parameters(input.taxYear);
   const group = filingGroup(input.filingStatus);
   const schedule = policy.standardDeduction[group];
@@ -186,7 +194,8 @@ export function calculateMarylandTaxableIncome(input: {
   )!;
   const filerCount = input.filingStatus === 'married_joint' ? 2 : 1;
   const exemptionCents =
-    (filerCount + input.dependents) * exemption.amount * 100;
+    (filerCount + input.dependents + olderDependents) * exemption.amount * 100 +
+    boxes * (policy.ageOrBlindExemption ?? 0) * 100;
   return {
     deductionCents,
     exemptionCents,

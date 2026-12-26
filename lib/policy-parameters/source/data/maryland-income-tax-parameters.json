@@ -110,7 +110,7 @@
       "effectiveThrough": "2025-12-31",
       "status": "approved",
       "publishedOnStatus": "unknown",
-      "citation": "2025 Maryland Resident Booklet: Instructions 10A, 16, 18A, 18A.1, 19A, 19B, 21A",
+      "citation": "2025 Maryland Resident Booklet: Instructions 10, 10A, 16, 18A, 18A.1, 19A, 19B, 21A",
       "sourceUrl": "https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/instructions/2025/resident-booklet.pdf",
       "sourceEvidence": {
         "documentSha256": "17bc9f77e055c0570daee8840921e635b1b0952a39d54f28e33516699b9b6ba5",
@@ -118,6 +118,9 @@
         "supportingQuotes": [
           "If your filing status is single, dependent, or married filing separately, your standard deduction amount is $3,350.",
           "If your filing status is married filing jointly, head of household, or qualifying surviving spouse, your standard deduction amount is $6,700.",
+          "These additional exemptions are in the amount of $1,000 each.",
+          "The amount is doubled for allowable dependents age 65 or over.",
+          "calculate federal earned income credit disregarding the minimum age requirement",
           "Federal earned income credit x 50%",
           "Enter your federal earned income credit, here and on Line 22 of Form 502.",
           "Enter your local tax rate from Line 2 of the Local Tax Worksheet (Anne Arundel County residents use .0270)",
@@ -129,6 +132,7 @@
           "other": {"rate": 0, "minimum": 3350, "maximum": 3350},
           "jointOrHead": {"rate": 0, "minimum": 6700, "maximum": 6700}
         },
+        "ageOrBlindExemption": 1000,
         "personalExemptions": {
           "other": [
             {"upperLimit": 100000, "amount": 3200},

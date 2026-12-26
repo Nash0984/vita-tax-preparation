@@ -1,14 +1,14 @@
 /**
  * Federal earned income credit from the published parameters.
  *
- * For 2024 and 2025 this is the formula form of IRC section 32 with whole-dollar
- * rounding. It is a reference and estimate. A filed return uses the IRS EIC
- * Table (Form 1040 instructions), which can differ by a few dollars. For 2026
- * it gives the EIC Table amount. Amounts are dollars, as the policy parameters
- * store them.
+ * For 2025 and 2026 it gives the IRS EIC Table amount. For 2024 this is the
+ * formula form of IRC section 32 with whole-dollar rounding. It is a reference
+ * and estimate. A filed return uses the IRS EIC Table (Form 1040 instructions),
+ * which can differ by a few dollars. Amounts are dollars, as the policy
+ * parameters store them.
  */
 import { earnedIncomeCreditTableAmount } from '../../tax/authority/programs/federal/income-tax/irs-table-method';
-import { TAX_YEAR as TABLE_YEAR } from '../../tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
+import { isForm1040LineYear } from '../../tax/authority/programs/federal/income-tax/form-1040-line-by-line';
 import {
   getFederalEitcInvestmentIncomeLimit,
   getFederalEitcParameters,
@@ -82,7 +82,7 @@ export interface EitcResult {
 }
 
 /** True when the credit is the IRS EIC Table amount. Earlier years use the formula. */
-export const usesEicTable = (taxYear: number): boolean => taxYear === TABLE_YEAR;
+export const usesEicTable = (taxYear: number): boolean => isForm1040LineYear(taxYear);
 
 /** Whole dollars. Phase-out uses the greater of earned income and AGI, as the statute does. */
 export function computeFederalEitc(input: EitcInput): EitcResult {

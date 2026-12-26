@@ -6,14 +6,15 @@ import {
 import {logger} from '../../../../../../platform/logger.service';
 import {nanoid} from 'nanoid';
 import {assertTaxYearPublished} from '../../../../publication';
-import {getFederalTaxTableCents} from '../../../federal/income-tax/federalTaxTable';
-import {form1040WholeDollars} from '../../../../../form1040WholeDollars';
 import {
+  calculateForm1040For2025,
   calculateForm1040For2026,
-  TAX_YEAR as FORM_1040_LINE_YEAR,
-  type Dependent2026,
+  isForm1040LineYear,
+  type Form1040Dependent,
+  type Form1040Input,
+  type Form1040Result2025,
   type Form1040Result2026,
-} from '../../../federal/income-tax/form-1040-tax-year-2026';
+} from '../../../federal/income-tax/form-1040-line-by-line';
 import {refundedCreditRuleInForce} from '../../../federal/income-tax/refunded-credit-rule-setting';
 import type {RefundedCreditAnswer} from '../../../federal/income-tax/schedule-3-a';
 import {
@@ -100,12 +101,12 @@ export interface VITATaxInput {
   qualifiedEducationExpenses?: number; // in cents - tuition and required fees
   numberOfStudents?: number; // number of eligible students for AOC
 
-  // Facts the 2026 return needs and the 2024 and 2025 calculation does not read.
+  // Facts the 2025 and 2026 returns need and the 2024 calculation does not read.
   taxpayerAge?: number; // at the end of the tax year
   taxpayerIsBlind?: boolean;
   spouseAge?: number;
   spouseIsBlind?: boolean;
-  dependentDetails?: readonly Dependent2026[];
+  dependentDetails?: readonly Form1040Dependent[];
   federalWithholding?: number; // in cents
   socialSecurityAndMedicareWithheld?: number; // in cents, W-2 boxes 4 and 6
   refundedCreditAnswer?: RefundedCreditAnswer; // the filer's own Schedule 3-A answers
@@ -152,8 +153,8 @@ export interface VITATaxResult {
     totalCredits: number;
     totalFederalTax: number; // negative = refund
 
-    /** Every form line in whole dollars. Tax year 2026 only. */
-    form1040?: Form1040Result2026;
+    /** Every form line in whole dollars. Tax years 2025 and 2026. */
+    form1040?: Form1040Result2025 | Form1040Result2026;
   };
 
   // Maryland State Tax Calculation
@@ -254,8 +255,7 @@ class VITATaxRulesEngine {
     // Calculate Maryland State Tax
     const marylandResult = await this.calculateMarylandTax(
       input,
-      federalResult.adjustedGrossIncome,
-      federalResult.eitc,
+      federalResult,
       breakdown,
       citations,
     );
@@ -371,7 +371,7 @@ class VITATaxRulesEngine {
   ): Promise<VITATaxResult['federalTax']> {
     breakdown.push('\n--- FEDERAL TAX CALCULATION ---');
 
-    if (input.taxYear === FORM_1040_LINE_YEAR) {
+    if (isForm1040LineYear(input.taxYear)) {
       return this.federalTaxFromFormLines(input, breakdown, citations);
     }
 
@@ -610,8 +610,8 @@ class VITATaxRulesEngine {
   }
 
   /**
-   * Tax year 2026: the final Form 1040, line by line. Refuses a return that does not
-   * say how old each person is, because age decides the deductions and the credits.
+   * Tax years 2025 and 2026: the final Form 1040, line by line. Refuses a return that does
+   * not say how old each person is, because age decides the deductions and the credits.
    */
   private federalTaxFromFormLines(
     input: VITATaxInput,
@@ -637,7 +637,18 @@ class VITATaxRulesEngine {
       throw missingFact('investment_income');
     }
     const investmentIncome = input.investmentIncome ?? 0;
-    const result = calculateForm1040For2026({
+    if (input.taxYear === 2025 && input.filingStatus === 'married_separate') {
+      // A separated spouse can qualify for the earned income credit. A person has to decide that.
+      throw new ManualReviewRequiredError(
+        {
+          key: `federal.income_tax.eitc.${input.taxYear}.married_filing_separately`,
+          jurisdictionCode: 'US',
+          asOfDate: `${input.taxYear}-12-31`,
+        },
+        'missing',
+      );
+    }
+    const facts: Form1040Input = {
       filingStatus: input.filingStatus,
       taxpayer: {age: input.taxpayerAge, isBlind: input.taxpayerIsBlind},
       spouse:
@@ -654,10 +665,16 @@ class VITATaxRulesEngine {
       federalWithholding: input.federalWithholding,
       qualifiedEducationExpenses: input.qualifiedEducationExpenses,
       numberOfStudents: input.numberOfStudents,
-      refundedCreditRuleInForce: refundedCreditRuleInForce(),
-      refundedCreditAnswer: input.refundedCreditAnswer,
-    });
-    const {lines, education, selfEmploymentTax} = result;
+    };
+    const result =
+      input.taxYear === 2025
+        ? calculateForm1040For2025(facts)
+        : calculateForm1040For2026({
+            ...facts,
+            refundedCreditRuleInForce: refundedCreditRuleInForce(),
+            refundedCreditAnswer: input.refundedCreditAnswer,
+          });
+    const {lines, totals, education, selfEmploymentTax} = result;
     const cents = (dollars: number) => dollars * 100;
     for (const [line, amount] of Object.entries(lines)) {
       breakdown.push(
@@ -669,7 +686,7 @@ class VITATaxRulesEngine {
     }
     const isAmericanOpportunity = (input.numberOfStudents ?? 0) > 0;
     return {
-      totalIncome: cents(lines.line9),
+      totalIncome: cents(totals.totalIncome),
       scheduleC: result.scheduleC && {
         grossBusinessIncome: cents(result.scheduleC.gross),
         businessExpenses: cents(result.scheduleC.expenses),
@@ -683,12 +700,12 @@ class VITATaxRulesEngine {
               deductiblePortion: cents(selfEmploymentTax.deductiblePart),
             }
           : undefined,
-      adjustedGrossIncome: cents(lines.line11a),
-      standardDeduction: cents(lines.line14),
-      taxableIncome: cents(lines.line15),
-      incomeTaxBeforeCredits: cents(lines.line16),
-      eitc: cents(lines.line27a),
-      childTaxCredit: cents(lines.line19 + lines.line28),
+      adjustedGrossIncome: cents(totals.adjustedGrossIncome),
+      standardDeduction: cents(totals.standardDeduction + totals.seniorDeduction),
+      taxableIncome: cents(totals.taxableIncome),
+      incomeTaxBeforeCredits: cents(totals.incomeTax),
+      eitc: cents(totals.earnedIncomeCredit),
+      childTaxCredit: cents(totals.childAndDependentCredit + totals.additionalChildTaxCredit),
       educationCredits:
         education.total > 0
           ? {
@@ -698,8 +715,10 @@ class VITATaxRulesEngine {
               totalEducationCredits: cents(education.total),
             }
           : undefined,
-      totalCredits: cents(lines.line19 + lines.line20 + lines.line32a),
-      totalFederalTax: cents(lines.line24a - lines.line32a),
+      totalCredits: cents(
+        totals.childAndDependentCredit + totals.educationCreditAgainstTax + totals.refundableCredits,
+      ),
+      totalFederalTax: cents(totals.totalTax - totals.refundableCredits),
       form1040: result,
     };
   }
@@ -709,8 +728,7 @@ class VITATaxRulesEngine {
    */
   private async calculateMarylandTax(
     input: VITATaxInput,
-    federalAGI: number,
-    federalEITC: number,
+    federal: VITATaxResult['federalTax'],
     breakdown: string[],
     citations: string[],
   ): Promise<VITATaxResult['marylandTax']> {
@@ -726,10 +744,24 @@ class VITATaxRulesEngine {
         'missing',
       );
     }
+    const filers = [
+      {age: input.taxpayerAge, blind: input.taxpayerIsBlind},
+      ...(input.filingStatus === 'married_joint'
+        ? [{age: input.spouseAge, blind: input.spouseIsBlind}]
+        : []),
+    ];
     const taxable = calculateMarylandTaxableIncome({
-      federalAgiCents: federalAGI,
+      federalAgiCents: federal.adjustedGrossIncome,
       filingStatus: input.filingStatus,
       dependents: input.dependents,
+      // The 2024 calculation does not ask for ages, so neither count applies there.
+      ...(federal.form1040 && {
+        filerAgeOrBlindBoxes: filers.reduce(
+          (count, {age, blind}) => count + Number((age ?? 0) >= 65) + Number(Boolean(blind)),
+          0,
+        ),
+        dependents65OrOlder: (input.dependentDetails ?? []).filter(d => d.age >= 65).length,
+      }),
       taxYear: input.taxYear,
     });
     const marylandTaxableIncome = taxable.taxableIncomeCents;
@@ -775,11 +807,15 @@ class VITATaxRulesEngine {
     );
 
     const earnedIncomeCredits = calculateMarylandEitc({
-      federalEitcCents: federalEITC,
+      // Maryland leaves out the federal minimum age of 25 (2025 Resident Booklet, Instructions 18 and 19).
+      federalEitcCents: federal.form1040
+        ? federal.form1040.earnedIncomeCreditAtAnyYoungerAge * 100
+        : federal.eitc,
       stateTaxCents: stateTax,
       countyTaxCents: countyTax,
       countyCreditRate: countyInfo.creditRate,
-      qualifyingChildren: input.numberOfQualifyingChildren,
+      qualifyingChildren:
+        federal.form1040?.children.earnedIncomeCredit ?? input.numberOfQualifyingChildren,
       filingStatus: input.filingStatus,
       taxYear: input.taxYear,
     });
@@ -834,25 +870,14 @@ class VITATaxRulesEngine {
   }
 
   /**
-   * Tax years 2024 and 2025. Tax year 2026 is figured line by line in
-   * form-1040-tax-year-2026.ts.
-   *
-   * Use the published TY2025 Tax Table when applicable; use progressive
-   * brackets for the Tax Computation Worksheet range and other tax years.
+   * Tax year 2024, from the brackets. Later years are figured line by line in
+   * form-1040-line-by-line.ts, which follows the IRS Tax Table.
    */
   private async calculateIncomeTax(
     taxableIncome: number,
     filingStatus: VITATaxInput['filingStatus'],
     taxYear: number,
   ): Promise<number> {
-    const taxableDollars = taxYear === 2025
-      ? form1040WholeDollars(taxableIncome)
-      : undefined;
-    if (taxableDollars !== undefined) {
-      const fromTable = getFederalTaxTableCents(taxYear, taxableDollars, filingStatus);
-      if (fromTable !== undefined) return fromTable;
-      taxableIncome = taxableDollars * 100;
-    }
     const configuredBrackets = getFederalIncomeTaxBrackets(
       taxYear,
       toPolicyFilingStatus(filingStatus),

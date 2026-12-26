@@ -233,6 +233,29 @@ describe('Prepare return', () => {
     expect(shown).not.toContain('Total federal tax:');
   });
 
+  it('shows the 2025 form lines with the credits and the refund', async () => {
+    const figures2025 = {
+      taxYear: 2025,
+      lines: {
+        line1z: 0, lines2bTo7a: 21900, line8: 0, line9: 21900, line10: 0, line11a: 21900, line12e: 17750, line13b: 6000, line15: 0, line16: 0,
+        line19: 0, line20: 0, line23: 0, line24: 0, line25d: 1200, line27a: 0, line28: 0, line29: 0, line32: 0, line33: 1200, line34: 1200, line37: 0,
+      },
+      checks: ['The app does not ask about tips.'],
+    };
+    get.mockImplementation(async (url: string) => {
+      if (url === '/api/intake/queue') return { sessions: [{ ...single, returnId: 'ret-1' }] };
+      if (url === '/api/returns/ret-1') return { return: { id: 'ret-1', status: 'prepared', efileStatus: 'draft', adjustedGrossIncome: 2190000, taxableIncome: 0, totalTax: 0, refundAmount: 120000, form1040Data: { form1040For2025: figures2025 } } };
+      if (url === '/api/ret-1/readiness') return { ready: false, missing: [] };
+      throw new Error(`unexpected GET ${url}`);
+    });
+    await render(React.createElement(PrepareReturn, { intakeId: 'in-1' }));
+    const shown = container.textContent!;
+    expect(shown).toContain('13bSchedule 1-A deductions, such as the senior deduction$6,000.00');
+    expect(shown).toContain('34Refund$1,200.00');
+    expect(shown).toContain('The app does not ask about tips.');
+    expect(shown).not.toContain('Schedule 3-A');
+  });
+
   it('refuses a bad SSN, shows the field error and sends nothing', async () => {
     queue([single]);
     await render(React.createElement(PrepareReturn, { intakeId: 'in-1' }));

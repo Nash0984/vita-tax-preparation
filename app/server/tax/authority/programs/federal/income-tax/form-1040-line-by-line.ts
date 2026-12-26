@@ -1,11 +1,17 @@
 /**
- * Form 1040 for tax year 2026, line by line, in whole dollars.
+ * Form 1040 for tax years 2025 and 2026, line by line, in whole dollars.
  *
- * Sources: the final 2026 Form 1040 (created 11/17/26), Schedule 8812 (8/18/26),
+ * 2025 sources: the 2025 Form 1040 (created 9/5/25), Schedule 1-A (11/4/25), Schedule 8812
+ * (7/30/25), Schedule SE (5/7/25), Form 8863 (9/23/25), the 2025 Form 1040 instructions with
+ * the tax and EIC tables, and Publication 596 (2025).
+ *
+ * 2026 sources: the final 2026 Form 1040 (created 11/17/26), Schedule 8812 (8/18/26),
  * Schedule 2 (4/27/26), Schedule SE (4/27/26), Schedule 1-A (6/16/26), Form 8863
  * (4/28/26), and Publication 1040 (2026) for the tax and EIC tables. Schedule 3-A is
- * still a draft and lives in schedule-3-a.ts. Every amount comes from
- * lib/policy-parameters, which holds the source of each one.
+ * still a draft and lives in schedule-3-a.ts.
+ *
+ * Every amount comes from lib/policy-parameters, which holds the source of each one. The
+ * two forms work the same way. They number a few lines differently, and only 2026 has Schedule 3-A.
  *
  * What the app does not ask about is listed in `checks`, in words for the preparer.
  */
@@ -31,17 +37,21 @@ import {
   type Schedule3AResult,
 } from './schedule-3-a';
 
-export const TAX_YEAR = 2026;
+/** The tax years figured here. Earlier years use the older calculation in tax-rules-engine.ts. */
+export type Form1040LineYear = 2025 | 2026;
 
-export type FilingStatus2026 = 'single' | 'married_joint' | 'married_separate' | 'head_of_household';
+export const isForm1040LineYear = (taxYear: number): taxYear is Form1040LineYear =>
+  taxYear === 2025 || taxYear === 2026;
 
-export interface Person2026 {
-  /** Age at the end of 2026. The IRS counts someone born on January 1, 1962 as 65. */
+export type Form1040FilingStatus = 'single' | 'married_joint' | 'married_separate' | 'head_of_household';
+
+export interface Form1040Person {
+  /** Age at the end of the tax year. The IRS counts someone born on January 1, 1961 as 65 at the end of 2025. */
   age: number;
   isBlind?: boolean;
 }
 
-export interface Dependent2026 {
+export interface Form1040Dependent {
   age: number;
   relationship: 'child' | 'other_dependent';
   fullTimeStudent?: boolean;
@@ -49,11 +59,11 @@ export interface Dependent2026 {
 }
 
 /** Money is in cents, as the rest of the app stores it. Each form line is then whole dollars. */
-export interface Form1040Input2026 {
-  filingStatus: FilingStatus2026;
-  taxpayer: Person2026;
-  spouse?: Person2026;
-  dependents: readonly Dependent2026[];
+export interface Form1040Input {
+  filingStatus: Form1040FilingStatus;
+  taxpayer: Form1040Person;
+  spouse?: Form1040Person;
+  dependents: readonly Form1040Dependent[];
   wages: number;
   /** Interest, dividends and other investment income. Also tested against the EIC limit. */
   investmentIncome?: number;
@@ -66,8 +76,64 @@ export interface Form1040Input2026 {
   federalWithholding?: number;
   qualifiedEducationExpenses?: number;
   numberOfStudents?: number;
+}
+
+export interface Form1040Input2026 extends Form1040Input {
   refundedCreditRuleInForce: boolean;
   refundedCreditAnswer?: RefundedCreditAnswer;
+}
+
+/** The amounts both years have, by meaning. Whole dollars. */
+export interface Form1040Totals {
+  totalIncome: number;
+  adjustedGrossIncome: number;
+  standardDeduction: number;
+  /** Schedule 1-A: the deduction for people 65 or older. */
+  seniorDeduction: number;
+  taxableIncome: number;
+  incomeTax: number;
+  /** Line 19: child tax credit and credit for other dependents, up to the tax. */
+  childAndDependentCredit: number;
+  /** Line 20: the education credit that is not refundable, up to the tax. */
+  educationCreditAgainstTax: number;
+  totalTax: number;
+  federalWithholding: number;
+  earnedIncomeCredit: number;
+  /** Line 28. */
+  additionalChildTaxCredit: number;
+  /** Lines 27a, 28 and 29 together. */
+  refundableCredits: number;
+}
+
+export interface Form1040Lines2025 {
+  line1z: number;
+  /** Interest, dividends and other taxable income, lines 2b to 7a together. */
+  lines2bTo7a: number;
+  line8: number;
+  line9: number;
+  line10: number;
+  line11a: number;
+  line12e: number;
+  line13b: number;
+  line14: number;
+  line15: number;
+  line16: number;
+  line18: number;
+  line19: number;
+  line20: number;
+  line22: number;
+  line23: number;
+  line24: number;
+  line25d: number;
+  line27a: number;
+  line28: number;
+  line29: number;
+  line32: number;
+  line33: number;
+  /** Refund. */
+  line34: number;
+  /** Amount owed. */
+  line37: number;
 }
 
 export interface Form1040Lines2026 {
@@ -104,32 +170,45 @@ export interface Form1040Lines2026 {
   line37: number | null;
 }
 
-export interface Form1040Result2026 {
-  taxYear: typeof TAX_YEAR;
-  lines: Form1040Lines2026;
-  schedule3A: Schedule3AResult;
-  /** Refund (positive) or amount owed (negative) for each Schedule 3-A result. */
-  refundOrOwed: { creditsPaidOut: number; creditsNotPaidOut: number };
+interface Form1040Details {
+  totals: Form1040Totals;
   scheduleC?: { gross: number; expenses: number; netProfit: number };
   selfEmploymentTax: { netEarnings: number; tax: number; deductiblePart: number };
   education: { total: number; nonrefundableBeforeLimit: number; refundable: number };
   children: { childTaxCredit: number; earnedIncomeCredit: number; otherDependents: number };
+  /** The earned income credit without the minimum age of 25. Maryland's credit starts from it. */
+  earnedIncomeCreditAtAnyYoungerAge: number;
   /** Things the preparer has to check by hand because the app does not ask. */
   checks: string[];
 }
 
+export interface Form1040Result2025 extends Form1040Details {
+  taxYear: 2025;
+  lines: Form1040Lines2025;
+  /** Refund (positive) or amount owed (negative). */
+  refundOrOwed: number;
+}
+
+export interface Form1040Result2026 extends Form1040Details {
+  taxYear: 2026;
+  lines: Form1040Lines2026;
+  schedule3A: Schedule3AResult;
+  /** Refund (positive) or amount owed (negative) for each Schedule 3-A result. */
+  refundOrOwed: { creditsPaidOut: number; creditsNotPaidOut: number };
+}
+
 const SENIOR_AGE = 65;
-/** IRC 32(c)(3) and Publication 596 (2026), Rule 8. */
+/** IRC 32(c)(3) and Publication 596, Rule 8. */
 const EIC_CHILD_AGE_EXCLUSIVE = 19;
 const EIC_STUDENT_AGE_EXCLUSIVE = 24;
-/** IRC 32(c)(1)(A)(ii) and Publication 596 (2026), Rule 11: at least 25 but under 65. */
+/** IRC 32(c)(1)(A)(ii) and Publication 596, Rule 11: at least 25 but under 65. */
 const EIC_NO_CHILD_MINIMUM_AGE = 25;
 const EIC_NO_CHILD_AGE_EXCLUSIVE = 65;
 const MAXIMUM_EIC_CHILDREN = 3;
 const MAXIMUM_AGE = 120;
-/** Form 8863 (2026), lines 6 and 17: the phaseout fraction is rounded to at least three places. */
+/** Form 8863, lines 6 and 17: the phaseout fraction is rounded to at least three places. */
 const EDUCATION_FRACTION_PLACES = 1_000;
-/** Form 8863 (2026), lines 11 and 12: 20% of up to $10,000 per return. */
+/** Form 8863, lines 11 and 12: 20% of up to $10,000 per return. */
 const LIFETIME_LEARNING_EXPENSE_LIMIT = 10_000;
 const LIFETIME_LEARNING_RATE = 0.2;
 const CENTS = 100;
@@ -140,13 +219,13 @@ const roundDollars = (value: number): number => Math.floor(Number((value + 0.5).
 
 const dollars = (cents: number | undefined): number => form1040WholeDollars(cents ?? 0);
 
-function assertPerson(person: Person2026, name: string): void {
+function assertPerson(person: Form1040Person, name: string): void {
   if (!Number.isInteger(person.age) || person.age < 0 || person.age > MAXIMUM_AGE) {
     throw new RangeError(`${name} age must be a whole number from 0 to ${MAXIMUM_AGE}.`);
   }
 }
 
-function assertInput(input: Form1040Input2026): void {
+function assertInput(input: Form1040Input): void {
   const money = [
     input.wages,
     input.investmentIncome,
@@ -173,8 +252,8 @@ function assertInput(input: Form1040Input2026): void {
 }
 
 /** Schedule SE, Part I. */
-function selfEmployment(netProfit: number, wages: number) {
-  const rules = getFederalSelfEmploymentTax(TAX_YEAR);
+function selfEmployment(taxYear: Form1040LineYear, netProfit: number, wages: number) {
+  const rules = getFederalSelfEmploymentTax(taxYear);
   const unrounded = Math.max(0, netProfit) * rules.netEarningsShare;
   if (unrounded < rules.minimumNetEarnings) return { netEarnings: 0, tax: 0, deductiblePart: 0 };
   const netEarnings = roundDollars(unrounded);
@@ -186,28 +265,33 @@ function selfEmployment(netProfit: number, wages: number) {
 }
 
 /** Form 1040, line 12e, with the extra amounts for age 65 or older and blindness. */
-function standardDeduction(input: Form1040Input2026, filers: readonly Person2026[]): number {
+function standardDeduction(taxYear: Form1040LineYear, input: Form1040Input, filers: readonly Form1040Person[]): number {
   const policyStatus = {
     single: 'single',
     head_of_household: 'head_of_household',
     married_joint: 'married_filing_jointly',
     married_separate: 'married_filing_separately',
   }[input.filingStatus];
-  const extra = getFederalAdditionalStandardDeduction(TAX_YEAR);
+  const extra = getFederalAdditionalStandardDeduction(taxYear);
   const unmarried = input.filingStatus === 'single' || input.filingStatus === 'head_of_household';
   const boxes = filers.reduce(
     (count, person) => count + Number(person.age >= SENIOR_AGE) + Number(Boolean(person.isBlind)),
     0,
   );
   return (
-    getFederalIncomeTaxStandardDeduction(TAX_YEAR, policyStatus) +
+    getFederalIncomeTaxStandardDeduction(taxYear, policyStatus) +
     boxes * (unmarried ? extra.unmarried : extra.married)
   );
 }
 
 /** Schedule 1-A, Part V. A married filer must file jointly. */
-function seniorDeduction(input: Form1040Input2026, filers: readonly Person2026[], agi: number): number {
-  const rules = getFederalSeniorDeduction(TAX_YEAR);
+function seniorDeduction(
+  taxYear: Form1040LineYear,
+  input: Form1040Input,
+  filers: readonly Form1040Person[],
+  agi: number,
+): number {
+  const rules = getFederalSeniorDeduction(taxYear);
   if (input.filingStatus === 'married_separate') return 0;
   const start = rules.phaseoutStart[input.filingStatus === 'married_joint' ? 'joint' : 'other'];
   const reduction = roundDollars(Math.max(0, agi - start) * rules.phaseoutRate);
@@ -216,12 +300,12 @@ function seniorDeduction(input: Form1040Input2026, filers: readonly Person2026[]
 }
 
 /** Form 8863. The refundable part is line 8. The rest is limited by tax. */
-function educationCredits(input: Form1040Input2026, agi: number) {
+function educationCredits(taxYear: Form1040LineYear, input: Form1040Input, agi: number) {
   const none = { total: 0, nonrefundableBeforeLimit: 0, refundable: 0 };
   const expenses = dollars(input.qualifiedEducationExpenses);
   if (expenses === 0 || input.filingStatus === 'married_separate') return none;
   const group = input.filingStatus === 'married_joint' ? 'joint' : 'other';
-  const phaseout = getFederalEducationCreditPhaseoutParameters(TAX_YEAR);
+  const phaseout = getFederalEducationCreditPhaseoutParameters(taxYear);
   const end = phaseout.phaseOutEndCents[group] / CENTS;
   const width = end - phaseout.phaseOutStartCents[group] / CENTS;
   if (agi >= end) return none;
@@ -235,7 +319,7 @@ function educationCredits(input: Form1040Input2026, agi: number) {
     );
     return { total: credit, nonrefundableBeforeLimit: credit, refundable: 0 };
   }
-  const rules = getFederalAmericanOpportunityCreditParameters(TAX_YEAR);
+  const rules = getFederalAmericanOpportunityCreditParameters(taxYear);
   const perStudent = Math.min(
     Math.floor(expenses / students),
     rules.maximumQualifiedExpensesPerStudentDollars,
@@ -253,20 +337,22 @@ function educationCredits(input: Form1040Input2026, agi: number) {
 
 /** Form 1040, line 27a, with the EIC worksheet: look up earned income, then AGI if it is past the limit. */
 function earnedIncomeCredit(
-  input: Form1040Input2026,
-  filers: readonly Person2026[],
+  taxYear: Form1040LineYear,
+  input: Form1040Input,
+  filers: readonly Form1040Person[],
   children: number,
   earnedIncome: number,
   agi: number,
+  minimumAge = EIC_NO_CHILD_MINIMUM_AGE,
 ): number {
   if (input.filingStatus === 'married_separate' || earnedIncome < 1) return 0;
-  if (dollars(input.investmentIncome) > getFederalEitcInvestmentIncomeLimit(TAX_YEAR)) return 0;
+  if (dollars(input.investmentIncome) > getFederalEitcInvestmentIncomeLimit(taxYear)) return 0;
   const ageTestMet = filers.some(
-    person => person.age >= EIC_NO_CHILD_MINIMUM_AGE && person.age < EIC_NO_CHILD_AGE_EXCLUSIVE,
+    person => person.age >= minimumAge && person.age < EIC_NO_CHILD_AGE_EXCLUSIVE,
   );
   if (children === 0 && !ageTestMet) return 0;
   const range = input.filingStatus === 'married_joint' ? 'joint' : 'other';
-  const rules = getFederalEitcParameters(TAX_YEAR)[Math.min(children, MAXIMUM_EIC_CHILDREN)]!;
+  const rules = getFederalEitcParameters(taxYear)[Math.min(children, MAXIMUM_EIC_CHILDREN)]!;
   const agiCredit = earnedIncomeCreditTableAmount(Math.max(0, agi), rules, range);
   if (agi >= rules.phaseOutEnd[range]) return 0;
   const earnedCredit = earnedIncomeCreditTableAmount(earnedIncome, rules, range);
@@ -275,7 +361,7 @@ function earnedIncomeCredit(
 }
 
 /** Schedule 8812: line 19 (against income tax) and line 28 (additional child tax credit). */
-function childTaxCredits(facts: {
+function childTaxCredits(taxYear: Form1040LineYear, facts: {
   joint: boolean;
   agi: number;
   children: number;
@@ -287,10 +373,10 @@ function childTaxCredits(facts: {
   halfSelfEmploymentTax: number;
   earnedIncomeCredit: number;
 }): { line19: number; line28: number; payrollTestMissing: boolean } {
-  const rules = getFederalChildTaxCreditParameters(TAX_YEAR);
-  const refundRules = getFederalRefundableCtcEarnedIncomeParameters(TAX_YEAR);
+  const rules = getFederalChildTaxCreditParameters(taxYear);
+  const refundRules = getFederalRefundableCtcEarnedIncomeParameters(taxYear);
   const line8 =
-    facts.children * rules.perChild + facts.otherDependents * getFederalOtherDependentCredit(TAX_YEAR);
+    facts.children * rules.perChild + facts.otherDependents * getFederalOtherDependentCredit(taxYear);
   const over = Math.max(0, facts.agi - rules.phaseoutStart[facts.joint ? 'joint' : 'other']);
   const line11 = Math.ceil(over / rules.phaseoutIncrement) * rules.reductionPerIncrement;
   const line12 = Math.max(0, line8 - line11);
@@ -314,13 +400,14 @@ function childTaxCredits(facts: {
   };
 }
 
-const isEicChild = (dependent: Dependent2026): boolean =>
+const isEicChild = (dependent: Form1040Dependent): boolean =>
   dependent.relationship === 'child' &&
   (dependent.age < EIC_CHILD_AGE_EXCLUSIVE ||
     (dependent.age < EIC_STUDENT_AGE_EXCLUSIVE && Boolean(dependent.fullTimeStudent)) ||
     Boolean(dependent.permanentlyDisabled));
 
-export function calculateForm1040For2026(input: Form1040Input2026): Form1040Result2026 {
+/** Everything up to the refundable credits, which both years figure the same way. */
+function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
   assertInput(input);
   const joint = input.filingStatus === 'married_joint';
   const filers = joint ? [input.taxpayer, input.spouse!] : [input.taxpayer];
@@ -333,12 +420,12 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
   const lines2bTo7a = dollars(input.investmentIncome) + dollars(input.otherIncome);
   const line8 = netProfit;
   const line9 = line1z + lines2bTo7a + line8;
-  const selfEmploymentTax = selfEmployment(netProfit, line1z);
+  const selfEmploymentTax = selfEmployment(taxYear, netProfit, line1z);
   const line10 = selfEmploymentTax.deductiblePart;
   const line11a = line9 - line10;
 
-  const line12e = standardDeduction(input, filers);
-  const line13a = seniorDeduction(input, filers, line11a);
+  const line12e = standardDeduction(taxYear, input, filers);
+  const line13a = seniorDeduction(taxYear, input, filers, line11a);
   const line14 = line12e + line13a;
   const line15 = Math.max(0, line11a - line14);
   const policyStatus = {
@@ -347,10 +434,10 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
     married_joint: 'married_filing_jointly',
     married_separate: 'married_filing_separately',
   }[input.filingStatus];
-  const line16 = regularIncomeTax(line15, getFederalIncomeTaxBrackets(TAX_YEAR, policyStatus));
+  const line16 = regularIncomeTax(line15, getFederalIncomeTaxBrackets(taxYear, policyStatus));
   const line18 = line16;
 
-  const childAge = getFederalChildTaxCreditParameters(TAX_YEAR).qualifyingChildAgeExclusive;
+  const childAge = getFederalChildTaxCreditParameters(taxYear).qualifyingChildAgeExclusive;
   const ctcChildren = input.dependents.filter(
     dependent => dependent.relationship === 'child' && dependent.age < childAge,
   ).length;
@@ -359,10 +446,10 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
 
   // Earned income for both credits: wages plus net profit less half of self-employment tax.
   const earnedIncome = line1z + netProfit - selfEmploymentTax.deductiblePart;
-  const education = educationCredits(input, line11a);
+  const education = educationCredits(taxYear, input, line11a);
   const line20 = Math.min(education.nonrefundableBeforeLimit, line18);
-  const line27a = earnedIncomeCredit(input, filers, eicChildren, earnedIncome, line11a);
-  const child = childTaxCredits({
+  const line27a = earnedIncomeCredit(taxYear, input, filers, eicChildren, earnedIncome, line11a);
+  const child = childTaxCredits(taxYear, {
     joint,
     agi: Math.max(0, line11a),
     children: ctcChildren,
@@ -385,19 +472,6 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
   const line29 = education.refundable;
   const line32a = line27a + line28 + line29;
 
-  const schedule3A = calculateSchedule3A({
-    line32a,
-    line31: 0,
-    line24a,
-    schedule2Line20: 0,
-    ruleInForce: input.refundedCreditRuleInForce,
-    answer: input.refundedCreditAnswer,
-  });
-  const balance = (line32b: number): number => line25d + line32a - line32b - line24a;
-  const line32b = schedule3A.line32b;
-  const line32c = line32b === null ? null : line32a - line32b;
-  const difference = line32b === null ? null : balance(line32b);
-
   if (joint === false && input.filingStatus === 'married_separate') {
     checks.push(
       'Married filing separately: the earned income credit is left at zero. A separated spouse with a child can qualify in some cases. See Publication 596, Rule 3.',
@@ -410,10 +484,10 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
   }
   if (netProfit > 0) {
     checks.push(
-      'Self-employment: the business income deduction (Form 1040, line 13b) is not included, so the tax shown can be too high.',
+      `Self-employment: the business income deduction (Form 1040, line ${taxYear === 2025 ? '13a' : '13b'}) is not included, so the tax shown can be too high.`,
     );
   }
-  if (education.total > 0) {
+  if (taxYear === 2026 && education.total > 0) {
     // 26 U.S.C. 25A(g)(1), for tax years after 2025, and Form 8863 (2026), Before you begin. The app
     // cannot see whether a number is valid for work or when it was issued, so a person has to check.
     // One spouse being enough is how the draft 2026 Form 1040 instructions read the law.
@@ -429,12 +503,42 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
       'Check that each filer and child has a Social Security number valid for work, issued by the return due date.',
     );
   }
+  if (input.dependents.some(dependent => dependent.relationship === 'child' && !isEicChild(dependent))) {
+    checks.push(
+      'Earned income credit: a child aged 19 or older is not counted. A full-time student under 24, or a child who is permanently and totally disabled, can count. Check Publication 596, Rule 8.',
+    );
+  }
   checks.push(
-    'The app does not ask about tips, overtime, car loan interest (Schedule 1-A) or gifts to charity (line 12f). Any of these can lower the tax.',
+    taxYear === 2025
+      ? 'The app does not ask about tips, overtime or car loan interest (Schedule 1-A). Any of these can lower the tax.'
+      : 'The app does not ask about tips, overtime, car loan interest (Schedule 1-A) or gifts to charity (line 12f). Any of these can lower the tax.',
   );
 
+  const details: Form1040Details = {
+    totals: {
+      totalIncome: line9,
+      adjustedGrossIncome: line11a,
+      standardDeduction: line12e,
+      seniorDeduction: line13a,
+      taxableIncome: line15,
+      incomeTax: line16,
+      childAndDependentCredit: line19,
+      educationCreditAgainstTax: line20,
+      totalTax: line24a,
+      federalWithholding: line25d,
+      earnedIncomeCredit: line27a,
+      additionalChildTaxCredit: line28,
+      refundableCredits: line32a,
+    },
+    ...(gross > 0 ? { scheduleC: { gross, expenses, netProfit } } : {}),
+    selfEmploymentTax,
+    education,
+    children: { childTaxCredit: ctcChildren, earnedIncomeCredit: eicChildren, otherDependents },
+    earnedIncomeCreditAtAnyYoungerAge: earnedIncomeCredit(taxYear, input, filers, eicChildren, earnedIncome, line11a, 0),
+    checks,
+  };
   return {
-    taxYear: TAX_YEAR,
+    details,
     lines: {
       line1z,
       lines2bTo7a,
@@ -458,6 +562,52 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
       line28,
       line29,
       line32a,
+    },
+  };
+}
+
+export function calculateForm1040For2025(input: Form1040Input): Form1040Result2025 {
+  const { details, lines } = figureLines(2025, input);
+  // The 2025 form puts these three amounts on lines 13b, 24 and 32.
+  const { line13a: line13b, line24a: line24, line32a: line32, ...sameLines } = lines;
+  const line33 = lines.line25d + line32;
+  const difference = line33 - line24;
+  return {
+    ...details,
+    taxYear: 2025,
+    lines: {
+      ...sameLines,
+      line13b,
+      line24,
+      line32,
+      line33,
+      line34: Math.max(0, difference),
+      line37: Math.max(0, -difference),
+    },
+    refundOrOwed: difference,
+  };
+}
+
+export function calculateForm1040For2026(input: Form1040Input2026): Form1040Result2026 {
+  const { details, lines } = figureLines(2026, input);
+  const { line24a, line25d, line32a } = lines;
+  const schedule3A = calculateSchedule3A({
+    line32a,
+    line31: 0,
+    line24a,
+    schedule2Line20: 0,
+    ruleInForce: input.refundedCreditRuleInForce,
+    answer: input.refundedCreditAnswer,
+  });
+  const balance = (line32b: number): number => line25d + line32a - line32b - line24a;
+  const line32b = schedule3A.line32b;
+  const line32c = line32b === null ? null : line32a - line32b;
+  const difference = line32b === null ? null : balance(line32b);
+  return {
+    ...details,
+    taxYear: 2026,
+    lines: {
+      ...lines,
       line32b,
       line32c,
       line33: line32c === null ? null : line25d + line32c,
@@ -469,10 +619,5 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
       creditsPaidOut: balance(0),
       creditsNotPaidOut: balance(schedule3A.ruleInForce ? schedule3A.line6 : 0),
     },
-    ...(gross > 0 ? { scheduleC: { gross, expenses, netProfit } } : {}),
-    selfEmploymentTax,
-    education,
-    children: { childTaxCredit: ctcChildren, earnedIncomeCredit: eicChildren, otherDependents },
-    checks,
   };
 }

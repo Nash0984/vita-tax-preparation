@@ -553,14 +553,22 @@ test('tax year 2026 amounts match the final IRS sources', () => {
   assert.equal(getFederalAmericanOpportunityCreditParameters(2026).refundableCreditPercent, 40);
 });
 
-test('the 2026 amounts are not borrowed for a year with no record', () => {
+// Rev. Proc. 2024-40, section 2.15(3); Schedule 1-A, Schedule 8812 and Schedule SE for 2025.
+test('the 2025 amounts for age, other dependents and self-employment are their own records', () => {
+  assert.deepEqual(getFederalAdditionalStandardDeduction(2025), {unmarried: 2000, married: 1600});
+  assert.equal(getFederalSeniorDeduction(2025).perPerson, 6000);
+  assert.equal(getFederalSelfEmploymentTax(2025).socialSecurityMaximum, 176100);
+  assert.equal(getFederalOtherDependentCredit(2025), 500);
+});
+
+test('the 2025 and 2026 amounts are not borrowed for a year with no record', () => {
   for (const read of [
     getFederalAdditionalStandardDeduction,
     getFederalSeniorDeduction,
     getFederalSelfEmploymentTax,
     getFederalOtherDependentCredit,
   ]) {
-    assert.throws(() => read(2025), ManualReviewRequiredError);
+    assert.throws(() => read(2024), ManualReviewRequiredError);
     assert.throws(() => read(2027), ManualReviewRequiredError);
   }
 });

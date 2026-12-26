@@ -80,7 +80,9 @@ export function regularIncomeTax(
 /**
  * The EIC Table amount for one income. A band that holds the income where the
  * credit reaches its maximum, or where it starts to fall, is printed as the
- * maximum. The last band ends at the income where the credit is gone.
+ * maximum. When it starts to fall exactly where a band begins, as at $23,350 in
+ * 2025, that band is figured at its middle. The last band ends at the income
+ * where the credit is gone.
  */
 export function earnedIncomeCreditTableAmount(
   income: number,
@@ -93,8 +95,10 @@ export function earnedIncomeCreditTableAmount(
   const from = Math.floor(income / EIC_BAND_WIDTH) * EIC_BAND_WIDTH;
   const to = Math.min(from + EIC_BAND_WIDTH, creditEnds);
   const phaseOutStart = parameters.phaseOutStart[range];
-  const holds = (amount: number): boolean => amount >= from && amount < to;
-  if (holds(parameters.earnedIncomeLimit) || holds(phaseOutStart)) return parameters.maxCredit;
+  const { earnedIncomeLimit } = parameters;
+  const reachesMaximum = earnedIncomeLimit >= from && earnedIncomeLimit < to;
+  const startsToFall = phaseOutStart > from && phaseOutStart < to;
+  if (reachesMaximum || startsToFall) return parameters.maxCredit;
 
   const middle = from + to; // half dollars
   if (middle < parameters.earnedIncomeLimit * HALF_DOLLARS) {

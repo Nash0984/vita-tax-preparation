@@ -28,11 +28,14 @@ import {
 import { Form1040Generator } from '../tax/form1040Generator';
 import { Form502Generator } from '../tax/form502Generator';
 import { eFileIsOpenFor } from '@shared/taxYears';
+import { storedForm1040For2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
 import type { ClientAnswers2026 } from '@shared/clientQuestions2026';
 import { calculateAndStore2026Return } from './calculate2026Return';
 import { clientQuestionsStatus, saveClientAnswers } from './clientAnswers';
-import { ReturnFactsMissingError, TAX_YEAR_2026 } from './taxYear2026Return';
+import { form1040ReturnFacts, ReturnFactsMissingError } from './form1040ReturnFacts';
+import { figuresToStoreFor2025, TAX_YEAR_2025 } from './taxYear2025Return';
+import { TAX_YEAR_2026 } from './taxYear2026Return';
 
 const router = Router();
 
@@ -133,6 +136,7 @@ router.get(
         {
           taxYear: federalReturn.taxYear,
           ...(eFileIsOpenFor(federalReturn.taxYear) ? {} : { includeWatermark: true }),
+          form1040For2025: storedForm1040For2025(federalReturn.form1040Data) ?? undefined,
           form1040For2026: storedForm1040For2026(federalReturn.form1040Data) ?? undefined,
         },
       );
@@ -241,10 +245,10 @@ const editableReturnFields = z
   .partial()
   .strict();
 
-/** The 2026 form lines come only from the calculation, never from the request body. */
+/** The form lines come only from the calculation, never from the request body. */
 function withoutFiguredLines<T extends { form1040Data?: Record<string, unknown> | null }>(content: T): T {
-  if (!content.form1040Data || !('form1040For2026' in content.form1040Data)) return content;
-  const { form1040For2026: _figured, ...entered } = content.form1040Data;
+  if (!content.form1040Data) return content;
+  const { form1040For2025: _figured2025, form1040For2026: _figured2026, ...entered } = content.form1040Data;
   return { ...content, form1040Data: entered };
 }
 
@@ -473,38 +477,43 @@ router.post(
         });
         return;
       }
-      const input: VITATaxInput = {
-        filingStatus: (ret.filingStatus ||
-          'single') as VITATaxInput['filingStatus'],
-        taxYear: ret.taxYear,
-        wages: Number(income.w2Income ?? income.wages ?? 0),
-        // Interest and dividends, and any other taxable income the preparer entered (cents).
-        otherIncome: investmentIncome + Number(income.otherIncome ?? 0),
-        investmentIncome,
-        selfEmploymentIncome: income.selfEmploymentIncome
-          ? Number(income.selfEmploymentIncome)
-          : undefined,
-        businessExpenses: income.businessExpenses
-          ? Number(income.businessExpenses)
-          : undefined,
-        numberOfQualifyingChildren: Number(
-          data.numberOfQualifyingChildren ?? data.dependents?.length ?? 0,
-        ),
-        dependents: Number(
-          Array.isArray(data.dependents)
-            ? data.dependents.length
-            : (data.dependents ?? 0),
-        ),
+      const marylandFacts = {
         marylandCounty: county,
         marylandResidentMonths: Number(data.marylandResidentMonths ?? 12),
       };
+      const input: VITATaxInput = ret.taxYear === TAX_YEAR_2025
+        ? { ...form1040ReturnFacts(ret, TAX_YEAR_2025), ...marylandFacts }
+        : {
+            filingStatus: (ret.filingStatus ||
+              'single') as VITATaxInput['filingStatus'],
+            taxYear: ret.taxYear,
+            wages: Number(income.w2Income ?? income.wages ?? 0),
+            // Interest and dividends, and any other taxable income the preparer entered (cents).
+            otherIncome: investmentIncome + Number(income.otherIncome ?? 0),
+            investmentIncome,
+            selfEmploymentIncome: income.selfEmploymentIncome
+              ? Number(income.selfEmploymentIncome)
+              : undefined,
+            businessExpenses: income.businessExpenses
+              ? Number(income.businessExpenses)
+              : undefined,
+            numberOfQualifyingChildren: Number(
+              data.numberOfQualifyingChildren ?? data.dependents?.length ?? 0,
+            ),
+            dependents: Number(
+              Array.isArray(data.dependents)
+                ? data.dependents.length
+                : (data.dependents ?? 0),
+            ),
+            ...marylandFacts,
+          };
 
       const calc = county
         ? { ...(await vitaTaxRulesEngine.calculateTax(input)), stateSupport: 'maryland' as const }
         : await (async () => {
             const { marylandCounty: _county, marylandResidentMonths: _months, ...federalInput } = input;
             const federalTax = await vitaTaxRulesEngine.calculateFederalOnly(federalInput);
-            // totalFederalTax is negative when the household gets money back.
+            // Before tax withheld: totalFederalTax is negative when the credits are more than the tax.
             return {
               federalTax,
               totalRefund: federalTax.totalFederalTax < 0 ? Math.abs(federalTax.totalFederalTax) : 0,
@@ -512,12 +521,23 @@ router.post(
             };
           })();
 
-      await storage.updateFederalTaxReturn(ret.id, {
-        adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
-        taxableIncome: calc.federalTax.taxableIncome,
-        totalTax: calc.federalTax.totalFederalTax,
-        refundAmount: calc.totalRefund,
-      });
+      const { form1040 } = calc.federalTax;
+      const figures2025 = form1040?.taxYear === TAX_YEAR_2025 ? figuresToStoreFor2025(form1040) : null;
+      await storage.updateFederalTaxReturn(
+        ret.id,
+        figures2025
+          ? {
+              // The federal lines alone. Maryland tax is not part of the Form 1040 refund.
+              ...figures2025.columns,
+              form1040Data: { ...record(ret.form1040Data), form1040For2025: figures2025.stored },
+            }
+          : {
+              adjustedGrossIncome: calc.federalTax.adjustedGrossIncome,
+              taxableIncome: calc.federalTax.taxableIncome,
+              totalTax: calc.federalTax.totalFederalTax,
+              refundAmount: calc.totalRefund,
+            },
+      );
       // New totals change the filing; earlier XML, review and signature lapse.
       await voidFilingApprovals(ret.id, ret.tenantId);
       const updated = await storage.getFederalTaxReturn(ret.id);

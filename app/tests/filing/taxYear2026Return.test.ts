@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import {
-  inputFor2026,
-  figuresToStoreFor2026,
-  reviewDocumentFor2026,
-  ReturnFactsMissingError,
-} from '../../server/filing/taxYear2026Return';
+import { form1040ReturnFacts, ReturnFactsMissingError } from '../../server/filing/form1040ReturnFacts';
+import { figuresToStoreFor2026, reviewDocumentFor2026 } from '../../server/filing/taxYear2026Return';
 import { buildReturnDocumentData } from '../../server/filing/returnDocumentData';
-import { calculateForm1040For2026 } from '../../server/tax/authority/programs/federal/income-tax/form-1040-tax-year-2026';
+import { calculateForm1040For2026 } from '../../server/tax/authority/programs/federal/income-tax/form-1040-line-by-line';
 import { Form1040Generator } from '../../server/tax/form1040Generator';
 import { storedForm1040For2026 } from '../../shared/form1040For2026';
 
@@ -51,7 +47,7 @@ const SEALS = [
 
 describe('facts a 2026 return needs', () => {
   it('reads every age and the withholding from the stored form', () => {
-    expect(inputFor2026(ret())).toEqual({
+    expect(form1040ReturnFacts(ret(), 2026)).toEqual({
       taxpayerAge: 36,
       taxpayerIsBlind: false,
       spouseAge: 35,
@@ -76,12 +72,12 @@ describe('facts a 2026 return needs', () => {
     ['the spouse', { ...formData, spouseInfo: { ...formData.spouseInfo, age: '' } }],
     ['dependent 2', { ...formData, dependents: [formData.dependents[0], { ...formData.dependents[1], age: null }] }],
   ])('refuses without the age of %s and says whose it is', (whose, data) => {
-    expect(() => inputFor2026(ret(data))).toThrow(ReturnFactsMissingError);
-    expect(() => inputFor2026(ret(data))).toThrow(new RegExp(`age of ${whose} `));
+    expect(() => form1040ReturnFacts(ret(data), 2026)).toThrow(ReturnFactsMissingError);
+    expect(() => form1040ReturnFacts(ret(data), 2026)).toThrow(new RegExp(`age of ${whose} `));
   });
 
   it('refuses a filing status the 2026 calculation does not cover', () => {
-    expect(() => inputFor2026(ret(formData, 'widow'))).toThrow(/not supported for 2026/);
+    expect(() => form1040ReturnFacts(ret(formData, 'widow'), 2026)).toThrow(/not supported for 2026/);
   });
 });
 

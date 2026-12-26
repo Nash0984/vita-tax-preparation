@@ -106,7 +106,7 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
     expect(r.federal.incomeTaxBeforeCredits).toBe(638);
   });
 
-  it('agrees with the independent EITC formula', async () => {
+  it('agrees with the EIC Table lookup', async () => {
     for (const wages of [10000, 20000, 30000, 45000, 60000]) {
       const r = await run(wages);
       const formula = computeFederalEitc({
@@ -116,7 +116,7 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
         earnedIncome: wages,
         adjustedGrossIncome: wages,
       });
-      expect(Math.abs(r.federal.earnedIncomeCredit - formula.credit)).toBeLessThanOrEqual(1);
+      expect(r.federal.earnedIncomeCredit).toBe(formula.credit);
     }
   });
 
@@ -150,7 +150,8 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
     it.each([
       [2000, 1, 0],
       [2500, 1, 0],
-      [2501, 1, 0.15],
+      [2501, 1, 0],
+      [2510, 1, 2],
       [10000, 2, 1125],
       [20000, 1, 1700],
       [23000, 2, 3075],
@@ -160,20 +161,15 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
       expect(r.federal.childTaxCredit).toBeCloseTo(expected, 2);
     });
 
-    it('does not limit by the 15% test with 3 or more children, and says so', async () => {
+    it('limits by the 15% test with 3 or more children too, and says the credit can be higher', async () => {
+      // Schedule 8812, Part II-B needs W-2 boxes 4 and 6, which the estimate does not ask for.
       const r = await hoh(10000, 3);
-      expect(r.federal.childTaxCredit).toBe(5100);
-      expect(r.warnings.join()).toMatch(/Credit Limit Worksheet B/);
+      expect(r.federal.childTaxCredit).toBe(1125);
+      expect(r.warnings.join()).toMatch(/can be too low/);
     });
 
-    it('says the rule has not been checked by a person while its review status is unverified', async () => {
-      const r = await hoh(10000, 1);
-      expect(r.warnings.join()).toMatch(/no person has checked it/);
-      expect(r.warnings.join()).toMatch(/irs\.gov\/instructions\/i1040s8/);
-    });
-
-    it('shows no credit warning when the child credit only offsets tax', async () => {
-      expect((await run(60000)).warnings).toEqual([]);
+    it('says that no person has compared all the 2025 amounts yet', async () => {
+      expect((await hoh(10000, 1)).warnings.join()).toMatch(/No person has compared all of them/);
     });
   });
 

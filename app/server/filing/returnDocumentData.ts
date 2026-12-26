@@ -1,3 +1,4 @@
+import { storedForm1040For2025, type Form1040LineKey2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026, type Form1040LineKey2026 } from '@shared/form1040For2026';
 import type { Form1040PersonalInfo } from '../tax/form1040Generator';
 import type {
@@ -68,13 +69,45 @@ function withLinesFor2026(data: JsonRecord): JsonRecord {
   };
 }
 
+/** The stored 2025 form lines, in the shape the printed copy and the filing XML read. Cents. */
+function withLinesFor2025(data: JsonRecord): JsonRecord {
+  const stored = storedForm1040For2025(data);
+  if (!stored) return data;
+  const cents = (key: Form1040LineKey2025) => stored.lines[key] * 100;
+  return {
+    ...data,
+    calculations: {
+      totalIncome: cents('line9'),
+      adjustedGrossIncome: cents('line11a'),
+      taxableIncome: cents('line15'),
+      incomeTax: cents('line16'),
+      totalTax: cents('line24'),
+      // Line 21 of the form. The refundable credits are payments, on line 32.
+      totalCredits: cents('line19') + cents('line20'),
+      refund: cents('line34') - cents('line37'),
+    },
+    deductions: {
+      deduction: cents('line12e') + cents('line13b'),
+      standardDeductionAmount: cents('line12e'),
+    },
+    credits: {
+      eitc: cents('line27a'),
+      childTaxCredit: cents('line19'),
+      additionalChildTaxCredit: cents('line28'),
+      educationCredits: cents('line20') + cents('line29'),
+      nonRefundableCredits: cents('line19') + cents('line20'),
+      refundableCredits: cents('line32'),
+    },
+  };
+}
+
 /**
  * Personal information, tax input and tax result for the Form 1040 and
  * Form 502 generators, read from a stored return. Both the PDF route and the
  * e-file XML step use it, so the signed XML and the PDF show the same figures.
  */
 export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any) {
-  const federalData = withLinesFor2026(record(federalReturn.form1040Data));
+  const federalData = withLinesFor2025(withLinesFor2026(record(federalReturn.form1040Data)));
   const taxpayer = record(federalData.taxpayerInfo ?? federalData.taxpayer);
   const spouse = record(federalData.spouseInfo ?? federalData.spouse);
   const address = record(federalData.address);

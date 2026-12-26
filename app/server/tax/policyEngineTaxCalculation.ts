@@ -14,9 +14,10 @@ import type {
 } from './taxDocumentExtraction';
 import { createLogger } from '../platform/logger.service';
 import {
-  TAX_YEAR as FORM_1040_LINE_YEAR,
+  isForm1040LineYear,
+  type Form1040Result2025,
   type Form1040Result2026,
-} from './authority/programs/federal/income-tax/form-1040-tax-year-2026';
+} from './authority/programs/federal/income-tax/form-1040-line-by-line';
 import { vitaTaxRulesEngine } from './authority/programs/maryland/income-tax/current/tax-rules-engine';
 
 const logger = createLogger('PolicyEngineTaxCalculation');
@@ -115,8 +116,8 @@ export interface TaxCalculationResult {
   };
   marginalTaxRate: number;
   effectiveTaxRate: number;
-  /** Every form line in whole dollars. Tax year 2026 only. */
-  form1040?: Form1040Result2026;
+  /** Every form line in whole dollars. Tax years 2025 and 2026. */
+  form1040?: Form1040Result2025 | Form1040Result2026;
 }
 
 export interface CombinedBenefitsTaxResult {
@@ -211,7 +212,7 @@ export class PolicyEngineTaxCalculationService {
       numberOfStudents: input.dependents?.filter(
         (d) => d.studentStatus === 'full_time',
       ).length,
-      ...(input.taxYear === FORM_1040_LINE_YEAR && {
+      ...(isForm1040LineYear(input.taxYear) && {
         investmentIncome:
           (input.interestIncome || 0) + (input.dividendIncome || 0) + (input.capitalGains || 0),
         taxpayerAge: input.taxpayer.age,
@@ -278,46 +279,51 @@ export class PolicyEngineTaxCalculationService {
   }
 
   /**
-   * Tax year 2026. `refund` counts the credits as paid out. When Schedule 3-A
-   * still needs the filer's answer, `form1040.schedule3A.answerNeeded` says so.
+   * Tax years 2025 and 2026. For 2026 `refund` counts the credits as paid out. When
+   * Schedule 3-A still needs the filer's answer, `form1040.schedule3A.answerNeeded` says so.
    */
   private taxResultFromFormLines(
     fed: Awaited<ReturnType<typeof vitaTaxRulesEngine.calculateFederalOnly>>,
-    form1040: Form1040Result2026,
+    form1040: Form1040Result2025 | Form1040Result2026,
   ): TaxCalculationResult {
-    const { lines, refundOrOwed } = form1040;
+    const { totals, education } = form1040;
     const cents = (dollars: number) => dollars * 100;
+    const refund =
+      form1040.taxYear === 2025
+        ? form1040.refundOrOwed
+        : form1040.schedule3A.line32b
+          ? form1040.refundOrOwed.creditsNotPaidOut
+          : form1040.refundOrOwed.creditsPaidOut;
     return {
-      totalIncome: cents(lines.line9),
-      adjustedGrossIncome: cents(lines.line11a),
-      deduction: cents(lines.line14),
-      taxableIncome: cents(lines.line15),
+      totalIncome: cents(totals.totalIncome),
+      adjustedGrossIncome: cents(totals.adjustedGrossIncome),
+      deduction: cents(totals.standardDeduction + totals.seniorDeduction),
+      taxableIncome: cents(totals.taxableIncome),
       taxableSocialSecurity: 0,
-      incomeTax: cents(lines.line16),
+      incomeTax: cents(totals.incomeTax),
       totalCredits: fed.totalCredits,
-      totalTax: cents(lines.line24a),
-      eitc: cents(lines.line27a),
-      childTaxCredit: cents(lines.line19 + lines.line28),
-      additionalChildTaxCredit: cents(lines.line28),
+      totalTax: cents(totals.totalTax),
+      eitc: cents(totals.earnedIncomeCredit),
+      childTaxCredit: cents(totals.childAndDependentCredit + totals.additionalChildTaxCredit),
+      additionalChildTaxCredit: cents(totals.additionalChildTaxCredit),
       premiumTaxCredit: 0,
       childDependentCareCredit: 0,
-      educationCredits: cents(form1040.education.total),
-      federalWithholding: cents(lines.line25d),
+      educationCredits: cents(education.total),
+      federalWithholding: cents(totals.federalWithholding),
       estimatedTaxPayments: 0,
-      refund: cents(
-        form1040.schedule3A.line32b ? refundOrOwed.creditsNotPaidOut : refundOrOwed.creditsPaidOut,
-      ),
+      refund: cents(refund),
       deductionBreakdown: {
-        standardDeduction: cents(lines.line12e),
+        standardDeduction: cents(totals.standardDeduction),
         itemizedDeduction: 0,
         usedStandardDeduction: true,
       },
       creditBreakdown: {
-        nonRefundableCredits: cents(lines.line19 + lines.line20),
-        refundableCredits: cents(lines.line32a),
+        nonRefundableCredits: cents(totals.childAndDependentCredit + totals.educationCreditAgainstTax),
+        refundableCredits: cents(totals.refundableCredits),
       },
       marginalTaxRate: 0,
-      effectiveTaxRate: lines.line11a > 0 ? (lines.line24a / lines.line11a) * 100 : 0,
+      effectiveTaxRate:
+        totals.adjustedGrossIncome > 0 ? (totals.totalTax / totals.adjustedGrossIncome) * 100 : 0,
       form1040,
     };
   }

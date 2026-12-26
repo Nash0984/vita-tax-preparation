@@ -6,7 +6,7 @@ Bottom line: the app figures a 2026 federal return from the final 2026 forms and
 
 | Part | File | Source |
 | --- | --- | --- |
-| Form 1040, line by line | `app/server/tax/authority/programs/federal/income-tax/form-1040-tax-year-2026.ts` | Form 1040 (2026), Schedules 8812, 1-A, 2 and SE, Form 8863. All final |
+| Form 1040, line by line | `app/server/tax/authority/programs/federal/income-tax/form-1040-line-by-line.ts` | Form 1040 (2026), Schedules 8812, 1-A, 2 and SE, Form 8863. All final |
 | Tax Table and EIC Table | `irs-table-method.ts`, same folder | Publication 1040 (2026), Aug 28, 2026 |
 | Schedule 3-A | `schedule-3-a.ts`, same folder | IRS draft created 6/24/26, and T.D. 10064 |
 | Pause switch for the rule | `refunded-credit-rule-setting.ts`, same folder | `VITA_REFUNDED_CREDIT_RULE`, see README |
@@ -71,9 +71,9 @@ Read the sources again, record the production schema version in `MEF_1040_SCHEMA
 
 The 2026 amounts carry `reviewStatus: unverified` until a person compares them with the IRS pages. IRS files could not be downloaded here, only read, so these records say `documentHashStatus: not_captured` in place of a file hash.
 
-## How 2026 differs from the 2025 calculation
+## How the calculation works
 
-The 2025 calculation is unchanged. For 2026 only:
+The 2025 calculation has followed the same steps since December 26, 2026, with its own amounts. See `2026-12-26-tax-year-2025-calculation.md`. Schedule 3-A and the education credit number check are for 2026 only.
 
 - Age matters. Age 65 or older and blindness add to the standard deduction, and Schedule 1-A adds the senior deduction. The earned income credit with no child needs a filer aged 25 to 64.
 - Each dependent's age decides the child tax credit (under 17), the $500 credit for other dependents and the earned income credit (under 19, or under 24 as a full-time student).
