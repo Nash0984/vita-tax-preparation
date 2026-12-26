@@ -12,8 +12,8 @@ interface DemoPersona {
   role: string;
 }
 
-/** Where each practice persona starts. */
-const DEMO_START: Record<string, string> = { taxpayer: '/dashboard' };
+/** Where a practice persona starts: taxpayers (the filer and the spouse) see their returns, staff see the intakes. */
+const demoStart = (persona: { role: string }) => (persona.role === 'taxpayer' ? '/dashboard' : '/prepare');
 
 /**
  * Practice sign-in. The server answers 404 unless the deployment turned the demo switch on, and a
@@ -48,7 +48,7 @@ function DemoSignIn() {
     try {
       await api.post('/api/auth/demo/sign-in', { persona: persona.key });
       await refresh();
-      navigate(DEMO_START[persona.key] ?? '/prepare');
+      navigate(demoStart(persona));
     } catch (err) {
       setError(errorMessage(err));
     } finally {

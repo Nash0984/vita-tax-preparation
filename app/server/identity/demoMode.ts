@@ -185,8 +185,11 @@ const productionDeps: DemoDeps = {
   resetData: () => resetDemoData(),
   ensureUser: ensureDemoUser,
   async seedPracticeData() {
-    const taxpayer = await ensureDemoUser(DEMO_PERSONAS.find(p => p.key === 'taxpayer')!);
-    const preparer = await ensureDemoUser(DEMO_PERSONAS.find(p => p.key === 'preparer')!);
+    // Every persona exists after the first sign-in, so staff can link the demo spouse before that account signs in.
+    const accounts = new Map<string, DemoUser>();
+    for (const persona of DEMO_PERSONAS) accounts.set(persona.key, await ensureDemoUser(persona));
+    const taxpayer = accounts.get('taxpayer')!;
+    const preparer = accounts.get('preparer')!;
     await withInitialAdminDatabaseContext(DEMO_TENANT_ID, tenantDb =>
       seedPracticeHouseholds(tenantDb as never, DEMO_TENANT_ID, taxpayer.id, preparer.id),
     );
