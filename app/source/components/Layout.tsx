@@ -50,6 +50,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                 <NavLink to="/dashboard">My taxes</NavLink>
                 <NavLink to="/intake">Start return</NavLink>
                 {isStaff ? <NavLink to="/prepare">Prepare returns</NavLink> : null}
+                {hasRole(user, ['vita_preparer', 'vita_site_coordinator', 'admin']) ? (
+                  <NavLink to="/carryforward">Returning clients</NavLink>
+                ) : null}
                 {isStaff ? (
                   <NavLink to="/quality-review">
                     Quality review and e-file
