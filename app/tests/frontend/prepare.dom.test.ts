@@ -340,6 +340,51 @@ describe('Prepare return', () => {
     expect(container.textContent).toContain('Every step is done');
   });
 
+  it('sends blindness, full-time student, and disability checkboxes when checked and restores them on load', async () => {
+    const saved = { ...joint, returnId: 'ret-flags', returnStatus: 'draft' };
+    patch.mockResolvedValue({});
+    get.mockImplementation(async (url: string) => {
+      if (url === '/api/intake/queue') return { sessions: [saved] };
+      if (url === '/api/returns/ret-flags') {
+        return {
+          return: {
+            id: 'ret-flags',
+            status: 'draft',
+            efileStatus: 'draft',
+            adjustedGrossIncome: null,
+            taxableIncome: null,
+            totalTax: null,
+            refundAmount: null,
+            form1040Data: {
+              taxpayerInfo: { firstName: 'Jordan', lastName: 'Practice-Family', ssn: '900-70-0201', age: 66, isBlind: true },
+              spouseInfo: { firstName: 'Alex', lastName: 'Practice-Family', ssn: '900-70-0202', age: 65 },
+              address: { street: '2 Practice Lane', city: 'Columbus', state: 'OH', zipCode: '43215' },
+              income: { w2Income: 5200000, federalWithholding: 0, interest: 0, otherIncome: 0 },
+              dependents: [{ firstName: 'Robin', lastName: 'Practice-Family', ssn: '900-70-0203', age: 21, relationship: 'child', fullTimeStudent: true }],
+            },
+          },
+        };
+      }
+      if (url === '/api/ret-flags/readiness') return { ready: false, missing: [] };
+      throw new Error(`unexpected GET ${url}`);
+    });
+    await render(React.createElement(PrepareReturn, { intakeId: 'in-2' }));
+    expect(input('Taxpayer is legally blind').checked).toBe(true);
+    expect(input('Spouse is legally blind').checked).toBe(false);
+    expect(input('Full-time student').checked).toBe(true);
+    expect(input('Permanently and totally disabled').checked).toBe(false);
+
+    await click(input('Spouse is legally blind'));
+    await click(input('Permanently and totally disabled'));
+    await click(button('Save the return')!);
+
+    const patched = patch.mock.calls.find(call => call[0] === '/api/returns/ret-flags')![1];
+    expect(patched.form1040Data.taxpayerInfo.isBlind).toBe(true);
+    expect(patched.form1040Data.spouseInfo.isBlind).toBe(true);
+    expect(patched.form1040Data.dependents[0].fullTimeStudent).toBe(true);
+    expect(patched.form1040Data.dependents[0].permanentlyDisabled).toBe(true);
+  });
+
   it('says so when the intake is not in the list, and shows a server refusal', async () => {
     queue([single]);
     await render(React.createElement(PrepareReturn, { intakeId: 'nope' }));
