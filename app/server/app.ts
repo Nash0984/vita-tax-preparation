@@ -28,6 +28,7 @@ import {
   notFoundHandler,
 } from './platform/errorHandler';
 import { logger } from './platform/logger.service';
+import { railwayClientAddress } from './platform/clientAddress';
 import { pool } from './platform/db';
 import { createReadinessHandler } from './platform/readiness';
 import authRoutes from './identity/auth.routes';
@@ -222,6 +223,7 @@ export function createApp(
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  app.use(railwayClientAddress());
 
   // Artifact routing preserves the public prefix when forwarding requests.
   // Strip it before the original /api and SPA routes handle the request.

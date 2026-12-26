@@ -56,6 +56,14 @@ try {
   process.exit(1);
 }
 
+// The database owner address belongs to the deploy steps. The start command removes it.
+if (process.env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL) {
+  logger.error(
+    'JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL is set in the web process. Start it with env -u JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL.',
+  );
+  process.exit(1);
+}
+
 // ---- 1. Network egress guard (before anything can make a request) --------
 installIntegrationGuard();
 

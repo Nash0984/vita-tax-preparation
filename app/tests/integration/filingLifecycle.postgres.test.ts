@@ -293,6 +293,7 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const ledger = sql('SELECT migration_id FROM jawn_vita_efile_diy._migration_runner_history ORDER BY migration_id');
     expect(ledger.split('\n')).toEqual(discoverVitaMigrations().map(m => m.id));
     migrate(); // An existing install must also be safe to start again.
+    delete env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL; // The web process refuses to start with the owner address.
     expect(sql('SELECT migration_id FROM jawn_vita_efile_diy._migration_runner_history ORDER BY migration_id')).toBe(ledger);
 
     const hash = hashPassword(password);

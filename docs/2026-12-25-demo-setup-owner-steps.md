@@ -54,7 +54,7 @@ The deploy steps run inside the build command, and the build sees the same setti
 
 ## Encryption inside Render
 
-Render's private-network connections use self-signed certificates, so `verify-full` cannot work there (https://render.com/docs/postgresql-creating-connecting, read 2026-12-25). The site and the deploy steps use encrypted connections without a certificate check for a Render private-network host only (a bare name like `dpg-abc123-a`). Every other remote host keeps `verify-full`, and `require` is refused for any host that is not a Render private-network host. Tests: `app/tests/platform/renderDatabase.test.ts`.
+Render's private-network connections use self-signed certificates, so `verify-full` cannot work there (https://render.com/docs/postgresql-creating-connecting, read 2026-12-25). The site and the deploy steps use encrypted connections without a certificate check for a Render private-network host (a bare name like `dpg-abc123-a`) or a Railway one (`docs/2026-12-26-railway-demo-settings.md`). Every other remote host keeps `verify-full`, and `require` is refused there. Tests: `app/tests/platform/privateNetworkDatabase.test.ts`.
 
 ## Tests
 
