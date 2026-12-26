@@ -4,6 +4,7 @@ import { QUALITY_REVIEW_CHECKLIST, CHECKLIST_SOURCE } from '@shared/qualityRevie
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner, useToast } from '../components/ui-lite';
 import { api, errorMessage } from '../lib/api';
 import { formatCurrency } from '../lib/format';
+import { compareIntake, type IntakeFacts } from '../lib/intakeCompare';
 import { Link } from '../lib/router';
 import { readinessLabel } from '../lib/readinessLabels';
 import {
@@ -18,6 +19,7 @@ import {
 
 interface ReturnDetail {
   id: string;
+  intakeSessionId?: string | null;
   filingStatus: string | null;
   taxYear: number;
   efileStatus: string;
@@ -69,6 +71,8 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
   const [contactMethod, setContactMethod] = useState('');
   const [adviceErrors, setAdviceErrors] = useState<{ id?: string; contact?: string }>({});
   const [reveal, setReveal] = useState(false);
+  const [intake, setIntake] = useState<IntakeFacts | null>(null);
+  const [intakeError, setIntakeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -78,6 +82,16 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
     ]);
     setDetail(response.return);
     setReadiness(ready);
+    const intakeId = response.return.intakeSessionId;
+    if (intakeId) {
+      try {
+        setIntake((await api.get<{ session: IntakeFacts }>(`/api/intake/${intakeId}`)).session);
+        setIntakeError(null);
+      } catch (error) {
+        setIntake(null);
+        setIntakeError(errorMessage(error));
+      }
+    }
   }, [returnId]);
 
   useEffect(() => {
@@ -193,6 +207,39 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
           {reveal ? 'Hide the SSNs' : 'Show the SSNs to check them'}
         </Button>
       </Card>
+
+      {detail.intakeSessionId ? (
+        <Card title="What the taxpayer reported at intake">
+          {intake ? (
+            <table className="ui-table">
+              <caption className="visually-hidden">The intake compared with the return</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Item</th>
+                  <th scope="col">At intake</th>
+                  <th scope="col">On the return</th>
+                  <th scope="col">Check</th>
+                </tr>
+              </thead>
+              <tbody>
+                {compareIntake(intake, detail).map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row">{row.label}</th>
+                    <td>{row.atIntake}</td>
+                    <td>{row.onReturn}</td>
+                    <td>{row.same === null ? 'Not compared' : row.same ? <Badge tone="success">Same</Badge> : <Badge tone="warning">Differs</Badge>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <Alert tone="warning" title="We could not read the intake">
+              {intakeError ?? 'The intake is not available.'}
+            </Alert>
+          )}
+          <p className="muted">Form 13614-C itself is on paper. Check items 3 to 5 against the paper form with the taxpayer.</p>
+        </Card>
+      ) : null}
 
       <Card title={`Quality review checklist (${QUALITY_REVIEW_CHECKLIST.length} items)`}>
         <p className="muted">{CHECKLIST_SOURCE}</p>

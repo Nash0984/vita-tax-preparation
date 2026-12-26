@@ -1,4 +1,5 @@
 import { Link } from '../lib/router';
+import RejectNoticePanel from '../components/RejectNoticePanel';
 import { useEffect, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
@@ -294,6 +295,7 @@ export default function ReviewQueue() {
         </Alert>
       ) : null}
 
+      <RejectNoticePanel />
       <ActionError message={actionError} />
       {actionNote ? (
         <Alert tone="info" title="Nothing was sent">

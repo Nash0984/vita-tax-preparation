@@ -23,3 +23,9 @@ A demo stack (local PostgreSQL, production build, demo sign-in) was driven in Ch
 ## Tests
 
 `returnSummary.test.ts` (status), `formatCents.test.ts`, `efileResponse.test.ts` (body of a refusal), `reviewQueue.dom.test.ts` (nothing-was-sent note, refund), `efileDashboard.dom.test.ts` (refund, never-checked banner). The taxpayer dashboard's refund line shares `formatCents` and has no page test of its own.
+
+## Correction: the "reviewed" status read the wrong field
+
+PR 62 made `ready` read "reviewed" only after a passed quality review, but it read `qualityReview.outcome`. The review is stored at `qualityReview.checklist.outcome`. After PR 62 no return ever read "reviewed", so the queue page showed no "Queue for e-file" button. Found by rerunning the browser walkthrough on merged code. The unit test used an invented shape, so it passed.
+
+Fixed: the status reads `qualityReview.checklist.outcome`. The unit test now uses the stored shape (and shows a top-level `outcome` does not count), and a real-PostgreSQL test runs prepare, attest and a passing review through the API and checks the list says "prepared" before and "reviewed" after.

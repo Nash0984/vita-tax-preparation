@@ -72,11 +72,15 @@ describe('toReturnSummary', () => {
     expect(toReturnSummary(row({ efileStatus: 'ready' })).efileStatus).toBe('ready');
   });
 
-  it('says "reviewed" only after a quality review passed', () => {
+  it('says "reviewed" only after a quality review passed, read from the shape the review is stored in', () => {
     const ready = { efileStatus: 'ready' } as const;
     expect(toReturnSummary(row(ready)).status).toBe('prepared');
-    expect(toReturnSummary(row({ ...ready, qualityReview: { outcome: 'failed' } as never })).status).toBe('prepared');
-    expect(toReturnSummary(row({ ...ready, qualityReview: { outcome: 'passed' } as never })).status).toBe('reviewed');
+    expect(toReturnSummary(row({ ...ready, qualityReview: { checklist: { outcome: 'failed' } } as never })).status).toBe('prepared');
+    expect(toReturnSummary(row({ ...ready, qualityReview: { checklist: { outcome: 'passed' } } as never })).status).toBe('reviewed');
+    // The advice record sits beside the checklist and does not change the answer.
+    expect(toReturnSummary(row({ ...ready, qualityReview: { checklist: { outcome: 'passed' }, advice: { advisedAt: 'x' } } as never })).status).toBe('reviewed');
+    // A top-level outcome is not where the review is stored.
+    expect(toReturnSummary(row({ ...ready, qualityReview: { outcome: 'passed' } as never })).status).toBe('prepared');
   });
 
   it('prefers the reject reason and falls back to the stored rejection reason', () => {
