@@ -142,6 +142,24 @@ describe('VitaCalculator page', () => {
     expect(container.textContent).toContain('This is an estimate.');
   });
 
+  it('hides the unapproved warning and badge when citations are verified', async () => {
+    post.mockResolvedValue({
+      taxYear: 2025,
+      federal: { totalIncome: 30000, adjustedGrossIncome: 30000, standardDeduction: 15750, taxableIncome: 14250, incomeTaxBeforeCredits: 1450, earnedIncomeCredit: 0, childTaxCredit: 0, totalFederalTax: 1450, federalWithholding: 2000, refundOrOwed: 550 },
+      citations: [{ id: 'us-04', citation: '26 U.S.C. § 63', title: 'Standard deduction', sourceUrl: 'https://example.test/63', approvalStatus: 'verified' }],
+      warnings: [],
+      notice: 'This is an estimate.',
+    });
+    await render(React.createElement(VitaCalculator));
+    await change(byLabel('Your wages'), '30000');
+    await act(async () => {
+      container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+    expect(container.textContent).not.toContain('These references have not been checked');
+    expect(container.textContent).not.toContain('Not yet checked');
+    expect(container.textContent).toContain('26 U.S.C. § 63');
+  });
+
   it('offers 2026, with both mileage rates and what Schedule 3-A can change', async () => {
     post.mockResolvedValue({
       taxYear: 2026,

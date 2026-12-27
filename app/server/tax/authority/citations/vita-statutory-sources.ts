@@ -51,9 +51,9 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     citation: '26 U.S.C. § 24',
     title: 'Child Tax Credit',
     fullText:
-      'There shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to $2,000 per qualifying child. The credit is partially refundable up to $1,700 per qualifying child as the Additional Child Tax Credit (ACTC) under section 24(h).',
+      'There shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to $2,000 per qualifying child. The credit is partially refundable as the Additional Child Tax Credit (ACTC) under section 24(d).',
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.htm',
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.pdf',
     crossReferences: ['26 U.S.C. § 152', '26 CFR § 1.24-1'],
     metadata: { creditAmount: 200000, refundableMax: 170000 },
   },
@@ -61,12 +61,12 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     jurisdictionCode: 'US',
     programCode: 'VITA',
     sourceType: 'statute',
-    citation: '26 U.S.C. § 24(h)',
+    citation: '26 U.S.C. § 24(d)',
     title: 'Additional Child Tax Credit (ACTC)',
     fullText:
       'The portion of the credit under subsection (a) which is refundable shall not exceed $1,700 per qualifying child for taxable years beginning in 2024.',
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.htm',
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.pdf',
     parentCitation: '26 U.S.C. § 24',
     metadata: { refundableMax: 170000, taxYear: 2024 },
   },
@@ -79,8 +79,8 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       "In the case of an eligible individual, there shall be allowed as a credit against the tax imposed by this subtitle for the taxable year an amount equal to the credit percentage of so much of the taxpayer's earned income for the taxable year as does not exceed the earned income amount.",
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.htm',
-    crossReferences: ['26 CFR § 1.32-1', 'IRS Publication 596'],
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.pdf',
+    crossReferences: ['26 CFR § 1.32-2', 'IRS Publication 596'],
     metadata: { refundable: true, earnedIncomeRequired: true },
   },
   {
@@ -92,7 +92,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       "For purposes of this subtitle, the term 'taxable income' means gross income minus the deductions allowed by this chapter. The standard deduction varies by filing status: single ($14,600), married filing jointly ($29,200), head of household ($21,900) for 2024.",
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapB-partI-sec63.htm',
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapB-partI-sec63.pdf',
     crossReferences: ['26 U.S.C. § 1', '26 CFR § 1.63-1'],
     metadata: { taxYear: 2024 },
   },
@@ -105,7 +105,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       'A credit shall be allowed for qualified tuition and related expenses. The American Opportunity Credit provides up to $2,500 per student (40% refundable, max $1,000). The Lifetime Learning Credit provides up to $2,000 per return (non-refundable).',
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec25A.htm',
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec25A.pdf',
     crossReferences: ['IRS Publication 970', 'IRS Form 8863'],
     metadata: { aocMax: 250000, llcMax: 200000 },
   },
@@ -118,7 +118,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       'In addition to other taxes, there shall be imposed for each taxable year, on the self-employment income of every individual, a tax equal to 15.3% (12.4% Social Security + 2.9% Medicare) of net self-employment earnings.',
     sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap2-subchapA-sec1401.htm',
+      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap2-sec1401.pdf',
     crossReferences: ['26 U.S.C. § 1402', 'IRS Schedule SE'],
     metadata: { socialSecurityRate: 0.124, medicareRate: 0.029 },
   },
@@ -128,12 +128,12 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     jurisdictionCode: 'US',
     programCode: 'VITA',
     sourceType: 'cfr',
-    citation: '26 CFR § 1.32-1',
-    title: 'EITC - Regulations',
+    citation: '26 CFR § 1.32-2',
+    title: 'Earned Income Credit — Regulations',
     fullText:
       'This section provides rules for computing the earned income credit under section 32. Earned income includes wages, salaries, tips, and net earnings from self-employment.',
     sourceUrl:
-      'https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/subject-group-ECFR3e5718e7a2c1b0b/section-1.32-1',
+      'https://www.govinfo.gov/content/pkg/CFR-2024-title26-vol1/pdf/CFR-2024-title26-vol1-sec1-32-2.pdf',
     parentCitation: '26 U.S.C. § 32',
     metadata: { regulationType: 'interpretive' },
   },
@@ -354,12 +354,12 @@ export const PENNSYLVANIA_TAX_SOURCES: VITAStatutorySource[] = [
     jurisdictionCode: 'PA',
     programCode: 'VITA',
     sourceType: 'statute',
-    citation: '72 P.S. § 8701-F',
+    citation: '53 P.S. § 6926.1301',
     title: 'Pennsylvania Property Tax/Rent Rebate Program',
     fullText:
       'The Property Tax/Rent Rebate Program (PA-1000) provides rebates to eligible Pennsylvanians age 65+, widows/widowers age 50+, and persons with disabilities age 18+. Maximum rebate is $1,000 with supplemental rebates available.',
     sourceUrl:
-      'https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=2006&sessInd=0&act=001F&chpt=087&sctn=001&subsctn=0',
+      'https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=2006&SessInd=1&ActNum=0001.&chpt=013.&subchpt=000.&sctn=001.&subsctn=000.',
     metadata: { maxRebate: 100000, supplementalAvailable: true },
   },
   {
@@ -371,8 +371,8 @@ export const PENNSYLVANIA_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       'Official instructions for completing PA-40, the Pennsylvania personal income tax return, including schedules for various income classes and tax forgiveness.',
     sourceUrl:
-      'https://www.revenue.pa.gov/FormsandPublications/FormsforIndividuals/PIT/Documents/2023/2023_pa-40in.pdf',
-    metadata: { formType: 'instructions', taxYear: 2024 },
+      'https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2025/2025_pa-40in.pdf',
+    metadata: { formType: 'instructions', taxYear: 2025 },
   },
 ];
 
@@ -570,7 +570,7 @@ export function getVITAStatutoryCitations(
 
     case 'eitc':
       citations.push('26 U.S.C. § 32 - Earned Income Tax Credit');
-      citations.push('26 CFR § 1.32-1 - EITC Regulations');
+      citations.push('26 CFR § 1.32-2 - EITC Regulations');
       citations.push('IRS Publication 596 - Earned Income Credit');
       if (jurisdictionCode === 'MD') {
         citations.push(
@@ -590,7 +590,7 @@ export function getVITAStatutoryCitations(
     case 'ctc':
       citations.push('26 U.S.C. § 24 - Child Tax Credit ($2,000/child)');
       citations.push(
-        '26 U.S.C. § 24(h) - Additional Child Tax Credit (refundable up to $1,700)',
+        '26 U.S.C. § 24(d) - Additional Child Tax Credit (refundable)',
       );
       citations.push('26 CFR § 1.24-1 - CTC Regulations');
       citations.push('IRS Publication 972 - Child Tax Credit');
