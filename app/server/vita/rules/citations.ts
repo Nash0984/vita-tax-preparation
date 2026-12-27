@@ -47,13 +47,13 @@ export const CITATION_SOURCES: readonly CitationSource[] = [
   { id: "us-15", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 4012", title: "VITA/TCE Volunteer Resource Guide", sourceUrl: "https://www.irs.gov/publications/p4012" },
   { id: "us-16", jurisdictionCode: "US", sourceType: "guidance", citation: "IRS Publication 4491", title: "VITA/TCE Training Guide", sourceUrl: "https://www.irs.gov/publications/p4491" },
   { id: "md-17", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-105", title: "Maryland Income Tax Rates", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-105" },
-  { id: "md-18", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-701", title: "Maryland Earned Income Tax Credit", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-701" },
+  { id: "md-18", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-704", title: "Maryland Earned Income Tax Credit", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-704" },
   { id: "md-19", jurisdictionCode: "MD", sourceType: "statute", citation: "MD Tax-General \u00a7 10-751", title: "Maryland Child Tax Credit", sourceUrl: "https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-751" },
   { id: "md-20", jurisdictionCode: "MD", sourceType: "regulation", citation: "COMAR 03.04.02", title: "Maryland Income Tax - Computation", sourceUrl: "https://dsd.maryland.gov/regulations/Pages/03.04.02.01.aspx" },
   { id: "md-21", jurisdictionCode: "MD", sourceType: "regulation", citation: "COMAR 03.04.07", title: "Maryland County Income Tax", sourceUrl: "https://dsd.maryland.gov/regulations/Pages/03.04.07.01.aspx" },
   { id: "md-22", jurisdictionCode: "MD", sourceType: "policy_manual", citation: "Maryland Form 502 Instructions", title: "Resident Income Tax Return Instructions", sourceUrl: "https://www.marylandtaxes.gov/forms/current_forms/502.pdf" },
-  { id: "pa-23", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7302", title: "Pennsylvania Personal Income Tax Rate", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=2&subsctn=0" },
-  { id: "pa-24", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7314", title: "Pennsylvania Tax Forgiveness Credit", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=14&subsctn=0" },
+  { id: "pa-23", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7302", title: "Pennsylvania Personal Income Tax Rate", sourceUrl: "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=002.&subsctn=000." },
+  { id: "pa-24", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 7304", title: "Pennsylvania Tax Forgiveness Credit", sourceUrl: "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=004.&subsctn=000." },
   { id: "pa-25", jurisdictionCode: "PA", sourceType: "statute", citation: "72 P.S. \u00a7 8701-F", title: "Pennsylvania Property Tax/Rent Rebate Program", sourceUrl: "https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=2006&sessInd=0&act=001F&chpt=087&sctn=001&subsctn=0" },
   { id: "pa-26", jurisdictionCode: "PA", sourceType: "policy_manual", citation: "PA-40 Instructions", title: "Pennsylvania Personal Income Tax Return Instructions", sourceUrl: "https://www.revenue.pa.gov/FormsandPublications/FormsforIndividuals/PIT/Documents/2023/2023_pa-40in.pdf" },
 ];
@@ -81,7 +81,7 @@ const RULES: Record<RuleId, Partial<Record<CitationJurisdiction, readonly string
   },
   eitc: {
     US: ['26 U.S.C. § 32', '26 CFR § 1.32-1', 'IRS Publication 596'],
-    MD: ['MD Tax-General § 10-701'],
+    MD: ['MD Tax-General § 10-704'],
   },
   ctc: {
     US: [
@@ -99,7 +99,7 @@ const RULES: Record<RuleId, Partial<Record<CitationJurisdiction, readonly string
     US: ['26 U.S.C. § 1401', 'IRS Publication 334'],
   },
   state_tax_forgiveness: {
-    PA: ['72 P.S. § 7314', 'PA-40 Instructions'],
+    PA: ['72 P.S. § 7304', 'PA-40 Instructions'],
   },
 };
 

@@ -267,12 +267,12 @@ export const MARYLAND_TAX_SOURCES: VITAStatutorySource[] = [
     jurisdictionCode: 'MD',
     programCode: 'VITA',
     sourceType: 'statute',
-    citation: 'MD Tax-General § 10-701',
+    citation: 'MD Tax-General § 10-704',
     title: 'Maryland Earned Income Tax Credit',
     fullText:
       'A resident individual who is allowed an earned income credit under § 32 of the Internal Revenue Code is allowed a credit against the State income tax equal to 50% of the federal earned income credit (refundable) or 100% of the federal credit (nonrefundable).',
     sourceUrl:
-      'https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-701',
+      'https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-704',
     crossReferences: ['26 U.S.C. § 32', 'IRS Publication 596'],
     metadata: { refundableRate: 0.5, nonrefundableRate: 1.0 },
   },
@@ -335,19 +335,19 @@ export const PENNSYLVANIA_TAX_SOURCES: VITAStatutorySource[] = [
     fullText:
       'The Commonwealth of Pennsylvania imposes a flat personal income tax rate of 3.07% on eight classes of taxable income: compensation, net profits, interest, dividends, rents, royalties, patents, and gambling/lottery winnings.',
     sourceUrl:
-      'https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=2&subsctn=0',
+      'https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=002.&subsctn=000.',
     metadata: { flatRate: 0.0307 },
   },
   {
     jurisdictionCode: 'PA',
     programCode: 'VITA',
     sourceType: 'statute',
-    citation: '72 P.S. § 7314',
+    citation: '72 P.S. § 7304',
     title: 'Pennsylvania Tax Forgiveness Credit',
     fullText:
       'Low-income Pennsylvania taxpayers may be eligible for tax forgiveness based on eligibility income and family size. The credit can reduce or eliminate PA income tax liability.',
     sourceUrl:
-      'https://www.legis.state.pa.us/cfdocs/legis/LI/uconsCheck.cfm?txtType=HTM&yr=1971&sessInd=0&smthLwInd=0&act=2&chpt=3&sctn=14&subsctn=0',
+      'https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=004.&subsctn=000.',
     metadata: { creditType: 'tax_forgiveness' },
   },
   {
@@ -574,7 +574,7 @@ export function getVITAStatutoryCitations(
       citations.push('IRS Publication 596 - Earned Income Credit');
       if (jurisdictionCode === 'MD') {
         citations.push(
-          'MD Tax-General § 10-701 - Maryland EITC (50% refundable)',
+          'MD Tax-General § 10-704 - Maryland EITC (50% refundable)',
         );
       } else if (jurisdictionCode === 'VA') {
         citations.push(

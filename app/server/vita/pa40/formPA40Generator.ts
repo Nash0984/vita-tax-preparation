@@ -34,9 +34,9 @@ import { maskSsn } from '../privacy/ssnHash';
  * Sources:
  *   PA Form PA-40 Instructions (TY2025)
  *   72 P.S. § 7303 — PA taxable income classes
- *   72 P.S. § 7307 — PA flat tax rate
- *   72 P.S. § 7307.7 — Tax Forgiveness Credit (Schedule SP)
- *   72 P.S. § 7308 — Educational Improvement Tax Credit (business credit program; PA has no personal EITC).
+ *   72 P.S. § 7302 — PA flat tax rate (imposition of tax)
+ *   72 P.S. § 7304 — Tax Forgiveness Credit (Schedule SP; special tax provisions for poverty)
+ *   72 P.S. § 8701-F — Educational Improvement Tax Credit (business credit program; PA has no personal EITC).
  *   53 P.S. § 15971 — Philadelphia Sterling Act (wage tax; 3.74% resident / 3.43% nonresident FY2025)
  */
 
@@ -519,7 +519,7 @@ export class FormPA40Generator {
 
   /**
    * Determine PA Tax Forgiveness percentage (Schedule SP).
-   * Source: PA-40 Instructions Table I (72 P.S. § 7307.7).
+   * Source: PA-40 Instructions Table I (72 P.S. § 7304).
    */
   private getTaxForgivenessPct(
     eligibilityIncomeDollars: number | undefined,

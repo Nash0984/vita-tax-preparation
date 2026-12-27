@@ -230,13 +230,13 @@ test('federal CTC and EITC parameters match IRS tax-year tables', () => {
   );
 });
 
-test('refundable CTC earned-income limit is a sourced parameter that is marked unverified', () => {
+test('refundable CTC earned-income limit is a sourced parameter that is marked verified', () => {
   for (const year of [2024, 2025]) {
     const limit = getFederalRefundableCtcEarnedIncomeParameters(year);
     assert.equal(limit.earnedIncomeThreshold, 2500);
     assert.equal(limit.rate, 0.15);
     assert.equal(limit.alternativeTestMinimumChildren, 3);
-    assert.equal(limit.reviewStatus, 'unverified');
+    assert.equal(limit.reviewStatus, 'verified');
   }
   assert.match(
     getFederalRefundableCtcEarnedIncomeParameters(2025).sourceUrl,
@@ -546,7 +546,7 @@ test('tax year 2026 amounts match the final IRS sources', () => {
   const refundable = getFederalRefundableCtcEarnedIncomeParameters(2026);
   assert.equal(refundable.earnedIncomeThreshold, 2500);
   assert.equal(refundable.rate, 0.15);
-  assert.equal(refundable.reviewStatus, 'unverified');
+  assert.equal(refundable.reviewStatus, 'verified');
   // Schedule 1-A (2026), Part V. Schedule SE (2026), line 7. Form 8863 (2026), line 8.
   assert.equal(getFederalSeniorDeduction(2026).perPerson, 6000);
   assert.equal(getFederalSelfEmploymentTax(2026).socialSecurityMaximum, 184500);

@@ -13,15 +13,14 @@
     - Optional Spouse / Dependent sub-elements
     - FormPA40 body uses xs:any (processContents="skip"):
         Field-level PA-40 line values are validated upstream by the JAWN PA tax
-        calculation engine (72 P.S. § 7303–7307.7). The full field-level schema is
+        calculation engine (72 P.S. § 7302–7304). The full field-level schema is
         distributed through the PA DOR developer programme; this envelope XSD enforces
         the structural contract the PA DOR e-file gateway checks on ingestion.
 
   Authority:
+    72 P.S. § 7302 — PA flat tax rate (3.07%, imposition of tax)
     72 P.S. § 7303 — Classes of PA income
-    72 P.S. § 7307 — PA flat tax rate (3.07%)
-    72 P.S. § 7307.7 — Tax Forgiveness Credit (Schedule SP)
-    72 P.S. § 7308 — Pennsylvania EITC
+    72 P.S. § 7304 — Tax Forgiveness Credit (Schedule SP; special tax provisions for poverty)
     53 P.S. § 15971 — Sterling Act (Philadelphia Wage Tax)
 
   See also:
