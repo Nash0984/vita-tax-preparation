@@ -4,6 +4,7 @@
   "description": "jawn_vita_efile_diy - standalone tax preparation platform with IRS MeF integration",
   "type": "module",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "tsx server/developmentPreview.ts",
     "build": "vite build && tsc -p tsconfig.server.json --noEmit && pnpm run build:server",
