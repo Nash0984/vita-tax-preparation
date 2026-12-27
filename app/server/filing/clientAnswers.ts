@@ -19,7 +19,6 @@ import { deriveIntegrityKey } from '../compliance/audit';
 import { db } from '../platform/db';
 import type { RefundedCreditAnswer } from '../tax/authority/programs/federal/income-tax/schedule-3-a';
 import { createPinCipher, keyringFromEnvironment } from '../vita/ceremony/pinCipher';
-import { retainUntilEndOfNextYear } from '../vita/ceremony/pgAdapters';
 
 const ID_BYTES = 16;
 
@@ -59,6 +58,8 @@ export async function saveClientAnswers(input: {
   answers: ClientAnswers2026;
 }): Promise<Date> {
   const answeredAt = new Date();
+  const { resolveTenantSeasonEnd } = await import('../compliance/seasonalRetention');
+  const retainUntil = await resolveTenantSeasonEnd(answeredAt);
   // The return and the signer are inside the sealed text, so a row copied to another return does not open.
   const sealed = JSON.stringify(
     cipher().encrypt(JSON.stringify({ returnId: input.ret.id, role: input.role, answers: input.answers })),
@@ -67,7 +68,7 @@ export async function saveClientAnswers(input: {
     INSERT INTO jawn_vita_efile_diy.return_client_answers
       (id, tenant_id, federal_return_id, signer_role, answered_by, answers_encrypted, answered_at, retain_until)
     VALUES (${`ans_${randomBytes(ID_BYTES).toString('hex')}`}, ${input.ret.tenantId}, ${input.ret.id}, ${input.role},
-      ${input.userId}, ${sealed}::jsonb, ${answeredAt.toISOString()}, ${retainUntilEndOfNextYear(answeredAt).toISOString()})
+      ${input.userId}, ${sealed}::jsonb, ${answeredAt.toISOString()}, ${retainUntil.toISOString()})
     ON CONFLICT (federal_return_id, signer_role) DO UPDATE SET
       answered_by = EXCLUDED.answered_by,
       answers_encrypted = EXCLUDED.answers_encrypted,

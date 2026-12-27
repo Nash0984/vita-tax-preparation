@@ -28,10 +28,10 @@ async function rows(query: ReturnType<typeof sql>): Promise<Row[]> {
 const asDate = (v: unknown): Date | null => (v == null ? null : v instanceof Date ? v : new Date(String(v)));
 
 /** The end of the filing season in which a record was created. The seasonal deletion job removes rows past this date. */
-export type RetainUntil = (createdAt: Date) => Date;
+export type RetainUntil = (createdAt: Date) => Date | Promise<Date>;
 
-/** Default: December 31 UTC of the year after creation. Replace with the site's season end when stage 7 lands. */
-export const retainUntilEndOfNextYear: RetainUntil = (createdAt) =>
+/** Default: December 31 UTC of the year after creation when no active site sets season_ends_at. */
+export const retainUntilEndOfNextYear = (createdAt: Date): Date =>
   new Date(Date.UTC(createdAt.getUTCFullYear() + 1, 11, 31, 23, 59, 59));
 
 function toAttestation(r: Row): EroAttestationRecord {
@@ -106,13 +106,14 @@ export function createPgForm8879Store(options: PgStoreOptions): Form8879Store {
 
     async insertAttestation(record) {
       if (!record.tenantId) throw new Error('A ceremony needs a tenant id.');
+      const retainUntil = await retain(record.createdAt);
       await db.execute(sql`
         INSERT INTO jawn_vita_efile_diy.form8879_ceremonies
           (id, tenant_id, federal_return_id, status, taxpayer_signature_request_id,
            spouse_signature_request_id, preparer_attestation, retain_until, created_at, updated_at)
         VALUES (${record.id}, ${record.tenantId}, ${record.federalReturnId}, ${record.status},
                 ${record.taxpayerSignatureRequestId}, ${record.spouseSignatureRequestId}, ${record.preparerAttestation},
-                ${retain(record.createdAt)}, ${record.createdAt}, ${record.updatedAt})`);
+                ${retainUntil}, ${record.createdAt}, ${record.updatedAt})`);
     },
 
     async updateAttestation(returnId, patch) {
@@ -220,12 +221,13 @@ export function createPgSignatureAdapter(options: PgSignatureOptions): PgSignatu
       const expiresAt = new Date(now.getTime() + input.expirationHours * 3_600_000);
       const hash = createHash('sha256').update(input.documentContent).digest('hex');
       const returnId = input.documentId.replace(/^form8879-/, '');
+      const retainUntil = await retain(now);
       await db.execute(sql`
         INSERT INTO jawn_vita_efile_diy.form8879_signature_requests
           (id, tenant_id, federal_return_id, document_id, document_type, document_hash,
            signer_id, status, expires_at, retain_until, created_at)
         VALUES (${id}, ${input.tenantId}, ${returnId}, ${input.documentId}, ${input.documentType},
-                ${hash}, ${input.signerId}, 'pending', ${expiresAt}, ${retain(now)}, ${now})`);
+                ${hash}, ${input.signerId}, 'pending', ${expiresAt}, ${retainUntil}, ${now})`);
       return { requestId: id, signingUrl: `/sign/${id}`, expiresAt };
     },
 

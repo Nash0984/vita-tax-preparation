@@ -199,6 +199,7 @@ export const vitaSites = vitaSchema.table(
     active: boolean('active').notNull().default(true),
     appointmentCapacity: integer('appointment_capacity').notNull().default(0),
     concurrentCapacity: integer('concurrent_capacity').notNull().default(0),
+    seasonEndsAt: timestamp('season_ends_at', { withTimezone: true }),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at').notNull().defaultNow(),
   },

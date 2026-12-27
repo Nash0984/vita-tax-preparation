@@ -61,6 +61,87 @@ export const COMMON_QUESTIONS: readonly HelpQuestion[] = [
     summary:
       'A rejection usually means a small mismatch, like a name or number. A volunteer will fix it and send your return again. You usually do not need to do anything.',
   },
+  // Checked 2026-12-27. TY2025 gross income filing thresholds from IRS Rev. Proc.
+  // 2024-40 / Publication 501 (under age 65).
+  {
+    id: 'who-must-file',
+    title: 'Do I have to file a tax return for 2025?',
+    summary:
+      'For 2025, most adults under age 65 must file if their pay meets a set limit. For single filers, it is $15,750. For head of household, it is $23,625. For joint filers, it is $31,500. You should still file if tax was taken from your pay. That is how you get a refund back.',
+    url: 'https://www.irs.gov/individuals/check-if-you-need-to-file-a-tax-return',
+  },
+  // Checked 2026-12-27. IRS EITC eligibility rules (26 U.S.C. § 32).
+  {
+    id: 'eitc-rules',
+    title: 'Who can claim the EITC?',
+    summary:
+      'You must have pay from work, like a job or gig work. You need a valid Social Security number for work. Your pay must fall below the yearly limit for your family size. Most people who invest must stay under the yearly investment cap. Even workers with no kids may qualify.',
+    url: 'https://www.irs.gov/credits-deductions/individuals/earned-income-tax-credit/who-qualifies-for-the-earned-income-tax-credit-eitc',
+  },
+  // Checked 2026-12-27. IRS Child Tax Credit rules (Schedule 8812).
+  {
+    id: 'child-tax-credit',
+    title: 'Who counts as a child for the Child Tax Credit?',
+    summary:
+      'The child must be under age 17 at the end of the year. The child must live with you for more than half the year. You must claim the child as your dependent. The child must have a valid Social Security number for work. The child must be your son, daughter, stepchild, or other close kin.',
+    url: 'https://www.irs.gov/credits-deductions/individuals/child-tax-credit',
+  },
+  // Checked 2026-12-27. IRS filing status guidance.
+  {
+    id: 'filing-status',
+    title: 'How do I pick my filing status?',
+    summary:
+      'Your status depends on your marital state on December 31. If you are not married, you may pick single. You may pick head of household if you pay over half the home cost for a child or kin. If you are married, you may file jointly with your spouse. You can also file separately if you need to.',
+    url: 'https://www.irs.gov/help/ita/what-is-my-filing-status',
+  },
+  // Checked 2026-12-27. IRS Form 8863 / 1098-T guidance.
+  {
+    id: 'education-credits',
+    title: 'Can I claim a break for college costs?',
+    summary:
+      'You may get money back for college tuition and required fees. Bring Form 1098-T from your school. Keep receipts for books and tools too. Two federal rules cover school costs. A volunteer will check which one saves you more. For 2026 returns, strict Social Security number rules apply.',
+    url: 'https://www.irs.gov/credits-deductions/individuals/education-credits-aotc-llc',
+  },
+  // Checked 2026-12-27. IRS direct deposit guidance.
+  {
+    id: 'direct-deposit',
+    title: 'How does direct deposit work?',
+    summary:
+      'Direct deposit puts your refund right into your bank account. It is safe and fast. Bring your bank routing number and account number. You can copy them from a check or your bank app. Check the digits twice with your volunteer. You can even split your refund into up to three accounts.',
+    url: 'https://www.irs.gov/refunds/get-your-refund-faster-tell-irs-to-direct-deposit-your-refund-to-one-two-or-three-accounts',
+  },
+  // Checked 2026-12-27. IRS Form 1040-X amended return guidance.
+  {
+    id: 'amend-return',
+    title: 'How do I fix a mistake after I file?',
+    summary:
+      'Wait until the IRS finishes your first return. Do not file a second regular return. Use Form 1040-X to fix a mistake, like a missed W-2 or wrong status. A VITA site can help you file it. Bring a copy of your first return and any new papers.',
+    url: 'https://www.irs.gov/filing/file-an-amended-return',
+  },
+  // Checked 2026-12-27. IRS VITA checklist for identity verification.
+  {
+    id: 'id-check',
+    title: 'Why do volunteers check my ID and card?',
+    summary:
+      'The IRS asks sites to check who you are before preparing a return. This keeps you safe from theft and fake filings. Volunteers match your photo ID to your name. They also check Social Security cards or ITIN letters. Small typos in names or numbers can cause the IRS to reject your return.',
+    url: 'https://www.irs.gov/individuals/checklist-for-free-tax-return-preparation',
+  },
+  // Checked 2026-12-27. PA Act 2 of 1971, § 304 (72 P.S. § 7304) and PA PIT Guide.
+  {
+    id: 'pa-tax-forgiveness',
+    title: 'What is Pennsylvania Tax Forgiveness (Schedule SP)?',
+    summary:
+      'Pennsylvania can lower or wipe out your state tax if your pay is low. You claim it on Schedule SP with your PA-40 return. Under 72 P.S. § 7304, the limit starts at $6,500 if single, or $13,000 if married. It goes up by $9,500 for each dependent child. A full wipeout can turn into a partial break above that limit.',
+    url: 'https://www.pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness',
+  },
+  // Checked 2026-12-27. MD Tax-General § 10-704 and Comptroller local tax rates.
+  {
+    id: 'md-local-tax-and-credit',
+    title: 'How do Maryland county tax and state EITC work?',
+    summary:
+      'Maryland adds a local county tax on top of state tax. Each county and Baltimore City sets its own rate. Maryland also gives a state match for the federal EITC under MD Tax-General § 10-704. That match can lower your state tax or add to your refund. A volunteer checks your county using where you lived on December 31.',
+    url: 'https://www.marylandtaxes.gov/individual/income/tax-info/local-tax-rates.php',
+  },
 ];
 
 /** Longest question the help search accepts, in characters. */

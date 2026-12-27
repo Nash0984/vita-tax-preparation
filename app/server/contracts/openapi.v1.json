@@ -405,6 +405,27 @@
         ]
       }
     },
+    "/api/admin/seasonal-purge": {
+      "post": {
+        "operationId": "postAdminSeasonalPurge",
+        "summary": "POST /api/admin/seasonal-purge",
+        "tags": [
+          "admin"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/admin/site-hours": {
       "post": {
         "operationId": "postAdminSiteHours",

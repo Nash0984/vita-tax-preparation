@@ -27,6 +27,7 @@ import { createApp } from './app';
 import { runStartupBoundaryChecks } from './platform/startupGate';
 import { assertDemoModeCompatible, demoModeStatus, resetDemoData } from './identity/demoMode';
 import { assertAuditIntegrityConfigured } from './compliance/audit';
+import { startSeasonalPurgeScheduler } from './compliance/seasonalRetention';
 import { startErrorReporting } from './platform/errorHandler';
 
 // ---- 0. Crash reporting to self-hosted GlitchTip (only when SENTRY_DSN is set)
@@ -77,10 +78,12 @@ const port =
 const host = '0.0.0.0';
 
 let server: ReturnType<typeof app.listen>;
+let seasonalPurgeScheduler: ReturnType<typeof startSeasonalPurgeScheduler> = null;
 await runStartupBoundaryChecks(
   [assertRestrictedDatabaseRole, assertTenantRlsCoverage],
   () => {
     server = app.listen(port, host, () => {
+      seasonalPurgeScheduler = startSeasonalPurgeScheduler();
       if (process.connected) process.send?.('api-ready');
       logger.info('VITA e-file server listening', { port, host });
     });
@@ -93,6 +96,7 @@ void createRequire;
 // ---- Graceful shutdown ----------------------------------------------------
 function shutdown(signal: string): void {
   logger.info('Shutting down', { signal });
+  seasonalPurgeScheduler?.stop();
   server.close(async () => {
     try {
       await closeDatabase();

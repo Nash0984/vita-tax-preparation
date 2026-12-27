@@ -63,7 +63,7 @@ export interface CarryforwardDeps {
   keys: BlindIndexKeyring;
   now: () => Date;
   newId: () => string;
-  retainUntil: (createdAt: Date) => Date;
+  retainUntil: (createdAt: Date) => Date | Promise<Date>;
   /** Lookups allowed per person per window. */
   maxLookups?: number;
   windowMs?: number;
@@ -116,7 +116,7 @@ export function createCarryforwardService(deps: CarryforwardDeps) {
         taxYear: input.taxYear,
         keyId,
         blindIndex: deps.keys.index(keyId, actor.tenantId, digits),
-        retainUntil: deps.retainUntil(at),
+        retainUntil: await deps.retainUntil(at),
       });
       return { ok: true, keyId };
     },
@@ -153,7 +153,7 @@ export function createCarryforwardService(deps: CarryforwardDeps) {
         taxYear: input.taxYear,
         matchedSessionId: matched,
         at,
-        retainUntil: deps.retainUntil(at),
+        retainUntil: await deps.retainUntil(at),
       });
       return matched ? { status: 'match', priorSessionId: matched } : { status: 'no_match' };
     },
