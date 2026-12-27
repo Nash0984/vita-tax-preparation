@@ -25,8 +25,8 @@
   "dependencies": {
     "@google-cloud/storage": "^8.4.0",
     "@sentry/node": "^11.8.0",
-    "@simplewebauthn/browser": "^13.3.0",
-    "@simplewebauthn/server": "^13.3.3",
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
     "@workspace/document-security": "workspace:*",
     "@workspace/policy-parameters": "workspace:*",
     "connect-pg-simple": "^10.0.0",

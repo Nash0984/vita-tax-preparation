@@ -374,6 +374,7 @@ export async function beginWebAuthnRegistration(userId: string, tenantId: string
       rpName: 'VITA E-File', rpID, userName: userRows[0].username, userID: new TextEncoder().encode(userId),
       userDisplayName: userRows[0].username, timeout: 60_000, attestationType: 'none',
       excludeCredentials: existing.map((credential) => ({ id: credential.credentialId })),
+      supportedAlgorithmIDs: [-7, -257],
       authenticatorSelection: { residentKey: 'required', userVerification: 'required' },
     });
     await db.delete(vitaWebauthnChallenges).where(and(eq(vitaWebauthnChallenges.userId, userId), eq(vitaWebauthnChallenges.purpose, 'registration')));
