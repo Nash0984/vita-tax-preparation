@@ -4,19 +4,19 @@ A standalone tool for volunteer tax preparation sites: taxpayer intake, preparer
 
 ## Status
 
-Through PR #97 (`78959c0`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and stored record screen, returning-client carryforward blind index API, tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), CI checks, and Railway/Render demo configurations.
+Through PR #102 and the post-onboarding updates (`2026-12-27`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony (Rev. December 2026 declaration) and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and XML download screen, returning-client carryforward blind index API and `/carryforward` screen, Stage 7 site season-end retention purge scheduling (`vita_sites.season_ends_at`, `ops:seasonal-purge`, `POST /api/admin/seasonal-purge`), tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), 15 plain-language IRS/PA/MD-sourced help-center answers, resolved PA/MD statutory citations (`C1`–`C4`), verified policy parameters with primary-source SHA-256 hashes, CI checks (including an optional non-blocking `mef-xsd` job), and live Railway hosting at `https://vita.appliedpolicysystems.com`.
 
-| Check | Result on 2026-12-26 (`main` `78959c0`) |
+| Check | Result on 2026-12-27 (`feat/post-onboarding-next-steps`) |
 | --- | --- |
 | `pnpm install --frozen-lockfile` | passes with no monorepo around it |
-| `pnpm run typecheck` | passes (`app`, `lib/document-security`, `lib/policy-parameters`) |
+| `pnpm run typecheck` | passes (`app`, `lib/document-security`, `lib/policy-parameters`; no extra `PATH` workaround needed) |
 | `pnpm run build` | passes (client bundle and server bundle) |
-| `lib/policy-parameters` tests | 93 of 93 pass |
+| `lib/policy-parameters` tests | 93 of 93 pass (all 19 previously unverified records verified with SHA-256 hashes) |
 | `lib/document-security` tests | 3 of 3 pass |
 | `app` node tests (`tsx --test`) | 23 of 23 pass |
-| `app` vitest | 2,042 pass, 0 fail, 2 skipped (147 files; 2 IRS TY2025 MeF XSD skips without local bundle) |
+| `app` vitest | 149 files / 2,070+ pass, 0 fail, 2 skipped (2 IRS TY2025 MeF XSD skips without local SOR bundle) |
 | `pnpm run test:scripts` | 12 of 12 pass |
-| `pnpm run check:test-discovery` | 161 test files (160 run by a test script, 1 allowlisted Playwright spec) |
+| `pnpm run check:test-discovery` | 163 test files (162 run by a test script, 1 allowlisted Playwright spec) |
 | `pnpm run check:audit-exceptions` & `pnpm audit --audit-level=high` | 0 ignored advisories, 0 vulnerabilities |
 
 ## Layout
@@ -27,19 +27,19 @@ Through PR #97 (`78959c0`), this standalone repository includes the extracted `j
 
 ## Run the tests
 
-Postgres tests start a disposable cluster, so run as a user other than root with `initdb` and `pg_ctl` on the path. On a fresh host without a global `tsc`, also put `app/node_modules/.bin` on `PATH` for `lib/document-security`'s typecheck:
+Postgres tests start a disposable cluster, so run as a user other than root with `initdb` and `pg_ctl` on the path:
 
 ```sh
 pnpm install --frozen-lockfile
-PATH="$PATH:$PWD/app/node_modules/.bin:/usr/lib/postgresql/16/bin" pnpm run typecheck
+pnpm run typecheck
 PATH="$PATH:/usr/lib/postgresql/16/bin" pnpm run test
 ```
 
 ## IRS schema tests
 
-Two tests in `app/tests/integration/form1040-mef-amounts.test.ts` validate output against the official IRS TY2025 schemas. The schema bundle is public but is not vendored here, so both tests skip with a stated reason until you point them at a local copy.
+Two tests in `app/tests/integration/form1040-mef-amounts.test.ts` validate output against the official IRS TY2025 schemas. Note that `irs.gov/downloads/irs-schema/py2026r1.zip` holds RRPRD stylesheets only (no `.xsd` files); IRS distributes Form 1040 MeF XSD bundles exclusively through authenticated IRS e-Services SOR mailboxes, so both tests skip with a stated reason until you point them at a local copy.
 
-1. Download the TY2025 individual (Form 1040) schemas from the IRS page "Modernized e-File (MeF) Schemas and Business Rules": https://www.irs.gov/e-file-providers/modernized-e-file-mef-schema-and-business-rules
+1. Download the TY2025 individual (Form 1040) MeF schemas through your IRS e-Services SOR mailbox (see https://www.irs.gov/e-file-providers/modernized-e-file-mef-schema-and-business-rules).
 2. Unzip the bundle.
 3. Run from `app/`:
 
@@ -53,7 +53,11 @@ VITA_TY2025_MEF_SCHEMA_DIR=/path/to/unzipped/bundle pnpm exec vitest run tests/i
 | `VITA_TY2025_OFFICIAL_RETURN_XSD` | second test | Full path to `Return1040.xsd`. Defaults to `IndividualIncomeTax/Ind1040/Return1040.xsd` under the root. |
 | `VITA_SCHEMA_ROOT` | PA-40 XML validation | Folder that holds `integrations/state/schema/xsd/`. Defaults to the working directory. |
 
-An optional CI job that fetches the bundle from the IRS is planned for the CI stage. It will not block merges.
+`.github/workflows/ci.yml` includes an optional non-blocking `mef-xsd` job (`continue-on-error: true`).
+
+## Seasonal retention purge (Stage 7)
+
+Ceremonies, returning-client blind-index rows, and 2026 client answers retain until the tenant's active `vita_sites.season_ends_at` (falling back to December 31 of the next year when unset or past). Run `pnpm --filter @workspace/jawn_vita_efile_diy run ops:seasonal-purge` or `POST /api/admin/seasonal-purge` (coordinator/admin, tenant-scoped), or opt into periodic runs with `VITA_SEASONAL_PURGE_INTERVAL_MINUTES`.
 
 ## ERO PIN key
 

@@ -81,7 +81,7 @@ Lacks:
 | Work-valid Social Security number for the education credits | Not checked | Form 8863 (2026), "Before you begin" |
 | Schedule 1-A deductions and line 12f | Not found in the engine | Schedule 1-A (2026) and the final 1040 instructions |
 | Schedule 3-A, page 1 status question, lines 32a to 32c | Not built | Final Schedule 3-A |
-| Form 8879 text | `app/server/vita/ceremony/form8879.ts` holds the earlier declaration, labeled "Rev. 2024" | Form 8879 (Rev. December 2026). Check whether returns signed now need it too |
+| Form 8879 text | Updated verbatim on 2026-12-27 to Form 8879 (Rev. December 2026) in `app/server/vita/ceremony/form8879.ts` | Form 8879 (Rev. December 2026), SHA-256 `37eef83a...af58` |
 | E-file XML | `form1040XmlGenerator.ts` special-cases 2025 and refuses a year with no known production schema | IRS schema package, after a production date is set |
 | Pennsylvania and Maryland 2026 | 2025 records only | The 2026 booklets |
 | Tax year choices on screens | `VitaCalculator.tsx`, `PaEstimate.tsx`, `paForm.ts`, practice households | None needed |

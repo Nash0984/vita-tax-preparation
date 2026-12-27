@@ -2,6 +2,14 @@
 
 Items that need a person with the official text or an owner decision. Nothing below is guessed in code.
 
+> **2026-12-27 status update:**
+> - **#1 (Resolved — PA/MD C1–C4):** Verified against PA Act 2 of 1971 (`palegis.us`) and MD Tax-General (`mgaleg.maryland.gov`): C1 = `72 P.S. § 7302`, C2 = `72 P.S. § 7304` (and business EITC `§ 7308` → `§ 8701-F`), C3 = `MD Tax-General § 10-704`, C4 = `MD Tax-General § 10-751`. `CITATION_APPROVAL_STATUS` remains `unapproved_reference_candidate` because federal/other entries remain unapproved. See `docs/2026-12-25-source-conflict-register.md`.
+> - **#2 (Updated):** Form 8879 routes are live, declaration text matches `Rev. December 2026` verbatim (`irs.gov/pub/irs-pdf/f8879.pdf`), and Stage 7 retention uses active `vita_sites.season_ends_at` (`0015_site_season_end.sql`). MeF queue gating on ceremony tables remains a separate future decision.
+> - **#3 (Updated):** Optional non-blocking `mef-xsd` job added to `.github/workflows/ci.yml`; official Form 1040 MeF XSDs require an authenticated IRS e-Services SOR mailbox (`py2026r1.zip` holds RRPRD stylesheets only).
+> - **#4 (Resolved):** All 19 previously `unverified` parameters in `lib/policy-parameters/source/data/income-tax-parameters.json` were verified against live official URLs with 64-char SHA-256 hashes and `reviewStatus: "verified"` (`2026-12-27`).
+> - **#5 & #8 (Updated):** `app/shared/helpQuestions.ts` now holds 15 plain-language IRS/PA/MD-sourced entries (all Flesch-Kincaid grade ≤ 8).
+> - **#9 (Updated):** `/carryforward` staff screen is live, and Stage 7 purge scheduling (`ops:seasonal-purge`, `POST /api/admin/seasonal-purge`, opt-in `VITA_SEASONAL_PURGE_INTERVAL_MINUTES`) covers ceremonies, carryforward rows, and 2026 client answers.
+
 ## 1. Statutory citations to check against the official code
 
 Every citation in `app/server/vita/rules/citations.ts` carries `approvalStatus: unapproved_reference_candidate`. The sources disagree in these places. Do not pick a winner without the official code.
