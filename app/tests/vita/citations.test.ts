@@ -35,10 +35,12 @@ describe('citation registry', () => {
     expect(CITATION_SOURCES.every((s) => !('fullText' in s))).toBe(true);
   });
 
-  it('gives every source a title and an https URL', () => {
+  it('gives every source a title, an https URL, and a verifiedAt date', () => {
     for (const s of CITATION_SOURCES) {
       expect(s.title.length).toBeGreaterThan(3);
       expect(s.sourceUrl ?? '').toMatch(/^https:\/\//);
+      expect(s.verifiedAt).toBe('2026-12-27');
+      expect(s.sourceUrl ?? '').not.toMatch(/revenue\.pa\.gov|marylandtaxes\.gov|dsd\.maryland\.gov|USCODE-2023-title26\/html\//);
     }
   });
 });
@@ -72,9 +74,10 @@ describe('citationsFor', () => {
     expect(list.every((c) => c.jurisdictionCode === 'US')).toBe(true);
   });
 
-  it('marks every citation as an unapproved reference candidate', () => {
+  it('marks every citation as verified', () => {
+    expect(CITATION_APPROVAL_STATUS).toBe('verified');
     for (const rule of RULE_IDS.filter((r) => r !== 'state_tax_forgiveness')) {
-      for (const c of citationsFor(rule, 'MD')) expect(c.approvalStatus).toBe(CITATION_APPROVAL_STATUS);
+      for (const c of citationsFor(rule, 'MD')) expect(c.approvalStatus).toBe('verified');
     }
   });
 

@@ -39,3 +39,12 @@ Merging 12 first is safe. Any pull request left open will conflict with `pnpm-lo
 - Passkey sign-in with a real authenticator on either version.
 - Whether TypeScript 7 works with the other tools beyond the failures listed.
 - Dependabot configuration errors, which GitHub reports only after pull request 17 merges.
+
+## 2026-12-27 status update
+
+| PR | Package | Live / PR state |
+| --- | --- | --- |
+| 12 | `@types/supertest` `^7.2.1` | Already on `^7.2.1` on `main`. |
+| 15 | `@types/react` `~19.3.4` + `@types/react-dom` `~19.3.0` | Already upgraded together on `main`. |
+| 13 | `@simplewebauthn/browser` `^14.2.0` + `@simplewebauthn/server` `^14.2.1` | Paired upgrade applied in `feat/verify-citations-webauthn14`, with `supportedAlgorithmIDs: [-7, -257]` pinned in `beginWebAuthnRegistration` (`app/server/identity/auth.ts`) to avoid v14's default ML-DSA-44 preference. Unit tests in `app/tests/identity/webauthnOptions.test.ts` cover registration options and ES256 authentication verification. Real authenticator passkey testing remains open. |
+| 14 | `typescript` `~7.1.2` | Removed deprecated `baseUrl` from `app/tsconfig.json` (converted `paths` to `./shared/*` and `./source/*`). Trialing `typescript: ~7.1.2` passed `pnpm typecheck` and `pnpm build` (client + server), but failed `tests/services/authRoutesInventory.test.ts:12` with `TypeError: Cannot read properties of undefined (reading 'Latest')` on `ts.ScriptTarget.Latest`. Reverted `typescript` to `~5.9.3` (keeping `baseUrl` removed) until `authRoutesInventory.test.ts` is migrated off the JS compiler API. |

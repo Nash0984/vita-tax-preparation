@@ -13,10 +13,9 @@
     "jsx": "react-jsx",
     "noEmit": true,
     "types": ["node", "vite/client"],
-    "baseUrl": ".",
     "paths": {
-      "@shared/*": ["shared/*"],
-      "@/*": ["source/*"]
+      "@shared/*": ["./shared/*"],
+      "@/*": ["./source/*"]
     }
   },
   "include": ["server", "shared", "source", "tests", "scripts"],

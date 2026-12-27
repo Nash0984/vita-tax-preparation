@@ -2,6 +2,7 @@
   "name": "@workspace/policy-parameters",
   "version": "0.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "exports": {
     ".": "./source/index.ts",

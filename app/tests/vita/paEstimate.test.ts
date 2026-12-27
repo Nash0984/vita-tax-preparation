@@ -118,11 +118,11 @@ describe('Pennsylvania estimate fails closed', () => {
 });
 
 describe('Pennsylvania estimate output', () => {
-  it('is labelled an estimate and carries Pennsylvania citations marked unapproved', () => {
+  it('is labelled an estimate and carries verified Pennsylvania citations', () => {
     const result = run();
     expect(result.estimateOnly).toBe(true);
     expect(result.citations.length).toBeGreaterThan(0);
-    expect(result.citations.every(c => c.jurisdictionCode === 'PA' && c.approvalStatus === 'unapproved_reference_candidate')).toBe(true);
+    expect(result.citations.every(c => c.jurisdictionCode === 'PA' && c.approvalStatus === 'verified')).toBe(true);
     expect(Math.abs(result.pennsylvania.paFlatTaxRate - 0.0307)).toBeLessThan(CENT);
   });
 });

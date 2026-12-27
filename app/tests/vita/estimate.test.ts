@@ -126,10 +126,10 @@ describe('estimateFederalTax TY2025 head of household, 1 child, Baltimore City',
     expect(r.federal.refundOrOwed).toBe(-325);
   });
 
-  it('carries federal citations that are labelled unapproved', async () => {
+  it('carries verified federal citations', async () => {
     const r = await run(30000);
     expect(r.citations.map((c) => c.citation)).toContain('26 U.S.C. § 32');
-    expect(r.citations.every((c) => c.approvalStatus === 'unapproved_reference_candidate')).toBe(true);
+    expect(r.citations.every((c) => c.approvalStatus === 'verified')).toBe(true);
   });
 
   describe('refundable child tax credit earned income limit (IRC 24(d))', () => {
