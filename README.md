@@ -31,6 +31,13 @@ Postgres tests start a disposable cluster, so run as a user other than root with
 
 ```sh
 pnpm install --frozen-lockfile
+./scripts/verify.sh --fast   # typecheck, script tests, test discovery, audit exceptions
+./scripts/verify.sh          # full: also runs build, full test suite, and pnpm audit
+```
+
+Or run the individual steps:
+
+```sh
 pnpm run typecheck
 PATH="$PATH:/usr/lib/postgresql/16/bin" pnpm run test
 ```
