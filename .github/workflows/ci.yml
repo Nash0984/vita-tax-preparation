@@ -136,3 +136,62 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Optional non-blocking IRS TY2025 MeF XSD validation.
+  # The IRS distributes Form 1040 MeF schema packages exclusively through
+  # authenticated e-Services Secure Object Repository (SOR) mailboxes; the
+  # public irs.gov/downloads/irs-schema/py2026r1.zip archive carries RRPRD
+  # stylesheets only. Provide either VITA_TY2025_MEF_SCHEMA_BUNDLE_B64 (repo
+  # secret) or VITA_TY2025_MEF_SCHEMA_URL (repo variable) to run both checks.
+  mef-xsd:
+    name: mef-xsd (optional)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.28.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install xmllint and unzip
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libxml2-utils unzip
+      - name: Run IRS TY2025 MeF XSD validation if bundle is configured
+        env:
+          BUNDLE_B64: ${{ secrets.VITA_TY2025_MEF_SCHEMA_BUNDLE_B64 }}
+          BUNDLE_URL: ${{ vars.VITA_TY2025_MEF_SCHEMA_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$BUNDLE_B64" ] && [ -z "$BUNDLE_URL" ]; then
+            {
+              echo "### IRS TY2025 MeF XSD validation skipped"
+              echo ""
+              echo "The IRS distributes TY2025 Form 1040 MeF XSD packages only through IRS e-Services Secure Object Repository (SOR) mailboxes."
+              echo "To enable live XSD validation in CI, supply either:"
+              echo "- Secret \`VITA_TY2025_MEF_SCHEMA_BUNDLE_B64\` (base64-encoded zip containing \`IndividualIncomeTax/Ind1040/IRS1040/IRS1040.xsd\` and \`Common/efileAttachments.xsd\`), or"
+              echo "- Variable \`VITA_TY2025_MEF_SCHEMA_URL\` (HTTPS URL to that zip archive)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          zip_path="$RUNNER_TEMP/mef-ty2025.zip"
+          schema_dir="$RUNNER_TEMP/mef-ty2025"
+          mkdir -p "$schema_dir"
+          if [ -n "$BUNDLE_B64" ]; then
+            printf '%s' "$BUNDLE_B64" | base64 -d > "$zip_path"
+          else
+            curl -fsSL "$BUNDLE_URL" -o "$zip_path"
+          fi
+          unzip -q "$zip_path" -d "$schema_dir"
+          xsd_root="$(dirname "$(find "$schema_dir" -path '*/IndividualIncomeTax/Ind1040/IRS1040/IRS1040.xsd' -print -quit)" 2>/dev/null || true)"
+          if [ -z "$xsd_root" ]; then
+            echo "Could not locate IndividualIncomeTax/Ind1040/IRS1040/IRS1040.xsd in bundle" >&2
+            exit 1
+          fi
+          bundle_root="${xsd_root%/IndividualIncomeTax/Ind1040/IRS1040}"
+          VITA_TY2025_MEF_SCHEMA_DIR="$bundle_root" pnpm --filter ./app exec vitest run tests/integration/form1040-mef-amounts.test.ts

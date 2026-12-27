@@ -38,6 +38,8 @@ describe('step 1: taxpayer signature request', () => {
   it('creates a request with the IRS consent text and a pending attestation', async () => {
     const r = await c.svc.createTaxpayerSignatureRequest('ret-1', 't@example.test', 'Practice Taxpayer', 'taxpayer-1', 't1');
     expect(r.consentText).toBe(IRS_FORM_8879_TAXPAYER_CONSENT);
+    expect(r.consentText).toContain('Rev. December 2026');
+    expect(r.consentText).toContain('888-353-4537');
     expect(r.signingUrl).toBe(`/sign/${r.signatureRequestId}`);
     expect(c.store.attestations.get('ret-1')?.status).toBe('pending_taxpayer');
     expect((await c.svc.getForm8879Status('ret-1')).status).toBe('pending_taxpayer');

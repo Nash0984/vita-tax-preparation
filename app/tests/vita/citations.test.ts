@@ -53,7 +53,7 @@ describe('citationsFor', () => {
   it('puts federal authority before state authority', () => {
     const list = citationsFor('eitc', 'MD');
     expect(list.map((c) => c.jurisdictionCode)).toEqual(['US', 'US', 'US', 'MD']);
-    expect(list.at(-1)?.citation).toBe('MD Tax-General § 10-701');
+    expect(list.at(-1)?.citation).toBe('MD Tax-General § 10-704');
   });
 
   it('adds Pennsylvania authority for income tax', () => {
@@ -62,7 +62,7 @@ describe('citationsFor', () => {
 
   it('cites Pennsylvania tax forgiveness only with Pennsylvania authority', () => {
     expect(citationsFor('state_tax_forgiveness', 'PA').map((c) => c.citation)).toEqual([
-      '72 P.S. § 7314',
+      '72 P.S. § 7304',
       'PA-40 Instructions',
     ]);
   });

@@ -84,12 +84,14 @@ export async function buildProductionRuntime(): Promise<Form8879Runtime> {
     log.error('Form 8879 PIN key is not configured');
     throw new NotConfiguredError();
   }
+  const { resolveTenantSeasonEnd } = await import('../../compliance/seasonalRetention');
   const signatures = createPgSignatureAdapter({
     macKey: { keyId: 'audit-derived-v1', secret: deriveIntegrityKey('form8879-signature-mac') },
     now: () => new Date(),
+    retainUntil: resolveTenantSeasonEnd,
   });
   const service = createForm8879Service({
-    store: createPgForm8879Store({ loadReturn }),
+    store: createPgForm8879Store({ loadReturn, retainUntil: resolveTenantSeasonEnd }),
     signatures,
     secretBox,
     logger: log,

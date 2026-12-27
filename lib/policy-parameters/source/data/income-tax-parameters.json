@@ -7,8 +7,14 @@
       "key": "federal.income_tax.education_credit.phaseout.2024",
       "jurisdictionCode": "US",
       "value": {
-        "phaseOutStartCents": {"joint":16000000,"other":8000000},
-        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+        "phaseOutStartCents": {
+          "joint": 16000000,
+          "other": 8000000
+        },
+        "phaseOutEndCents": {
+          "joint": 18000000,
+          "other": 9000000
+        }
       },
       "unit": "USD cents by filing-status group",
       "effectiveFrom": "2024-01-01",
@@ -22,8 +28,14 @@
       "key": "federal.income_tax.education_credit.phaseout.2025",
       "jurisdictionCode": "US",
       "value": {
-        "phaseOutStartCents": {"joint":16000000,"other":8000000},
-        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+        "phaseOutStartCents": {
+          "joint": 16000000,
+          "other": 8000000
+        },
+        "phaseOutEndCents": {
+          "joint": 18000000,
+          "other": 9000000
+        }
       },
       "unit": "USD cents by filing-status group",
       "effectiveFrom": "2025-01-01",
@@ -37,8 +49,14 @@
       "key": "federal.income_tax.education_credit.phaseout.2026",
       "jurisdictionCode": "US",
       "value": {
-        "phaseOutStartCents": {"joint":16000000,"other":8000000},
-        "phaseOutEndCents": {"joint":18000000,"other":9000000}
+        "phaseOutStartCents": {
+          "joint": 16000000,
+          "other": 8000000
+        },
+        "phaseOutEndCents": {
+          "joint": 18000000,
+          "other": 9000000
+        }
       },
       "unit": "USD cents by filing-status group",
       "effectiveFrom": "2026-01-01",
@@ -52,10 +70,126 @@
       "key": "federal.income_tax.brackets.2024",
       "jurisdictionCode": "US",
       "value": {
-        "single": [{"upperLimit":11600,"rate":0.1},{"upperLimit":47150,"rate":0.12},{"upperLimit":100525,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243725,"rate":0.32},{"upperLimit":609350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_jointly": [{"upperLimit":23200,"rate":0.1},{"upperLimit":94300,"rate":0.12},{"upperLimit":201050,"rate":0.22},{"upperLimit":383900,"rate":0.24},{"upperLimit":487450,"rate":0.32},{"upperLimit":731200,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_separately": [{"upperLimit":11600,"rate":0.1},{"upperLimit":47150,"rate":0.12},{"upperLimit":100525,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243725,"rate":0.32},{"upperLimit":365600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "head_of_household": [{"upperLimit":16550,"rate":0.1},{"upperLimit":63100,"rate":0.12},{"upperLimit":100500,"rate":0.22},{"upperLimit":191950,"rate":0.24},{"upperLimit":243700,"rate":0.32},{"upperLimit":609350,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+        "single": [
+          {
+            "upperLimit": 11600,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 47150,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 100525,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 191950,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 243725,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 609350,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_jointly": [
+          {
+            "upperLimit": 23200,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 94300,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 201050,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 383900,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 487450,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 731200,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_separately": [
+          {
+            "upperLimit": 11600,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 47150,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 100525,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 191950,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 243725,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 365600,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "head_of_household": [
+          {
+            "upperLimit": 16550,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 63100,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 100500,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 191950,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 243700,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 609350,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ]
       },
       "unit": "USD taxable income and marginal rate",
       "effectiveFrom": "2024-01-01",
@@ -68,7 +202,13 @@
     {
       "key": "federal.income_tax.standard_deduction.2024",
       "jurisdictionCode": "US",
-      "value": {"single":14600,"married_filing_jointly":29200,"married_filing_separately":14600,"head_of_household":21900,"qualifying_surviving_spouse":29200},
+      "value": {
+        "single": 14600,
+        "married_filing_jointly": 29200,
+        "married_filing_separately": 14600,
+        "head_of_household": 21900,
+        "qualifying_surviving_spouse": 29200
+      },
       "unit": "USD per tax year and filing status",
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
@@ -80,7 +220,17 @@
     {
       "key": "federal.income_tax.ctc.2024",
       "jurisdictionCode": "US",
-      "value": {"perChild":2000,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "value": {
+        "perChild": 2000,
+        "refundablePerChild": 1700,
+        "qualifyingChildAgeExclusive": 17,
+        "phaseoutStart": {
+          "joint": 400000,
+          "other": 200000
+        },
+        "phaseoutIncrement": 1000,
+        "reductionPerIncrement": 50
+      },
       "unit": "USD per tax year",
       "effectiveFrom": "2024-01-01",
       "effectiveThrough": "2024-12-31",
@@ -105,10 +255,62 @@
       "key": "federal.income_tax.eitc.2024",
       "jurisdictionCode": "US",
       "value": {
-        "0":{"earnedIncomeLimit":8260,"maxCredit":632,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":17250,"other":10330},"phaseOutEnd":{"joint":25511,"other":18591}},
-        "1":{"earnedIncomeLimit":12390,"maxCredit":4213,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":56004,"other":49084}},
-        "2":{"earnedIncomeLimit":17400,"maxCredit":6960,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":62688,"other":55768}},
-        "3":{"earnedIncomeLimit":17400,"maxCredit":7830,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":29640,"other":22720},"phaseOutEnd":{"joint":66819,"other":59899}}
+        "0": {
+          "earnedIncomeLimit": 8260,
+          "maxCredit": 632,
+          "phaseInRate": 0.0765,
+          "phaseOutRate": 0.0765,
+          "phaseOutStart": {
+            "joint": 17250,
+            "other": 10330
+          },
+          "phaseOutEnd": {
+            "joint": 25511,
+            "other": 18591
+          }
+        },
+        "1": {
+          "earnedIncomeLimit": 12390,
+          "maxCredit": 4213,
+          "phaseInRate": 0.34,
+          "phaseOutRate": 0.1598,
+          "phaseOutStart": {
+            "joint": 29640,
+            "other": 22720
+          },
+          "phaseOutEnd": {
+            "joint": 56004,
+            "other": 49084
+          }
+        },
+        "2": {
+          "earnedIncomeLimit": 17400,
+          "maxCredit": 6960,
+          "phaseInRate": 0.4,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 29640,
+            "other": 22720
+          },
+          "phaseOutEnd": {
+            "joint": 62688,
+            "other": 55768
+          }
+        },
+        "3": {
+          "earnedIncomeLimit": 17400,
+          "maxCredit": 7830,
+          "phaseInRate": 0.45,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 29640,
+            "other": 22720
+          },
+          "phaseOutEnd": {
+            "joint": 66819,
+            "other": 59899
+          }
+        }
       },
       "unit": "USD per tax year",
       "effectiveFrom": "2024-01-01",
@@ -122,10 +324,126 @@
       "key": "federal.income_tax.brackets.2025",
       "jurisdictionCode": "US",
       "value": {
-        "single": [{"upperLimit":11925,"rate":0.1},{"upperLimit":48475,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250525,"rate":0.32},{"upperLimit":626350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_jointly": [{"upperLimit":23850,"rate":0.1},{"upperLimit":96950,"rate":0.12},{"upperLimit":206700,"rate":0.22},{"upperLimit":394600,"rate":0.24},{"upperLimit":501050,"rate":0.32},{"upperLimit":751600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_separately": [{"upperLimit":11925,"rate":0.1},{"upperLimit":48475,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250525,"rate":0.32},{"upperLimit":375800,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "head_of_household": [{"upperLimit":17000,"rate":0.1},{"upperLimit":64850,"rate":0.12},{"upperLimit":103350,"rate":0.22},{"upperLimit":197300,"rate":0.24},{"upperLimit":250500,"rate":0.32},{"upperLimit":626350,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+        "single": [
+          {
+            "upperLimit": 11925,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 48475,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 103350,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 197300,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 250525,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 626350,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_jointly": [
+          {
+            "upperLimit": 23850,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 96950,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 206700,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 394600,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 501050,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 751600,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_separately": [
+          {
+            "upperLimit": 11925,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 48475,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 103350,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 197300,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 250525,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 375800,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "head_of_household": [
+          {
+            "upperLimit": 17000,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 64850,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 103350,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 197300,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 250500,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 626350,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ]
       },
       "unit": "USD taxable income and marginal rate",
       "effectiveFrom": "2025-01-01",
@@ -139,10 +457,126 @@
       "key": "federal.income_tax.brackets.2026",
       "jurisdictionCode": "US",
       "value": {
-        "single": [{"upperLimit":12400,"rate":0.1},{"upperLimit":50400,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201775,"rate":0.24},{"upperLimit":256225,"rate":0.32},{"upperLimit":640600,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_jointly": [{"upperLimit":24800,"rate":0.1},{"upperLimit":100800,"rate":0.12},{"upperLimit":211400,"rate":0.22},{"upperLimit":403550,"rate":0.24},{"upperLimit":512450,"rate":0.32},{"upperLimit":768700,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "married_filing_separately": [{"upperLimit":12400,"rate":0.1},{"upperLimit":50400,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201775,"rate":0.24},{"upperLimit":256225,"rate":0.32},{"upperLimit":384350,"rate":0.35},{"upperLimit":null,"rate":0.37}],
-        "head_of_household": [{"upperLimit":17700,"rate":0.1},{"upperLimit":67450,"rate":0.12},{"upperLimit":105700,"rate":0.22},{"upperLimit":201750,"rate":0.24},{"upperLimit":256200,"rate":0.32},{"upperLimit":640600,"rate":0.35},{"upperLimit":null,"rate":0.37}]
+        "single": [
+          {
+            "upperLimit": 12400,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 50400,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 105700,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 201775,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 256225,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 640600,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_jointly": [
+          {
+            "upperLimit": 24800,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 100800,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 211400,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 403550,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 512450,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 768700,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "married_filing_separately": [
+          {
+            "upperLimit": 12400,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 50400,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 105700,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 201775,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 256225,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 384350,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ],
+        "head_of_household": [
+          {
+            "upperLimit": 17700,
+            "rate": 0.1
+          },
+          {
+            "upperLimit": 67450,
+            "rate": 0.12
+          },
+          {
+            "upperLimit": 105700,
+            "rate": 0.22
+          },
+          {
+            "upperLimit": 201750,
+            "rate": 0.24
+          },
+          {
+            "upperLimit": 256200,
+            "rate": 0.32
+          },
+          {
+            "upperLimit": 640600,
+            "rate": 0.35
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.37
+          }
+        ]
       },
       "unit": "USD taxable income and marginal rate",
       "effectiveFrom": "2026-01-01",
@@ -155,7 +589,13 @@
     {
       "key": "federal.income_tax.standard_deduction.2025",
       "jurisdictionCode": "US",
-      "value": {"single":15750,"married_filing_jointly":31500,"married_filing_separately":15750,"head_of_household":23625,"qualifying_surviving_spouse":31500},
+      "value": {
+        "single": 15750,
+        "married_filing_jointly": 31500,
+        "married_filing_separately": 15750,
+        "head_of_household": 23625,
+        "qualifying_surviving_spouse": 31500
+      },
       "unit": "USD per tax year and filing status",
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
@@ -167,7 +607,13 @@
     {
       "key": "federal.income_tax.standard_deduction.2026",
       "jurisdictionCode": "US",
-      "value": {"single":16100,"married_filing_jointly":32200,"married_filing_separately":16100,"head_of_household":24150,"qualifying_surviving_spouse":32200},
+      "value": {
+        "single": 16100,
+        "married_filing_jointly": 32200,
+        "married_filing_separately": 16100,
+        "head_of_household": 24150,
+        "qualifying_surviving_spouse": 32200
+      },
       "unit": "USD per tax year and filing status",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -180,11 +626,26 @@
       "key": "federal.income_tax.amt.2025",
       "jurisdictionCode": "US",
       "value": {
-        "single": {"exemptionAmount":88100,"rateThreshold":239100},
-        "married_filing_jointly": {"exemptionAmount":137000,"rateThreshold":239100},
-        "married_filing_separately": {"exemptionAmount":68500,"rateThreshold":119550},
-        "head_of_household": {"exemptionAmount":88100,"rateThreshold":239100},
-        "qualifying_surviving_spouse": {"exemptionAmount":137000,"rateThreshold":239100}
+        "single": {
+          "exemptionAmount": 88100,
+          "rateThreshold": 239100
+        },
+        "married_filing_jointly": {
+          "exemptionAmount": 137000,
+          "rateThreshold": 239100
+        },
+        "married_filing_separately": {
+          "exemptionAmount": 68500,
+          "rateThreshold": 119550
+        },
+        "head_of_household": {
+          "exemptionAmount": 88100,
+          "rateThreshold": 239100
+        },
+        "qualifying_surviving_spouse": {
+          "exemptionAmount": 137000,
+          "rateThreshold": 239100
+        }
       },
       "unit": "USD per tax year and filing status",
       "effectiveFrom": "2025-01-01",
@@ -197,7 +658,17 @@
     {
       "key": "federal.income_tax.ctc.2025",
       "jurisdictionCode": "US",
-      "value": {"perChild":2200,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "value": {
+        "perChild": 2200,
+        "refundablePerChild": 1700,
+        "qualifyingChildAgeExclusive": 17,
+        "phaseoutStart": {
+          "joint": 400000,
+          "other": 200000
+        },
+        "phaseoutIncrement": 1000,
+        "reductionPerIncrement": 50
+      },
       "unit": "USD per tax year",
       "effectiveFrom": "2025-01-01",
       "effectiveThrough": "2025-12-31",
@@ -222,9 +693,9 @@
       "citation": "IRC 24(d)(1)(B)(i); 2025 Instructions for Schedule 8812 (Form 1040), Credit Limit Worksheet B, lines 3 to 5",
       "sourceUrl": "https://www.irs.gov/instructions/i1040s8",
       "sourceEvidence": {
-        "documentSha256": "eef618e27e7eadab7534f3ff26d379d214a155f4c62f6b8bc783430124ae8632",
-        "retrievedAt": "2026-12-25T17:23:52Z",
-        "reviewStatus": "unverified",
+        "documentSha256": "ecfe3ea1ad6ce68c479d43f7bdf5b1180ce81f1ecbb5b35a9786db55993f2902",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "irs.gov/instructions/i1040s8, section Credit Limit Worksheet B, lines 2 to 5. Page last reviewed 30-Apr-2026. Hash covers the HTML bytes as fetched.",
         "supportingQuotes": [
           "Number of qualifying children under age 17 with the required social security number: ____ × $1,700.",
@@ -250,8 +721,8 @@
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/i1040s8--2024.pdf",
       "sourceEvidence": {
         "documentSha256": "90a5507b485f6e8c5ebb7aaaca0d9f999a0ad709269ac22c48320992d25f8d60",
-        "retrievedAt": "2026-12-25T17:40:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "irs.gov/pub/irs-prior/i1040s8--2024.pdf, Credit Limit Worksheet B, lines 2 to 5. Hash covers the PDF bytes as fetched.",
         "supportingQuotes": [
           "Number of qualifying children under age 17 with the required social security number: ____ × $1,700.",
@@ -263,7 +734,17 @@
     {
       "key": "federal.income_tax.ctc.2026",
       "jurisdictionCode": "US",
-      "value": {"perChild":2200,"refundablePerChild":1700,"qualifyingChildAgeExclusive":17,"phaseoutStart":{"joint":400000,"other":200000},"phaseoutIncrement":1000,"reductionPerIncrement":50},
+      "value": {
+        "perChild": 2200,
+        "refundablePerChild": 1700,
+        "qualifyingChildAgeExclusive": 17,
+        "phaseoutStart": {
+          "joint": 400000,
+          "other": 200000
+        },
+        "phaseoutIncrement": 1000,
+        "reductionPerIncrement": 50
+      },
       "unit": "USD per tax year",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -288,10 +769,62 @@
       "key": "federal.income_tax.eitc.2025",
       "jurisdictionCode": "US",
       "value": {
-        "0":{"earnedIncomeLimit":8490,"maxCredit":649,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":17730,"other":10620},"phaseOutEnd":{"joint":26214,"other":19104}},
-        "1":{"earnedIncomeLimit":12730,"maxCredit":4328,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":57554,"other":50434}},
-        "2":{"earnedIncomeLimit":17880,"maxCredit":7152,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":64430,"other":57310}},
-        "3":{"earnedIncomeLimit":17880,"maxCredit":8046,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":30470,"other":23350},"phaseOutEnd":{"joint":68675,"other":61555}}
+        "0": {
+          "earnedIncomeLimit": 8490,
+          "maxCredit": 649,
+          "phaseInRate": 0.0765,
+          "phaseOutRate": 0.0765,
+          "phaseOutStart": {
+            "joint": 17730,
+            "other": 10620
+          },
+          "phaseOutEnd": {
+            "joint": 26214,
+            "other": 19104
+          }
+        },
+        "1": {
+          "earnedIncomeLimit": 12730,
+          "maxCredit": 4328,
+          "phaseInRate": 0.34,
+          "phaseOutRate": 0.1598,
+          "phaseOutStart": {
+            "joint": 30470,
+            "other": 23350
+          },
+          "phaseOutEnd": {
+            "joint": 57554,
+            "other": 50434
+          }
+        },
+        "2": {
+          "earnedIncomeLimit": 17880,
+          "maxCredit": 7152,
+          "phaseInRate": 0.4,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 30470,
+            "other": 23350
+          },
+          "phaseOutEnd": {
+            "joint": 64430,
+            "other": 57310
+          }
+        },
+        "3": {
+          "earnedIncomeLimit": 17880,
+          "maxCredit": 8046,
+          "phaseInRate": 0.45,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 30470,
+            "other": 23350
+          },
+          "phaseOutEnd": {
+            "joint": 68675,
+            "other": 61555
+          }
+        }
       },
       "unit": "USD per tax year",
       "effectiveFrom": "2025-01-01",
@@ -333,10 +866,62 @@
       "key": "federal.income_tax.eitc.2026",
       "jurisdictionCode": "US",
       "value": {
-        "0":{"earnedIncomeLimit":8680,"maxCredit":664,"phaseInRate":0.0765,"phaseOutRate":0.0765,"phaseOutStart":{"joint":18140,"other":10860},"phaseOutEnd":{"joint":26820,"other":19540}},
-        "1":{"earnedIncomeLimit":13020,"maxCredit":4427,"phaseInRate":0.34,"phaseOutRate":0.1598,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":58863,"other":51593}},
-        "2":{"earnedIncomeLimit":18290,"maxCredit":7316,"phaseInRate":0.4,"phaseOutRate":0.2106,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":65899,"other":58629}},
-        "3":{"earnedIncomeLimit":18290,"maxCredit":8231,"phaseInRate":0.45,"phaseOutRate":0.2106,"phaseOutStart":{"joint":31160,"other":23890},"phaseOutEnd":{"joint":70244,"other":62974}}
+        "0": {
+          "earnedIncomeLimit": 8680,
+          "maxCredit": 664,
+          "phaseInRate": 0.0765,
+          "phaseOutRate": 0.0765,
+          "phaseOutStart": {
+            "joint": 18140,
+            "other": 10860
+          },
+          "phaseOutEnd": {
+            "joint": 26820,
+            "other": 19540
+          }
+        },
+        "1": {
+          "earnedIncomeLimit": 13020,
+          "maxCredit": 4427,
+          "phaseInRate": 0.34,
+          "phaseOutRate": 0.1598,
+          "phaseOutStart": {
+            "joint": 31160,
+            "other": 23890
+          },
+          "phaseOutEnd": {
+            "joint": 58863,
+            "other": 51593
+          }
+        },
+        "2": {
+          "earnedIncomeLimit": 18290,
+          "maxCredit": 7316,
+          "phaseInRate": 0.4,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 31160,
+            "other": 23890
+          },
+          "phaseOutEnd": {
+            "joint": 65899,
+            "other": 58629
+          }
+        },
+        "3": {
+          "earnedIncomeLimit": 18290,
+          "maxCredit": 8231,
+          "phaseInRate": 0.45,
+          "phaseOutRate": 0.2106,
+          "phaseOutStart": {
+            "joint": 31160,
+            "other": 23890
+          },
+          "phaseOutEnd": {
+            "joint": 70244,
+            "other": 62974
+          }
+        }
       },
       "unit": "USD per tax year",
       "effectiveFrom": "2026-01-01",
@@ -358,19 +943,23 @@
       "citation": "IRS Revenue Procedure 2025-32, section 4.06(2)",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Rev. Proc. 2025-32, section 4.06(2). Publication 596 (2026), Rule 6, gives the same amount.",
         "supportingQuotes": [
           "For taxable years beginning in 2026, the earned income tax credit is not allowed under § 32(i) if the aggregate amount of certain investment income exceeds $12,200."
-        ]
+        ],
+        "documentSha256": "e9ada115fb43a4af5ea326ca91edd40ab0bf29b9be01d2c13d7b8fa96214635b"
       }
     },
     {
       "key": "federal.income_tax.ctc.refundable_earned_income.2026",
       "jurisdictionCode": "US",
-      "value": {"earnedIncomeThreshold":2500,"rate":0.15,"alternativeTestMinimumChildren":3},
+      "value": {
+        "earnedIncomeThreshold": 2500,
+        "rate": 0.15,
+        "alternativeTestMinimumChildren": 3
+      },
       "unit": "USD threshold and rate per tax year",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -379,15 +968,15 @@
       "citation": "IRC 24(d)(1)(B)(i); Schedule 8812 (Form 1040) 2026, lines 16b and 18a to 20",
       "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule 8812 (Form 1040) 2026, page 2, Part II-A. Final form, created 8/18/26.",
         "supportingQuotes": [
           "Is the amount on line 18a more than $2,500? No. Leave line 19 blank and enter -0- on line 20. Yes. Subtract $2,500 from the amount on line 18a. Enter the result",
           "Multiply the amount on line 19 by 15% (0.15) and enter the result",
           "Next. On line 16b, is the amount $5,100 or more?"
-        ]
+        ],
+        "documentSha256": "05b96bd809b37cfd0c223ac0909d2d82645eb8bfd6244701189f40ab8a4ab45c"
       }
     },
     {
@@ -402,14 +991,14 @@
       "citation": "IRC 24(h)(4); Schedule 8812 (Form 1040) 2025, line 7",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040s8--2025.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T14:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule 8812 (Form 1040) 2025, page 1, lines 6 and 7. Final form, created 7/30/25.",
         "supportingQuotes": [
           "Number of other dependents, including any qualifying children who are not under age 17 or who do not have the required social security number",
           "Multiply line 6 by $500"
-        ]
+        ],
+        "documentSha256": "6936462d67e2309d14a795aa0b88ef613cc6d79617431cfda3a2edf44aea52db"
       }
     },
     {
@@ -424,13 +1013,13 @@
       "citation": "IRC 24(h)(4); Schedule 8812 (Form 1040) 2026, line 7",
       "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s8.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule 8812 (Form 1040) 2026, page 1, line 7. Final form, created 8/18/26.",
         "supportingQuotes": [
           "Multiply line 6 by $500"
-        ]
+        ],
+        "documentSha256": "05b96bd809b37cfd0c223ac0909d2d82645eb8bfd6244701189f40ab8a4ab45c"
       }
     },
     {
@@ -448,19 +1037,22 @@
       "citation": "IRS Revenue Procedure 2024-40, section 2.15(3)",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-24-40.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T14:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Rev. Proc. 2024-40, section 2.15(3). Public Law 119-21 raised the basic amounts and left these. The 2025 Form 1040 instructions chart agrees: single, one box checked, $17,750, which is $15,750 plus $2,000.",
         "supportingQuotes": [
           "For taxable years beginning in 2025, the additional standard deduction amount under § 63(f) for the aged or the blind is $1,600. The additional standard deduction amount is increased to $2,000 if the individual is also unmarried and not a surviving spouse."
-        ]
+        ],
+        "documentSha256": "4de9db6b6662b5c305a59100a027051628823b42fd5817ea4e383ad4c302af1f"
       }
     },
     {
       "key": "federal.income_tax.additional_standard_deduction.2026",
       "jurisdictionCode": "US",
-      "value": {"unmarried":2050,"married":1650},
+      "value": {
+        "unmarried": 2050,
+        "married": 1650
+      },
       "unit": "USD per person for each of age 65 or older and blind",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -469,13 +1061,13 @@
       "citation": "IRS Revenue Procedure 2025-32, section 4.14(3)",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Rev. Proc. 2025-32, section 4.14(3)",
         "supportingQuotes": [
           "For taxable years beginning in 2026, the additional standard deduction amount under § 63(f) for the aged or the blind is $1,650. The additional standard deduction amount is increased to $2,050 if the individual is also unmarried and not a surviving spouse."
-        ]
+        ],
+        "documentSha256": "e9ada115fb43a4af5ea326ca91edd40ab0bf29b9be01d2c13d7b8fa96214635b"
       }
     },
     {
@@ -498,22 +1090,30 @@
       "citation": "IRC 151(d)(5)(C), added by Public Law 119-21, section 70103; Schedule 1-A (Form 1040) 2025, lines 31 to 37",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040s1a--2025.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T14:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule 1-A (Form 1040) 2025, Part V. Final form, created 11/4/25.",
         "supportingQuotes": [
           "Enter $75,000 ($150,000 if married filing jointly)",
           "Multiply line 33 by 6% (0.06)",
           "Subtract line 34 from $6,000. If zero or less, enter -0-",
           "If you have a valid social security number (see instructions) and were born before January 2, 1961, enter the amount from line 35"
-        ]
+        ],
+        "documentSha256": "64f97b38ff4218e2f188fd55a8aab7043556687487c82bbefe0b6dd1a956ecd4"
       }
     },
     {
       "key": "federal.income_tax.senior_deduction.2026",
       "jurisdictionCode": "US",
-      "value": {"perPerson":6000,"phaseoutStart":{"joint":150000,"other":75000},"phaseoutRate":0.06,"minimumAge":65},
+      "value": {
+        "perPerson": 6000,
+        "phaseoutStart": {
+          "joint": 150000,
+          "other": 75000
+        },
+        "phaseoutRate": 0.06,
+        "minimumAge": 65
+      },
       "unit": "USD per person and phaseout rate",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -522,22 +1122,43 @@
       "citation": "IRC 151(d)(5)(C); Schedule 1-A (Form 1040) 2026, lines 37 to 43",
       "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040s1a.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule 1-A (Form 1040) 2026, Part V. Final form, created 6/16/26.",
         "supportingQuotes": [
           "Enter $75,000 ($150,000 if married filing jointly)",
           "Multiply line 39 by 6% (0.06)",
           "Subtract line 40 from $6,000. If zero or less, enter -0-",
           "If you have a valid social security number (see instructions) and were born before January 2, 1962, enter the amount from line 41"
-        ]
+        ],
+        "documentSha256": "d9fa8bcd087b92d10cad7be644b7369e18ecd719d9524f5b0849d2a9a2840b54"
       }
     },
     {
       "key": "federal.income_tax.amt.2026",
       "jurisdictionCode": "US",
-      "value": {"single":{"exemptionAmount":90100,"rateThreshold":244500},"married_filing_jointly":{"exemptionAmount":140200,"rateThreshold":244500},"married_filing_separately":{"exemptionAmount":70100,"rateThreshold":122250},"head_of_household":{"exemptionAmount":90100,"rateThreshold":244500},"qualifying_surviving_spouse":{"exemptionAmount":140200,"rateThreshold":244500}},
+      "value": {
+        "single": {
+          "exemptionAmount": 90100,
+          "rateThreshold": 244500
+        },
+        "married_filing_jointly": {
+          "exemptionAmount": 140200,
+          "rateThreshold": 244500
+        },
+        "married_filing_separately": {
+          "exemptionAmount": 70100,
+          "rateThreshold": 122250
+        },
+        "head_of_household": {
+          "exemptionAmount": 90100,
+          "rateThreshold": 244500
+        },
+        "qualifying_surviving_spouse": {
+          "exemptionAmount": 140200,
+          "rateThreshold": 244500
+        }
+      },
       "unit": "USD per tax year and filing status",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -546,9 +1167,8 @@
       "citation": "IRS Revenue Procedure 2025-32, section 4.10",
       "sourceUrl": "https://www.irs.gov/pub/irs-drop/rp-25-32.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Rev. Proc. 2025-32, section 4.10",
         "supportingQuotes": [
           "Joint Returns or Surviving Spouses $140,200",
@@ -556,13 +1176,21 @@
           "Married Individuals Filing Separate Returns $70,100",
           "Married Individuals Filing Separate Returns $122,250",
           "All Other Taxpayers $244,500"
-        ]
+        ],
+        "documentSha256": "e9ada115fb43a4af5ea326ca91edd40ab0bf29b9be01d2c13d7b8fa96214635b"
       }
     },
     {
       "key": "federal.income_tax.aotc.2026",
       "jurisdictionCode": "US",
-      "value": {"maximumQualifiedExpensesPerStudentDollars":4000,"firstExpenseBandDollars":2000,"firstBandCreditPercent":100,"remainingBandCreditPercent":25,"maximumCreditPerStudentDollars":2500,"refundableCreditPercent":40},
+      "value": {
+        "maximumQualifiedExpensesPerStudentDollars": 4000,
+        "firstExpenseBandDollars": 2000,
+        "firstBandCreditPercent": 100,
+        "remainingBandCreditPercent": 25,
+        "maximumCreditPerStudentDollars": 2500,
+        "refundableCreditPercent": 40
+      },
       "unit": "USD and percent per tax year",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -571,15 +1199,15 @@
       "citation": "26 U.S.C. § 25A(b), (d), and (i); Form 8863 (2026), lines 8 and 27 to 30",
       "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f8863.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Form 8863 (2026). Final form, created 4/28/26.",
         "supportingQuotes": [
           "Refundable American opportunity credit. Multiply line 7 by 40% (0.40).",
           "Adjusted qualified education expenses (see instructions). Don't enter more than $4,000",
           "Subtract $2,000 from line 27. If zero or less, enter -0-"
-        ]
+        ],
+        "documentSha256": "290771de5dbbbede2de9e7cb2ba8a7d51a08aa10e89b4ed74cfdbdb631af167f"
       }
     },
     {
@@ -601,9 +1229,8 @@
       "citation": "IRC 1401 and 1402; Schedule SE (Form 1040) 2025, lines 4a to 13",
       "sourceUrl": "https://www.irs.gov/pub/irs-prior/f1040sse--2025.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T14:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule SE (Form 1040) 2025, Part I. Final form, created 5/7/25.",
         "supportingQuotes": [
           "If line 3 is more than zero, multiply line 3 by 92.35% (0.9235).",
@@ -611,13 +1238,21 @@
           "Multiply the smaller of line 6 or line 9 by 12.4% (0.124)",
           "Multiply line 6 by 2.9% (0.029)",
           "Deduction for one-half of self-employment tax. Multiply line 12 by 50% (0.50)."
-        ]
+        ],
+        "documentSha256": "05bc2b3e1dfca65d8c6fc6d652af4fa3736e953c6575d6e9f82590484677d347"
       }
     },
     {
       "key": "federal.income_tax.self_employment.2026",
       "jurisdictionCode": "US",
-      "value": {"netEarningsShare":0.9235,"minimumNetEarnings":400,"socialSecurityRate":0.124,"socialSecurityMaximum":184500,"medicareRate":0.029,"deductibleShare":0.5},
+      "value": {
+        "netEarningsShare": 0.9235,
+        "minimumNetEarnings": 400,
+        "socialSecurityRate": 0.124,
+        "socialSecurityMaximum": 184500,
+        "medicareRate": 0.029,
+        "deductibleShare": 0.5
+      },
       "unit": "USD and decimal rates per tax year",
       "effectiveFrom": "2026-01-01",
       "effectiveThrough": "2026-12-31",
@@ -626,9 +1261,8 @@
       "citation": "IRC 1401 and 1402; Schedule SE (Form 1040) 2026, lines 4a to 13",
       "sourceUrl": "https://www.irs.gov/pub/irs-pdf/f1040sse.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T12:00:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Schedule SE (Form 1040) 2026, Part I. Final form, created 4/27/26.",
         "supportingQuotes": [
           "If line 3 is more than zero, multiply line 3 by 92.35% (0.9235).",
@@ -636,15 +1270,25 @@
           "Multiply the smaller of line 6 or line 9 by 12.4% (0.124)",
           "Multiply line 6 by 2.9% (0.029)",
           "Deduction for one-half of self-employment tax. Multiply line 12 by 50% (0.50)."
-        ]
+        ],
+        "documentSha256": "a42f5a19c0e84a966a49b5f4ca021d3f49c4fda2e087da0b00bf2003525f8655"
       }
     },
     {
       "key": "federal.income_tax.cdcc.2024",
       "jurisdictionCode": "US",
       "value": {
-        "qualifyingExpenseCapDollars": {"onePerson":3000,"multiplePersons":6000},
-        "rate": {"basePercent":35,"minimumPercent":20,"agiReductionStartDollars":15000,"agiReductionStepDollars":2000,"reductionPerStepPercent":1}
+        "qualifyingExpenseCapDollars": {
+          "onePerson": 3000,
+          "multiplePersons": 6000
+        },
+        "rate": {
+          "basePercent": 35,
+          "minimumPercent": 20,
+          "agiReductionStartDollars": 15000,
+          "agiReductionStepDollars": 2000,
+          "reductionPerStepPercent": 1
+        }
       },
       "unit": "USD and percent per tax year",
       "effectiveFrom": "2024-01-01",
@@ -658,8 +1302,17 @@
       "key": "federal.income_tax.cdcc.2025",
       "jurisdictionCode": "US",
       "value": {
-        "qualifyingExpenseCapDollars": {"onePerson":3000,"multiplePersons":6000},
-        "rate": {"basePercent":35,"minimumPercent":20,"agiReductionStartDollars":15000,"agiReductionStepDollars":2000,"reductionPerStepPercent":1}
+        "qualifyingExpenseCapDollars": {
+          "onePerson": 3000,
+          "multiplePersons": 6000
+        },
+        "rate": {
+          "basePercent": 35,
+          "minimumPercent": 20,
+          "agiReductionStartDollars": 15000,
+          "agiReductionStepDollars": 2000,
+          "reductionPerStepPercent": 1
+        }
       },
       "unit": "USD and percent per tax year",
       "effectiveFrom": "2025-01-01",
@@ -711,10 +1364,174 @@
       "key": "md.income_tax.brackets.2025",
       "jurisdictionCode": "MD",
       "value": {
-        "single":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":500000,"rate":0.0575},{"upperLimit":1000000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
-        "married_filing_separately":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":500000,"rate":0.0575},{"upperLimit":1000000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
-        "married_filing_jointly":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":600000,"rate":0.0575},{"upperLimit":1200000,"rate":0.0625},{"upperLimit":null,"rate":0.065}],
-        "head_of_household":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":600000,"rate":0.0575},{"upperLimit":1200000,"rate":0.0625},{"upperLimit":null,"rate":0.065}]
+        "single": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 100000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 125000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 250000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": 500000,
+            "rate": 0.0575
+          },
+          {
+            "upperLimit": 1000000,
+            "rate": 0.0625
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.065
+          }
+        ],
+        "married_filing_separately": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 100000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 125000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 250000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": 500000,
+            "rate": 0.0575
+          },
+          {
+            "upperLimit": 1000000,
+            "rate": 0.0625
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.065
+          }
+        ],
+        "married_filing_jointly": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 175000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 225000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 300000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": 600000,
+            "rate": 0.0575
+          },
+          {
+            "upperLimit": 1200000,
+            "rate": 0.0625
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.065
+          }
+        ],
+        "head_of_household": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 175000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 225000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 300000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": 600000,
+            "rate": 0.0575
+          },
+          {
+            "upperLimit": 1200000,
+            "rate": 0.0625
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.065
+          }
+        ]
       },
       "unit": "USD taxable income and marginal rate",
       "effectiveFrom": "2025-01-01",
@@ -728,10 +1545,142 @@
       "key": "md.income_tax.brackets.2024",
       "jurisdictionCode": "MD",
       "value": {
-        "single":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
-        "married_filing_separately":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":100000,"rate":0.0475},{"upperLimit":125000,"rate":0.05},{"upperLimit":150000,"rate":0.0525},{"upperLimit":250000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
-        "married_filing_jointly":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":null,"rate":0.0575}],
-        "head_of_household":[{"upperLimit":1000,"rate":0.02},{"upperLimit":2000,"rate":0.03},{"upperLimit":3000,"rate":0.04},{"upperLimit":150000,"rate":0.0475},{"upperLimit":175000,"rate":0.05},{"upperLimit":225000,"rate":0.0525},{"upperLimit":300000,"rate":0.055},{"upperLimit":null,"rate":0.0575}]
+        "single": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 100000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 125000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 250000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.0575
+          }
+        ],
+        "married_filing_separately": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 100000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 125000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 250000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.0575
+          }
+        ],
+        "married_filing_jointly": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 175000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 225000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 300000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.0575
+          }
+        ],
+        "head_of_household": [
+          {
+            "upperLimit": 1000,
+            "rate": 0.02
+          },
+          {
+            "upperLimit": 2000,
+            "rate": 0.03
+          },
+          {
+            "upperLimit": 3000,
+            "rate": 0.04
+          },
+          {
+            "upperLimit": 150000,
+            "rate": 0.0475
+          },
+          {
+            "upperLimit": 175000,
+            "rate": 0.05
+          },
+          {
+            "upperLimit": 225000,
+            "rate": 0.0525
+          },
+          {
+            "upperLimit": 300000,
+            "rate": 0.055
+          },
+          {
+            "upperLimit": null,
+            "rate": 0.0575
+          }
+        ]
       },
       "unit": "USD taxable income and marginal rate",
       "effectiveFrom": "2024-01-01",
@@ -793,10 +1742,38 @@
       "key": "california.income_tax.eitc.2025",
       "jurisdictionCode": "CA",
       "value": {
-        "0": {"minChildren":0,"phaseInRate":0.305,"phaseInEndCents":83600,"maxCreditCents":25500,"phaseOutStartCents":849000,"phaseOutEndCents":2400100},
-        "1": {"minChildren":1,"phaseInRate":0.34,"phaseInEndCents":595600,"maxCreditCents":202500,"phaseOutStartCents":1553700,"phaseOutEndCents":3095000},
-        "2": {"minChildren":2,"phaseInRate":0.4,"phaseInEndCents":839000,"maxCreditCents":335600,"phaseOutStartCents":1653700,"phaseOutEndCents":3095000},
-        "3": {"minChildren":3,"phaseInRate":0.45,"phaseInEndCents":834700,"maxCreditCents":375600,"phaseOutStartCents":1853500,"phaseOutEndCents":3290000}
+        "0": {
+          "minChildren": 0,
+          "phaseInRate": 0.305,
+          "phaseInEndCents": 83600,
+          "maxCreditCents": 25500,
+          "phaseOutStartCents": 849000,
+          "phaseOutEndCents": 2400100
+        },
+        "1": {
+          "minChildren": 1,
+          "phaseInRate": 0.34,
+          "phaseInEndCents": 595600,
+          "maxCreditCents": 202500,
+          "phaseOutStartCents": 1553700,
+          "phaseOutEndCents": 3095000
+        },
+        "2": {
+          "minChildren": 2,
+          "phaseInRate": 0.4,
+          "phaseInEndCents": 839000,
+          "maxCreditCents": 335600,
+          "phaseOutStartCents": 1653700,
+          "phaseOutEndCents": 3095000
+        },
+        "3": {
+          "minChildren": 3,
+          "phaseInRate": 0.45,
+          "phaseInEndCents": 834700,
+          "maxCreditCents": 375600,
+          "phaseOutStartCents": 1853500,
+          "phaseOutEndCents": 3290000
+        }
       },
       "unit": "USD cents and rates",
       "effectiveFrom": "2025-01-01",
@@ -811,30 +1788,261 @@
       "jurisdictionCode": "PA",
       "value": {
         "unmarriedSeparatedDeceased": [
-          [6500,6750,7000,7250,7500,7750,8000,8250,8500,8750],
-          [16000,16250,16500,16750,17000,17250,17500,17750,18000,18250],
-          [25500,25750,26000,26250,26500,26750,27000,27250,27500,27750],
-          [35000,35250,35500,35750,36000,36250,36500,36750,37000,37250],
-          [44500,44750,45000,45250,45500,45750,46000,46250,46500,46750],
-          [54000,54250,54500,54750,55000,55250,55500,55750,56000,56250],
-          [63500,63750,64000,64250,64500,64750,65000,65250,65500,65750],
-          [73000,73250,73500,73750,74000,74250,74500,74750,75000,75250],
-          [82500,82750,83000,83250,83500,83750,84000,84250,84500,84750],
-          [92000,92250,92500,92750,93000,93250,93500,93750,94000,94250]
+          [
+            6500,
+            6750,
+            7000,
+            7250,
+            7500,
+            7750,
+            8000,
+            8250,
+            8500,
+            8750
+          ],
+          [
+            16000,
+            16250,
+            16500,
+            16750,
+            17000,
+            17250,
+            17500,
+            17750,
+            18000,
+            18250
+          ],
+          [
+            25500,
+            25750,
+            26000,
+            26250,
+            26500,
+            26750,
+            27000,
+            27250,
+            27500,
+            27750
+          ],
+          [
+            35000,
+            35250,
+            35500,
+            35750,
+            36000,
+            36250,
+            36500,
+            36750,
+            37000,
+            37250
+          ],
+          [
+            44500,
+            44750,
+            45000,
+            45250,
+            45500,
+            45750,
+            46000,
+            46250,
+            46500,
+            46750
+          ],
+          [
+            54000,
+            54250,
+            54500,
+            54750,
+            55000,
+            55250,
+            55500,
+            55750,
+            56000,
+            56250
+          ],
+          [
+            63500,
+            63750,
+            64000,
+            64250,
+            64500,
+            64750,
+            65000,
+            65250,
+            65500,
+            65750
+          ],
+          [
+            73000,
+            73250,
+            73500,
+            73750,
+            74000,
+            74250,
+            74500,
+            74750,
+            75000,
+            75250
+          ],
+          [
+            82500,
+            82750,
+            83000,
+            83250,
+            83500,
+            83750,
+            84000,
+            84250,
+            84500,
+            84750
+          ],
+          [
+            92000,
+            92250,
+            92500,
+            92750,
+            93000,
+            93250,
+            93500,
+            93750,
+            94000,
+            94250
+          ]
         ],
         "married": [
-          [13000,13250,13500,13750,14000,14250,14500,14750,15000,15250],
-          [22500,22750,23000,23250,23500,23750,24000,24250,24500,24750],
-          [32000,32250,32500,32750,33000,33250,33500,33750,34000,34250],
-          [41500,41750,42000,42250,42500,42750,43000,43250,43500,43750],
-          [51000,51250,51500,51750,52000,52250,52500,52750,53000,53250],
-          [60500,60750,61000,61250,61500,61750,62000,62250,62500,62750],
-          [70000,70250,70500,70750,71000,71250,71500,71750,72000,72250],
-          [79500,79750,80000,80250,80500,80750,81000,81250,81500,81750],
-          [89000,89250,89500,89750,90000,90250,90500,90750,91000,91250],
-          [98500,98750,99000,99250,99500,99750,100000,100250,100500,100750]
+          [
+            13000,
+            13250,
+            13500,
+            13750,
+            14000,
+            14250,
+            14500,
+            14750,
+            15000,
+            15250
+          ],
+          [
+            22500,
+            22750,
+            23000,
+            23250,
+            23500,
+            23750,
+            24000,
+            24250,
+            24500,
+            24750
+          ],
+          [
+            32000,
+            32250,
+            32500,
+            32750,
+            33000,
+            33250,
+            33500,
+            33750,
+            34000,
+            34250
+          ],
+          [
+            41500,
+            41750,
+            42000,
+            42250,
+            42500,
+            42750,
+            43000,
+            43250,
+            43500,
+            43750
+          ],
+          [
+            51000,
+            51250,
+            51500,
+            51750,
+            52000,
+            52250,
+            52500,
+            52750,
+            53000,
+            53250
+          ],
+          [
+            60500,
+            60750,
+            61000,
+            61250,
+            61500,
+            61750,
+            62000,
+            62250,
+            62500,
+            62750
+          ],
+          [
+            70000,
+            70250,
+            70500,
+            70750,
+            71000,
+            71250,
+            71500,
+            71750,
+            72000,
+            72250
+          ],
+          [
+            79500,
+            79750,
+            80000,
+            80250,
+            80500,
+            80750,
+            81000,
+            81250,
+            81500,
+            81750
+          ],
+          [
+            89000,
+            89250,
+            89500,
+            89750,
+            90000,
+            90250,
+            90500,
+            90750,
+            91000,
+            91250
+          ],
+          [
+            98500,
+            98750,
+            99000,
+            99250,
+            99500,
+            99750,
+            100000,
+            100250,
+            100500,
+            100750
+          ]
         ],
-        "forgivenessPercentages": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1]
+        "forgivenessPercentages": [
+          1,
+          0.9,
+          0.8,
+          0.7,
+          0.6,
+          0.5,
+          0.4,
+          0.3,
+          0.2,
+          0.1
+        ]
       },
       "unit": "USD annual eligibility income and decimal forgiveness rates",
       "effectiveFrom": "2025-01-01",
@@ -849,30 +2057,261 @@
       "jurisdictionCode": "PA",
       "value": {
         "unmarriedSeparatedDeceased": [
-          [6500,6750,7000,7250,7500,7750,8000,8250,8500,8750],
-          [16000,16250,16500,16750,17000,17250,17500,17750,18000,18250],
-          [25500,25750,26000,26250,26500,26750,27000,27250,27500,27750],
-          [35000,35250,35500,35750,36000,36250,36500,36750,37000,37250],
-          [44500,44750,45000,45250,45500,45750,46000,46250,46500,46750],
-          [54000,54250,54500,54750,55000,55250,55500,55750,56000,56250],
-          [63500,63750,64000,64250,64500,64750,65000,65250,65500,65750],
-          [73000,73250,73500,73750,74000,74250,74500,74750,75000,75250],
-          [82500,82750,83000,83250,83500,83750,84000,84250,84500,84750],
-          [92000,92250,92500,92750,93000,93250,93500,93750,94000,94250]
+          [
+            6500,
+            6750,
+            7000,
+            7250,
+            7500,
+            7750,
+            8000,
+            8250,
+            8500,
+            8750
+          ],
+          [
+            16000,
+            16250,
+            16500,
+            16750,
+            17000,
+            17250,
+            17500,
+            17750,
+            18000,
+            18250
+          ],
+          [
+            25500,
+            25750,
+            26000,
+            26250,
+            26500,
+            26750,
+            27000,
+            27250,
+            27500,
+            27750
+          ],
+          [
+            35000,
+            35250,
+            35500,
+            35750,
+            36000,
+            36250,
+            36500,
+            36750,
+            37000,
+            37250
+          ],
+          [
+            44500,
+            44750,
+            45000,
+            45250,
+            45500,
+            45750,
+            46000,
+            46250,
+            46500,
+            46750
+          ],
+          [
+            54000,
+            54250,
+            54500,
+            54750,
+            55000,
+            55250,
+            55500,
+            55750,
+            56000,
+            56250
+          ],
+          [
+            63500,
+            63750,
+            64000,
+            64250,
+            64500,
+            64750,
+            65000,
+            65250,
+            65500,
+            65750
+          ],
+          [
+            73000,
+            73250,
+            73500,
+            73750,
+            74000,
+            74250,
+            74500,
+            74750,
+            75000,
+            75250
+          ],
+          [
+            82500,
+            82750,
+            83000,
+            83250,
+            83500,
+            83750,
+            84000,
+            84250,
+            84500,
+            84750
+          ],
+          [
+            92000,
+            92250,
+            92500,
+            92750,
+            93000,
+            93250,
+            93500,
+            93750,
+            94000,
+            94250
+          ]
         ],
         "married": [
-          [13000,13250,13500,13750,14000,14250,14500,14750,15000,15250],
-          [22500,22750,23000,23250,23500,23750,24000,24250,24500,24750],
-          [32000,32250,32500,32750,33000,33250,33500,33750,34000,34250],
-          [41500,41750,42000,42250,42500,42750,43000,43250,43500,43750],
-          [51000,51250,51500,51750,52000,52250,52500,52750,53000,53250],
-          [60500,60750,61000,61250,61500,61750,62000,62250,62500,62750],
-          [70000,70250,70500,70750,71000,71250,71500,71750,72000,72250],
-          [79500,79750,80000,80250,80500,80750,81000,81250,81500,81750],
-          [89000,89250,89500,89750,90000,90250,90500,90750,91000,91250],
-          [98500,98750,99000,99250,99500,99750,100000,100250,100500,100750]
+          [
+            13000,
+            13250,
+            13500,
+            13750,
+            14000,
+            14250,
+            14500,
+            14750,
+            15000,
+            15250
+          ],
+          [
+            22500,
+            22750,
+            23000,
+            23250,
+            23500,
+            23750,
+            24000,
+            24250,
+            24500,
+            24750
+          ],
+          [
+            32000,
+            32250,
+            32500,
+            32750,
+            33000,
+            33250,
+            33500,
+            33750,
+            34000,
+            34250
+          ],
+          [
+            41500,
+            41750,
+            42000,
+            42250,
+            42500,
+            42750,
+            43000,
+            43250,
+            43500,
+            43750
+          ],
+          [
+            51000,
+            51250,
+            51500,
+            51750,
+            52000,
+            52250,
+            52500,
+            52750,
+            53000,
+            53250
+          ],
+          [
+            60500,
+            60750,
+            61000,
+            61250,
+            61500,
+            61750,
+            62000,
+            62250,
+            62500,
+            62750
+          ],
+          [
+            70000,
+            70250,
+            70500,
+            70750,
+            71000,
+            71250,
+            71500,
+            71750,
+            72000,
+            72250
+          ],
+          [
+            79500,
+            79750,
+            80000,
+            80250,
+            80500,
+            80750,
+            81000,
+            81250,
+            81500,
+            81750
+          ],
+          [
+            89000,
+            89250,
+            89500,
+            89750,
+            90000,
+            90250,
+            90500,
+            90750,
+            91000,
+            91250
+          ],
+          [
+            98500,
+            98750,
+            99000,
+            99250,
+            99500,
+            99750,
+            100000,
+            100250,
+            100500,
+            100750
+          ]
         ],
-        "forgivenessPercentages": [1,0.9,0.8,0.7,0.6,0.5,0.4,0.3,0.2,0.1]
+        "forgivenessPercentages": [
+          1,
+          0.9,
+          0.8,
+          0.7,
+          0.6,
+          0.5,
+          0.4,
+          0.3,
+          0.2,
+          0.1
+        ]
       },
       "unit": "USD annual eligibility income and decimal forgiveness rates",
       "effectiveFrom": "2026-01-01",
@@ -882,16 +2321,16 @@
       "citation": "Pennsylvania Department of Revenue, PA Personal Income Tax Guide, Tax Forgiveness, Eligibility Income Tables for Tax Years 2004 and later; 72 P.S. 7304",
       "sourceUrl": "https://pa.gov/agencies/revenue/forms-and-publications/pa-personal-income-tax-guide/tax-forgiveness",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T13:30:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Eligibility Income Tables 1 and 2, headed for tax years 2004 and later. The 2026 PA-40 booklet was not posted on 2026-12-26.",
         "supportingQuotes": [
           "Eligibility Income Tables for Tax Years 2004 and later for Unmarried, Separated, or Deceased Taxpayers.",
           "For the taxable year 1974 and each year thereafter any claimant who meets the following standards of eligibility",
           "six thousand five hundred dollars ($6,500) or less, or, in the case of a married claimant, if the joint poverty income of the claimant and the claimant's spouse during an entire taxable year is thirteen thousand dollars ($13,000) or less",
           "with an additional income allowance of nine thousand five hundred dollars ($9,500) for each dependent of the claimant"
-        ]
+        ],
+        "documentSha256": "a1924331b88188653b1aad8a2f01c23d89dd3ba98a415bd8468e5c8a7faeee11"
       }
     },
     {
@@ -918,13 +2357,13 @@
       "citation": "Pennsylvania Department of Revenue, REV-413(I), 2026 Instructions for Estimating PA Personal Income Tax, worksheet",
       "sourceUrl": "https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T13:30:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "2026 PA Estimated Tax Payment Worksheet, 2026 Estimated Tax line",
         "supportingQuotes": [
           "2026 ESTIMATED TAX Multiply Line 1 by 3.07 percent (0.0307) and enter the result."
-        ]
+        ],
+        "documentSha256": "910d2bb8e039455c6b63c3d176a1fba951f2c16ad735a2e2c604f939cc6b492d"
       }
     },
     {
@@ -951,14 +2390,14 @@
       "citation": "Act of Nov. 12, 2025, P.L. 156, No. 45, Fiscal Code Article XVI-W.2, Sections 1603-W.2(c) and 1606-W.2",
       "sourceUrl": "https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?ActNum=0045.&SessInd=0&SessYr=2025&txtType=PDF",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T13:30:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "Article XVI-W.2, Sections 1603-W.2(c) and 1606-W.2",
         "supportingQuotes": [
           "The tax credit shall be equal to 10% of the Federal earned income tax credit received by the taxpayer for the same taxable year.",
           "This article shall apply to taxable years beginning after December 31, 2024."
-        ]
+        ],
+        "documentSha256": "c7241fab09a7a28040209be6b32850fff921b7fdc08d4c6a420916d8e350f038"
       }
     },
     {
@@ -997,13 +2436,13 @@
       "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2026",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T13:30:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "\"How much is it?\" rate table, row July 1, 2026",
         "supportingQuotes": [
           "July 1, 2026 | 3.735% | 3.425%"
-        ]
+        ],
+        "documentSha256": "c37683d7eed5bcf10001968dc40acf7c68242bfbcc6490e3813ad3e28e22f5b8"
       }
     },
     {
@@ -1042,13 +2481,13 @@
       "citation": "City of Philadelphia Revenue Department, Wage Tax (employers) page, \"How much is it?\" rate table, row July 1, 2026",
       "sourceUrl": "https://www.phila.gov/services/business-self-employment/business-taxes/wage-tax-employers/",
       "sourceEvidence": {
-        "documentHashStatus": "not_captured",
-        "retrievedAt": "2026-12-26T13:30:00Z",
-        "reviewStatus": "unverified",
+        "retrievedAt": "2026-12-27T13:36:00Z",
+        "reviewStatus": "verified",
         "sourceLocation": "\"How much is it?\" rate table, row July 1, 2026",
         "supportingQuotes": [
           "July 1, 2026 | 3.735% | 3.425%"
-        ]
+        ],
+        "documentSha256": "c37683d7eed5bcf10001968dc40acf7c68242bfbcc6490e3813ad3e28e22f5b8"
       }
     }
   ],

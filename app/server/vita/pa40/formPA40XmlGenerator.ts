@@ -26,7 +26,7 @@ export const PA_EFILE_XSD_PATH = `integrations/state/schema/xsd/${PA_EFILE_XSD_F
  * - PA e-File XML schema structure validated against pa-efile-pa40.xsd
  * - Maps PA-40 line items to XML elements
  * - Eight Pennsylvania classes of income (72 P.S. § 7303)
- * - PA Tax Forgiveness Credit (Schedule SP — 72 P.S. § 7307.7)
+ * - PA Tax Forgiveness Credit (Schedule SP — 72 P.S. § 7304)
  * - Working Pennsylvanians Tax Credit (10% of federal EITC, refundable for TY2025)
  * - Philadelphia Wage Tax supplemental data (Sterling Act — 53 P.S. § 15971)
  * - Generates unique submission IDs (PA-40 prefix)

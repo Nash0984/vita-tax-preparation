@@ -27,7 +27,7 @@ import {
 } from './carryforward.service';
 import { blindIndexKeyringFromEnvironment, BlindIndexKeyError } from './blindIndexKeys';
 import { createPgCarryforwardStore } from './pgStore';
-import { retainUntilEndOfNextYear } from '../ceremony/pgAdapters';
+import { resolveTenantSeasonEnd } from '../../compliance/seasonalRetention';
 
 const ssnBody = z.object({ ssn: z.string().min(1).max(32) }).strict();
 const lookupBody = z.object({ ssn: z.string().min(1).max(32), taxYear: z.number().int().min(2000).max(2100) }).strict();
@@ -208,7 +208,7 @@ function serviceFromEnvironment(): CarryforwardService | null {
       keys: blindIndexKeyringFromEnvironment(),
       now: () => new Date(),
       newId: () => randomUUID(),
-      retainUntil: retainUntilEndOfNextYear,
+      retainUntil: resolveTenantSeasonEnd,
     });
   } catch (err) {
     if (!(err instanceof BlindIndexKeyError)) throw err;

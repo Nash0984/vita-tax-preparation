@@ -15,6 +15,7 @@ import {
   volunteerQualifiesForDuty,
   type CertificationRecord,
 } from '../tax/certificationAuthority.service';
+import { purgeExpiredSeasonalRecords } from './seasonalRetention';
 
 const router = Router();
 router.use(requireAuth, requireRole('vita_site_coordinator', 'admin'));
@@ -40,6 +41,7 @@ const siteInput = z.object({
   contactPhone: optionalText(), active: z.boolean().optional(),
   appointmentCapacity: z.number().int().nonnegative().optional(),
   concurrentCapacity: z.number().int().nonnegative().optional(),
+  seasonEndsAt: date.nullable().optional(),
 });
 const certInput = z.object({
   volunteerUserId: idSchema, level: certificationLevel, certificationNumber: text(128),
@@ -429,6 +431,14 @@ router.delete('/site-hours/:id', async (req, res, next) => {
   } catch (error) { next(error); }
 });
 
+router.post('/seasonal-purge', async (req, res, next) => {
+  try {
+    const t = tenant(req);
+    const counts = await purgeExpiredSeasonalRecords(t, req.user?.id, new Date());
+    res.json({ tenantId: t, purged: counts });
+  } catch (error) { next(error); }
+});
+
 const auditOperationFailure: ErrorRequestHandler = async (
   error: Error & { status?: number; statusCode?: number; code?: string },
   req,
@@ -444,6 +454,7 @@ const auditOperationFailure: ErrorRequestHandler = async (
       certifications: 'volunteer_certification',
       assignments: 'volunteer_site_assignment',
       'site-hours': 'vita_site_hours',
+      'seasonal-purge': 'seasonal_retention',
     };
     await recordRequiredDenialAudit(req, {
       tenantId: tenant(req),

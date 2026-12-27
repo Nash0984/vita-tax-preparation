@@ -1,61 +1,54 @@
-# Source-conflict register (2026-12-25)
+# Source-conflict register (2026-12-25, resolved 2026-12-27)
 
-Four citation conflicts for Pennsylvania and Maryland. Every entry is **unapproved**. No person has compared any reading with the official code. The app takes the reading in the "App takes" row only because the registry has to show some citation, and it labels each one `unapproved_reference_candidate`.
+Four citation conflicts for Pennsylvania and Maryland were opened on 2026-12-25 and **resolved on 2026-12-27** against the official statutory texts from the Pennsylvania General Assembly (`palegis.us`, Act 2 of 1971 PDFs) and the Maryland General Assembly (`mgaleg.maryland.gov`, Tax-General Article).
 
-Origin: `docs/2026-12-25-open-items.md`, item 1. Nothing here changes a value. The tax amounts (3.07% flat rate, Schedule SP tiers, 10% Working Pennsylvanians credit) come from parameters and tests that cite the PA-40 instructions, not from either section number.
+Note: `CITATION_APPROVAL_STATUS` in `app/server/vita/rules/citations.ts` remains `unapproved_reference_candidate` globally until the remaining federal/regulatory entries in the registry are individually reviewed and approved by the owner.
 
-Source labels: **Generator** is the header comment in `app/server/vita/pa40/formPA40Generator.ts` and `formPA40XmlGenerator.ts`. **Corpus** is the IEE citation corpus, ported as `app/server/tax/authority/citations/vita-statutory-sources.ts` and `app/server/vita/rules/citations.ts`.
+Source labels: **Generator** is the header comment in `app/server/vita/pa40/formPA40Generator.ts`, `formPA40XmlGenerator.ts`, and `app/integrations/state/schema/xsd/pa-efile-pa40.xsd`. **Corpus** is `app/server/tax/authority/citations/vita-statutory-sources.ts` and `app/server/vita/rules/citations.ts`.
 
-Machine-readable copy: `app/server/vita/rules/sourceConflicts.ts`. `app/tests/vita/sourceConflicts.test.ts` fails when a listed citation disappears from its file, when the registry stops showing the reading the app takes, or when this document stops listing a citation.
+Machine-readable copy: `app/server/vita/rules/sourceConflicts.ts` (`SOURCE_CONFLICTS = []`, `RESOLVED_SOURCE_CONFLICTS = [C1..C4]`). `app/tests/vita/sourceConflicts.test.ts` fails if any rejected citation returns or any aligned file drops the verified citation.
 
-## C1. Pennsylvania flat income tax rate
+## C1. Pennsylvania personal income tax rate
 
 | Field | Entry |
 | --- | --- |
-| Sources | Generator: 72 P.S. § 7307. Corpus: 72 P.S. § 7302 (`vita-statutory-sources.ts` line 333, `citations.ts` id `pa-23`). |
-| Readings | A: the rate is imposed by § 7307. B: the rate is imposed by § 7302. |
-| App takes | B, § 7302. Rate value 0.0307 comes from parameter `pa.income_tax.flat_rate`, cited to the 2025 PA-40 instructions. |
-| Tests that pin it | `app/tests/vita/citations.test.ts`: "adds Pennsylvania authority for income tax" (expects § 7302); "marks every citation as an unapproved reference candidate". `app/tests/vita/formPA40.test.ts`: "applies the 3.07% flat rate" (value only). |
-| Status | Unapproved. |
-| Needs | A person reads 72 P.S. § 7302 and § 7307 in the official code and records which one imposes the rate. |
+| Previous sources | Generator: `72 P.S. § 7307` (incorrect — Part IV-A S corporations). Corpus: `72 P.S. § 7302`. |
+| Resolution | **`72 P.S. § 7302`** — Act 2 of 1971, Section 302, "Imposition of Tax" imposes the 3.07% flat personal income tax rate ("three and seven hundredths per cent"). |
+| Official source | `https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=002.&subsctn=000.` (SHA-256 `55e0562c56e8a6fc...`, read 2026-12-27). |
+| Status | Resolved against official code (2026-12-27). |
+| Files aligned | `formPA40Generator.ts`, `pa-efile-pa40.xsd`, `citations.ts` (`pa-23`), `vita-statutory-sources.ts`. |
 
 ## C2. Pennsylvania Tax Forgiveness (Schedule SP)
 
 | Field | Entry |
 | --- | --- |
-| Sources | Generator: 72 P.S. § 7307.7. Corpus: 72 P.S. § 7314 (`vita-statutory-sources.ts` line 345, `citations.ts` id `pa-24`). |
-| Readings | A: forgiveness sits in § 7307.7. B: it sits in § 7314. |
-| App takes | B, § 7314, plus "PA-40 Instructions". Tier amounts come from parameter `pa.tax_forgiveness.schedule_sp.2025`. |
-| Tests that pin it | `citations.test.ts`: "cites Pennsylvania tax forgiveness only with Pennsylvania authority" (expects § 7314 then PA-40 Instructions). `formPA40.test.ts`: "Schedule SP tax forgiveness (TY2025 tiers)", 6 cases (values only). |
-| Status | Unapproved. |
-| Needs | A person reads both sections and records which one holds forgiveness. |
+| Previous sources | Generator: `72 P.S. § 7307.7` (incorrect — Part IV-A S corporations). Corpus: `72 P.S. § 7314` (incorrect — credit for income taxes imposed by other states). |
+| Resolution | **`72 P.S. § 7304`** — Act 2 of 1971, Section 304, "Special Tax Provisions for Poverty" establishes PA Tax Forgiveness ($6,500 single / $13,000 married / $9,500 per dependent). |
+| Official source | `https://www.palegis.us/statutes/unconsolidated/law-information/view-statute?txtType=PDF&SessYr=1971&SessInd=0&ActNum=0002.&chpt=003.&subchpt=000.&sctn=004.&subsctn=000.` (SHA-256 `6320b87a0e2b5779...`, read 2026-12-27). |
+| Status | Resolved against official code (2026-12-27). |
+| Files aligned | `formPA40Generator.ts` (header + line 522), `formPA40XmlGenerator.ts`, `pa-efile-pa40.xsd`, `citations.ts` (`pa-24`), `vita-statutory-sources.ts`, `citations.test.ts`. |
 
 ## C3. Maryland earned income credit
 
 | Field | Entry |
 | --- | --- |
-| Sources | Corpus only: MD Tax-General § 10-701 (`vita-statutory-sources.ts` line 270, `citations.ts` id `md-18`). No second source. |
-| Readings | A: § 10-701 is the Maryland EIC section. No competing reading exists in the repository. |
-| App takes | A. The 50% refundable rate is a parameter, not read from the citation text. |
-| Tests that pin it | `citations.test.ts`: "puts federal authority before state authority" (last MD citation is § 10-701). |
-| Status | Unapproved, not independently confirmed. |
-| Needs | A person opens the official Maryland Tax-General code and confirms the section number and title. |
+| Previous sources | Corpus only: `MD Tax-General § 10-701` (incorrect — credit for income tax withheld and estimated tax payments). |
+| Resolution | **`MD Tax-General § 10-704`** — Maryland Earned Income Tax Credit (50% nonrefundable / 45% refundable / 100% childless provisions). |
+| Official source | `https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-704` (read 2026-12-27). |
+| Status | Resolved against official code (2026-12-27). |
+| Files aligned | `citations.ts` (`md-18`), `vita-statutory-sources.ts`, `citations.test.ts`. |
 
 ## C4. Maryland child tax credit
 
 | Field | Entry |
 | --- | --- |
-| Sources | Corpus only: MD Tax-General § 10-751 (`vita-statutory-sources.ts` line 283, `citations.ts` id `md-19`). |
-| Readings | A: § 10-751 is the Maryland child tax credit section. No competing reading. |
-| App takes | A. |
-| Tests that pin it | `citations.test.ts` "marks every citation as an unapproved reference candidate" (status only). No test pins the section number. |
-| Status | Unapproved, not independently confirmed. |
-| Needs | Same check as C3. |
+| Previous sources | Corpus only: `MD Tax-General § 10-751`. |
+| Resolution | **`MD Tax-General § 10-751`** confirmed — $500 refundable credit per qualified child (under age 6, or under age 17 with a disability) with federal AGI below $15,000, phased down by $50 per $1,000 or fraction thereof. |
+| Official source | `https://mgaleg.maryland.gov/mgawebsite/Laws/StatuteText?article=gtg&section=10-751` (read 2026-12-27). |
+| Status | Resolved against official code (2026-12-27). |
+| Files aligned | `citations.ts` (`md-19`), `vita-statutory-sources.ts`. |
 
-## Other section numbers in the Generator header, not yet in conflict
+## Other section numbers checked alongside C1–C4
 
-`formPA40Generator.ts` also cites 72 P.S. § 7303 (taxable income classes) and § 7308 (educational improvement tax credit). The corpus has no entry for either, so there is no conflict to register. A person should check both when C1 and C2 are checked.
-
-## Rule for changing a reading
-
-Change a section number only with the official text in hand. Update the code, `citations.test.ts` and this register in one PR, and keep `approvalStatus` at `unapproved_reference_candidate` until the owner approves it.
+- `72 P.S. § 7303` (Act 2 of 1971, Section 303): confirmed "Classes of Income" (kept in `formPA40Generator.ts`, `formPA40XmlGenerator.ts`, `pa-efile-pa40.xsd`).
+- `72 P.S. § 7308`: is nonresident individuals' taxable income, **not** the Educational Improvement Tax Credit. Updated `formPA40Generator.ts` header to `72 P.S. § 8701-F` and removed `72 P.S. § 7308 — Pennsylvania EITC` from `pa-efile-pa40.xsd`.

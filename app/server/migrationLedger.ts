@@ -50,6 +50,7 @@ export const VITA_MIGRATION_IDS = [
   '0012_return_spouse_user',
   '0013_form8879_spouse',
   '0014_return_client_answers',
+  '0015_site_season_end',
 ] as const;
 
 const MIGRATION_FILE_EXTENSION = '.sql';

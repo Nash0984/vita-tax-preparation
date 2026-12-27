@@ -144,8 +144,9 @@ Post-merge update (`ba129a9`, deployment `ad4e635b-8f46-44eb-9d62-f094650154bd`,
 
 ## Still not verified or drifted
 
+- Custom domain & WebAuthn (`2026-12-27`): `https://vita.appliedpolicysystems.com` is live (`GET /api/health/ready` `200`, `robots.txt` `Disallow: /`, anti-spoofing `RateLimit-Policy` `pk` identical across baseline and spoofed `X-Forwarded-For` / `X-Real-IP`). `jawn_vita_efile_diy_webauthn_rp_id` and `jawn_vita_efile_diy_webauthn_origin` are now set explicitly to `vita.appliedpolicysystems.com` and `https://vita.appliedpolicysystems.com` (`skipDeploys: true`; apply on next deploy).
 - Check 6 (generated secrets kept across redeploy): not re-tested here so no redeploy was triggered.
-- Service setting `Wait for CI` (`checkSuites`): currently `false` on the live `vita-demo` service; toggle to `true` in Railway settings if CI gating is desired before auto-deploy.
+- Service setting `Wait for CI` (`checkSuites`): currently `false` on the live `vita-demo` service; this is the sole remaining manual dashboard toggle (`vita-demo` -> Settings -> Source -> Wait for CI).
 
 ## Sources, read 2026-12-26
 

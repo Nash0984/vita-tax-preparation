@@ -36,4 +36,16 @@ describe('help answers', () => {
   it('still answers a plain refund question with the refund time first', () => {
     expect(searchHelpQuestions('When will I get my refund?')[0]?.id).toBe('refund-time');
   });
+
+  it('keeps all 15 sourced answers searchable by plain keywords', () => {
+    expect(COMMON_QUESTIONS.length).toBe(15);
+    expect(searchHelpQuestions('file 2025 threshold')[0]?.id).toBe('who-must-file');
+    expect(searchHelpQuestions('direct deposit bank routing')[0]?.id).toBe('direct-deposit');
+    expect(searchHelpQuestions('fix mistake 1040-X')[0]?.id).toBe('amend-return');
+    expect(searchHelpQuestions('Schedule SP Pennsylvania')[0]?.id).toBe('pa-tax-forgiveness');
+    expect(searchHelpQuestions('Maryland county')[0]?.id).toBe('md-local-tax-and-credit');
+    expect(searchHelpQuestions('college 1098-T')[0]?.id).toBe('education-credits');
+    expect(searchHelpQuestions('photo ID ITIN check')[0]?.id).toBe('id-check');
+    expect(searchHelpQuestions('filing status married')[0]?.id).toBe('filing-status');
+  });
 });

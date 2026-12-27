@@ -22,7 +22,7 @@ export interface TaxYearNotice {
 const NOTICES: Record<number, TaxYearNotice> = {
   2026: {
     taxYear: 2026,
-    checkedOn: '2026-12-26',
+    checkedOn: '2026-12-27',
     title: '2026 returns cannot be filed yet',
     summary:
       'You can prepare, review and practice signing a 2026 return here. The amounts come from the final 2026 Form 1040, its final schedules and the IRS tax tables.',
@@ -30,7 +30,6 @@ const NOTICES: Record<number, TaxYearNotice> = {
       'Schedule 3-A, the form for the refunded part of four credits, is still an IRS draft.',
       'The 2026 Form 1040 instructions are still an IRS draft.',
       'The IRS has not opened e-file for 2026 returns.',
-      'The Form 8879 text on the signing page is from an earlier IRS revision. The IRS revised it in December 2026.',
     ],
   },
 };
