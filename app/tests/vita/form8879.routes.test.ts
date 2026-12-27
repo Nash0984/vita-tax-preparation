@@ -111,7 +111,7 @@ describe('Form 8879 ceremony routes', () => {
     as(TAXPAYER);
     const opened = await openSigning(app);
     expect(opened.status, JSON.stringify(opened.body)).toBe(201);
-    expect(opened.body.consentText).toMatch(/penalties of perjury/);
+    expect(opened.body.consentText).toMatch(/penalty of perjury/);
     expect((await request(app).get('/api/form8879/ret-1')).body.form8879.status).toBe('pending_taxpayer');
 
     const signed = await sign(app);
@@ -274,7 +274,7 @@ describe('Form 8879 ceremony routes, joint return', () => {
     expect(spouseView.body.viewer).toBe('spouse');
     const opened = await request(app).post(`${J}/spouse-signature-request`);
     expect(opened.status, JSON.stringify(opened.body)).toBe(201);
-    expect(opened.body.consentText).toMatch(/penalties of perjury/);
+    expect(opened.body.consentText).toMatch(/penalty of perjury/);
     const signed = await request(app).post(`${J}/spouse-sign`).send({ typedName: 'Practice Spouse', consentAccepted: true });
     expect(signed.status, JSON.stringify(signed.body)).toBe(200);
     expect(signed.body.form8879).toMatchObject({ spouseSigned: true, status: 'pending_ero', spouseTypedName: 'Practice Spouse' });

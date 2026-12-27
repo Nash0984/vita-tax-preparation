@@ -29,29 +29,12 @@ import type {
 } from './ports';
 
 export const IRS_FORM_8879_TAXPAYER_CONSENT =
-  'Under penalties of perjury, I declare that I have examined a copy of my ' +
-  'income tax return (federal Form 1040 series) for the tax year shown on this ' +
-  'form and accompanying schedules and statements, and to the best of my knowledge ' +
-  'and belief, they are true, correct, and complete. I further declare that the ' +
-  'amounts in Part I above are the amounts shown on the copy of my electronic ' +
-  'income tax return. I consent to allow my intermediate service provider, ' +
-  'transmitter, or electronic return originator (ERO) to send my return to the ' +
-  'IRS and to receive from the IRS (a) an acknowledgment of receipt or reason for ' +
-  'rejection of the transmission, (b) the reason for any delay in processing the ' +
-  'return or refund, and (c) the date of any refund. If applicable, I authorize ' +
-  'the U.S. Treasury and its designated Financial Agent to initiate an ACH ' +
-  'electronic funds withdrawal (direct debit) entry to the financial institution ' +
-  'account indicated in the tax preparation software for payment of my Federal ' +
-  'taxes owed on this return and/or a payment of estimated tax, and the financial ' +
-  'institution to debit the entry to this account. This authorization is to ' +
-  'remain in full force and effect until I notify the U.S. Treasury Financial ' +
-  'Agent to terminate the authorization. To revoke (cancel) a payment, I must ' +
-  'contact the U.S. Treasury Financial Agent at 1-888-353-4537. Payment ' +
-  'cancellation requests must be received no later than 2 business days prior to ' +
-  'the payment (settlement) date. I also authorize the financial institutions ' +
-  'involved in the processing of the electronic payment of taxes to receive ' +
-  'confidential information necessary to answer inquiries and resolve issues ' +
-  'related to the payment. (IRS Form 8879, Rev. 2024 — Declaration of Taxpayer)';
+  'I declare under penalty of perjury: ' +
+  'I have examined a copy of the income tax return I am now authorizing and it is true, correct, and complete, and the amounts reported in Part I above are from that return. ' +
+  'I allow my electronic return originator (ERO), intermediate service provider, and/or transmitter to transmit my return to the IRS and to receive from the IRS (a) an acknowledgment of receipt and/or reason(s) for rejection of the transmission, (b) the reason(s) for any delay in processing the return and/or refund, and (c) the date of any refund. ' +
+  'I authorize the U.S. Treasury and its designated financial agent to initiate any electronic funds withdrawal I indicate in the tax preparation software to the financial institution account I indicate for payment of my federal taxes owed on this return and/or payment of estimated tax, and for the financial institution to charge the entry to that account. The authorization remains until I notify the U.S. Treasury Financial Agent to terminate the authorization. I must contact the U.S. Treasury Financial Agent at 888-353-4537 no later than 2 business days before the payment date if I wish to revoke a payment. I authorize the financial institutions involved in processing the electronic payment to receive confidential information necessary to answer inquiries and resolve issues related to the payment. ' +
+  'I acknowledge that the personal identification number (PIN) below is my signature for any electronic funds withdrawal and income tax return I am now authorizing. ' +
+  '(IRS Form 8879, Rev. December 2026 — Taxpayer Declaration and Signature Authorization)';
 
 export interface Form8879Status {
   federalReturnId: string;
