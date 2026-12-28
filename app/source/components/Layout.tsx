@@ -17,7 +17,7 @@ function NavLink({ to, children }: { to: string; children: ReactNode }) {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout, refresh } = useAuth();
-  const { navigate } = useRouter();
+  const { path, navigate } = useRouter();
   const demo = useDemoStatus();
   const isStaff = hasRole(user, [
     'vita_preparer',
@@ -109,7 +109,7 @@ export default function Layout({ children }: { children: ReactNode }) {
               <>
                 <NavLink to="/help">Help</NavLink>
                 <NavLink to="/accessibility">Accessibility</NavLink>
-                <NavLink to="/login">Sign in</NavLink>
+                {path === '/login' || path === '/' || path === '' ? null : <NavLink to="/login">Sign in</NavLink>}
               </>
             )}
           </nav>
@@ -124,6 +124,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             ? 'VITA Tax Filing running in practice mode. Practice data only; do not enter real taxpayer information, and nothing is sent to the IRS.'
             : 'VITA Tax Filing is a free service. Your information is protected and is never stored on this device.'}
         </p>
+        <p><a href="https://appliedpolicysystems.com/tools" target="_blank" rel="noopener noreferrer">Applied Policy Systems tools<span className="visually-hidden"> (opens in a new tab)</span></a></p>
       </footer>
     </div>
   );
