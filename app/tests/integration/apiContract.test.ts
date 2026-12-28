@@ -324,7 +324,7 @@ function liveRoutes(application: ReturnType<typeof createApp>): LiveRoute[] {
       }
     }
   };
-  visit((application as any)._router.stack, '');
+  visit((application as any).router.stack, '');
   return found;
 }
 
