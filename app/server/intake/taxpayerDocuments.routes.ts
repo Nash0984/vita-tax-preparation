@@ -236,10 +236,10 @@ router.get('/documents/:id/file', async (req, res, next) => {
 
 // Object-path serving is still metadata/ACL checked; a guessed private path
 // cannot bypass the taxpayer document ownership record.
-router.get('/objects/*path', async (req, res, next) => {
+router.get('/objects/*', async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
-    const rawPath = (req.params as { path?: string | string[] }).path;
+    const rawPath = (req.params as { 0?: string | string[] })[0];
     const wildcard = Array.isArray(rawPath) ? rawPath.join('/') : rawPath;
     if (!wildcard) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Object not found' } }); return; }
     const path = normalizePrivateObjectPath(`/objects/${wildcard}`);

@@ -75,7 +75,7 @@ function mountedOperations(): string[] {
     });
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  walk((createApp() as any).router.stack, '');
+  walk((createApp() as any)._router.stack, '');
   return [...new Set(found)].sort();
 }
 
