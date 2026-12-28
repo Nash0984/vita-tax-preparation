@@ -219,14 +219,14 @@ function Routes() {
   const publicPage = PUBLIC_PAGES[path];
   if (publicPage) return <>{publicPage()}</>;
 
-  // Landing: send signed-in users to their dashboard, others to sign in.
+  // Landing: send signed-in users to their role's home workspace, others to sign in.
   if (path === '/' || path === '') {
     if (loading) return <Spinner label="Loading" />;
-    return user ? (
-      <SignedInPage page={() => <TaxpayerDashboard />} />
-    ) : (
-      <Login />
-    );
+    if (!user) return <Login />;
+    if (hasRole(user, ['vita_site_coordinator', 'admin'])) return <SignedInPage page={() => <VitaSiteAdmin />} />;
+    if (hasRole(user, ['vita_quality_reviewer'])) return <SignedInPage page={() => <ReviewQueue />} />;
+    if (hasRole(user, ['vita_preparer'])) return <SignedInPage page={() => <PrepareQueue />} />;
+    return <SignedInPage page={() => <TaxpayerDashboard />} />;
   }
 
   const signedIn = SIGNED_IN_PAGES[path];
