@@ -13,7 +13,7 @@ import { Router, type Request } from 'express';
 import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { users, volunteerCertifications } from '@shared/schema';
 import { recordRequiredAudit } from '../compliance/audit';
-import { withInitialAdminDatabaseContext, withTenantDatabaseContext } from '../platform/db';
+import { db, withInitialAdminDatabaseContext, withTenantDatabaseContext } from '../platform/db';
 import { VITA_PRODUCT_ID } from '../platform/productRouteBinding';
 import { seedPracticeHouseholds } from '../vita/demo/practiceHouseholds';
 import { hashPassword, regenerateSession } from './auth';
@@ -220,12 +220,12 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
     import('../vita/demo/practiceHouseholds'),
   ]);
 
-  await withTenantDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
+  await withTenantDatabaseContext(DEMO_TENANT_ID, async () => {
     const sponsorId = 'practice-sponsor-coalition';
     const siteId = 'practice-site-downtown';
     const startsAt = new Date(Date.now() - 30 * 86_400_000);
 
-    await tenantDb
+    await db
       .insert(vitaSponsors)
       .values({
         id: sponsorId,
@@ -236,7 +236,7 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
       })
       .onConflictDoNothing();
 
-    await tenantDb
+    await db
       .insert(vitaSites)
       .values({
         id: siteId,
@@ -254,7 +254,7 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
       })
       .onConflictDoNothing();
 
-    await tenantDb
+    await db
       .insert(volunteerSiteAssignments)
       .values([
         {
@@ -290,7 +290,7 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
       ])
       .onConflictDoNothing();
 
-    await tenantDb
+    await db
       .insert(vitaSiteHours)
       .values(
         [0, 1, 2, 3, 4, 5, 6].map(weekday => ({
@@ -311,7 +311,7 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
     }));
 
     for (const spec of SEEDED_WORKFLOW_RETURNS) {
-      const existing = await tenantDb
+      const existing = await db
         .select({ id: federalTaxReturns.id })
         .from(federalTaxReturns)
         .where(
