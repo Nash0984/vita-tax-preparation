@@ -8,6 +8,7 @@ import {
   users,
   volunteerCertifications,
   vitaIntakeSessions,
+  federalTaxReturns,
   efileTransmissions,
   eroAttestations,
 } from '@shared/schema';
@@ -100,6 +101,35 @@ router.get('/site/dashboard', async (req, res, next) => {
         Math.floor((Date.now() - new Date(row.updatedAt).getTime()) / 60_000),
       ),
     }));
+    const preparedReturnRows = await db
+      .select({
+        id: federalTaxReturns.id,
+        sessionId: federalTaxReturns.intakeSessionId,
+        updatedAt: federalTaxReturns.updatedAt,
+      })
+      .from(federalTaxReturns)
+      .where(
+        and(
+          eq(federalTaxReturns.tenantId, tenantId),
+          eq(federalTaxReturns.efileStatus, 'ready'),
+          isNotNull(federalTaxReturns.intakeSessionId),
+        ),
+      );
+    const seenSessions = new Set(pendingQrItems.map((item) => item.sessionId));
+    for (const row of preparedReturnRows) {
+      const sessionId = row.sessionId ?? row.id;
+      if (seenSessions.has(sessionId)) continue;
+      seenSessions.add(sessionId);
+      pendingQrItems.push({
+        id: row.id,
+        sessionId,
+        status: 'review_ready_for_qr',
+        queuedMinutes: Math.max(
+          0,
+          Math.floor((Date.now() - new Date(row.updatedAt).getTime()) / 60_000),
+        ),
+      });
+    }
 
     // Function to calculate throughput for a given period
     const getThroughput = async (days: number) => {
