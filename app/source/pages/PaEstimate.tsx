@@ -3,6 +3,7 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select, Spinner } from '../components/ui-lite';
 import { api, ApiError, errorMessage } from '../lib/api';
+import { Link } from '../lib/router';
 import { emptyPaForm, paBodyFromForm, paFormFromInput, PA_MONEY_FIELDS as MONEY_FIELDS, type PaForm } from '../lib/paForm';
 
 interface PaEstimateResponse {
@@ -174,6 +175,11 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
         <title>Pennsylvania tax estimate - VITA Tax Filing</title>
         <meta name="description" content="A whole-dollar Pennsylvania tax estimate for practice and screening." />
       </Helmet>
+      {returnId ? (
+        <p>
+          <Link to="/prepare">Back to the intakes</Link>
+        </p>
+      ) : null}
       <h1 className="page-title">Pennsylvania tax estimate</h1>
       {returnId ? (
         <Alert tone="info" title={storedId ? 'Saved on this return' : 'No Pennsylvania record is saved on this return yet'}>
