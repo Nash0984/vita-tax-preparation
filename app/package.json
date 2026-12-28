@@ -23,7 +23,7 @@
     "db:baseline-checksum:update": "tsx server/update-baseline-checksum.ts"
   },
   "dependencies": {
-    "@google-cloud/storage": "^8.4.0",
+    "@google-cloud/storage": "^9.1.0",
     "@sentry/node": "^11.8.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
