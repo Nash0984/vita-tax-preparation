@@ -182,6 +182,206 @@ export async function resetDemoData(env: NodeJS.ProcessEnv = process.env): Promi
   });
 }
 
+const PRACTICE_ATTESTATION_TEXT =
+  'I prepared this return from the information the taxpayer gave me, and I attest that it is accurate to the best of my knowledge.';
+
+const SEEDED_WORKFLOW_RETURNS = [
+  { intakeId: 'practice-retiree-pension', withheldDollars: 1200, stage: 'prepared' as const, linkSpouse: false },
+  { intakeId: 'practice-border-commuter', withheldDollars: 5200, stage: 'reviewed' as const, linkSpouse: false },
+  { intakeId: 'practice-joint-ready-to-sign', withheldDollars: 4800, stage: 'reviewed' as const, linkSpouse: true },
+] as const;
+
+async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<void> {
+  const taxpayer = accounts.get('taxpayer')!;
+  const spouse = accounts.get('spouse')!;
+  const preparer = accounts.get('preparer')!;
+  const reviewer = accounts.get('reviewer')!;
+  const coordinator = accounts.get('coordinator')!;
+
+  const [
+    { federalTaxReturns, vitaSiteHours, vitaSites, vitaSponsors, volunteerSiteAssignments },
+    { QUALITY_REVIEW_CHECKLIST },
+    { storage },
+    { eFileQueueService },
+    { recordPreparerAttestation, recordQualityReview },
+    { form1040ReturnFacts },
+    { figuresToStoreFor2025, TAX_YEAR_2025 },
+    { vitaTaxRulesEngine },
+    { PRACTICE_HOUSEHOLDS },
+  ] = await Promise.all([
+    import('@shared/schema'),
+    import('@shared/qualityReviewChecklist'),
+    import('../intake/storage'),
+    import('../filing/eFileQueueService'),
+    import('../filing/consentSignature.service'),
+    import('../filing/form1040ReturnFacts'),
+    import('../filing/taxYear2025Return'),
+    import('../tax/authority/programs/maryland/income-tax/current/tax-rules-engine'),
+    import('../vita/demo/practiceHouseholds'),
+  ]);
+
+  await withTenantDatabaseContext(DEMO_TENANT_ID, async tenantDb => {
+    const sponsorId = 'practice-sponsor-coalition';
+    const siteId = 'practice-site-downtown';
+    const startsAt = new Date(Date.now() - 30 * 86_400_000);
+
+    await tenantDb
+      .insert(vitaSponsors)
+      .values({
+        id: sponsorId,
+        tenantId: DEMO_TENANT_ID,
+        name: 'Practice Community Tax Coalition',
+        contactName: 'Jordan Practice-Coordinator',
+        active: true,
+      })
+      .onConflictDoNothing();
+
+    await tenantDb
+      .insert(vitaSites)
+      .values({
+        id: siteId,
+        tenantId: DEMO_TENANT_ID,
+        sponsorId,
+        name: 'Practice Downtown VITA Site',
+        addressLine1: '100 Practice Street',
+        city: 'Harrisburg',
+        state: 'PA',
+        postalCode: '17101',
+        contactName: 'Jordan Practice-Coordinator',
+        active: true,
+        appointmentCapacity: 24,
+        concurrentCapacity: 6,
+      })
+      .onConflictDoNothing();
+
+    await tenantDb
+      .insert(volunteerSiteAssignments)
+      .values([
+        {
+          id: 'practice-assign-coordinator',
+          tenantId: DEMO_TENANT_ID,
+          volunteerUserId: coordinator.id,
+          siteId,
+          role: 'vita_site_coordinator',
+          status: 'active',
+          startsAt,
+          weeklyCapacityHours: 20,
+        },
+        {
+          id: 'practice-assign-preparer',
+          tenantId: DEMO_TENANT_ID,
+          volunteerUserId: preparer.id,
+          siteId,
+          role: 'vita_preparer',
+          status: 'active',
+          startsAt,
+          weeklyCapacityHours: 12,
+        },
+        {
+          id: 'practice-assign-reviewer',
+          tenantId: DEMO_TENANT_ID,
+          volunteerUserId: reviewer.id,
+          siteId,
+          role: 'vita_quality_reviewer',
+          status: 'active',
+          startsAt,
+          weeklyCapacityHours: 12,
+        },
+      ])
+      .onConflictDoNothing();
+
+    await tenantDb
+      .insert(vitaSiteHours)
+      .values(
+        [0, 1, 2, 3, 4, 5, 6].map(weekday => ({
+          id: `practice-hours-${weekday}`,
+          tenantId: DEMO_TENANT_ID,
+          siteId,
+          weekday,
+          openTime: weekday === 0 ? null : '09:00',
+          closeTime: weekday === 0 ? null : weekday === 6 ? '13:00' : '17:00',
+          closed: weekday === 0,
+        })),
+      )
+      .onConflictDoNothing();
+
+    const passingChecklist = QUALITY_REVIEW_CHECKLIST.map(item => ({
+      itemId: item.id,
+      answer: 'pass' as const,
+    }));
+
+    for (const spec of SEEDED_WORKFLOW_RETURNS) {
+      const existing = await tenantDb
+        .select({ id: federalTaxReturns.id })
+        .from(federalTaxReturns)
+        .where(
+          and(
+            eq(federalTaxReturns.tenantId, DEMO_TENANT_ID),
+            eq(federalTaxReturns.intakeSessionId, spec.intakeId),
+          ),
+        )
+        .limit(1);
+      if (existing.length > 0) continue;
+
+      const h = PRACTICE_HOUSEHOLDS.find(item => item.id === spec.intakeId);
+      if (!h) continue;
+
+      const form1040Data = {
+        taxpayerInfo: { firstName: h.firstName, lastName: h.lastName, ...h.taxpayer },
+        ...(h.spouse ? { spouseInfo: h.spouse } : {}),
+        address: h.address,
+        income: {
+          w2Income: h.wages * 100,
+          interest: h.interest * 100,
+          otherIncome: h.otherIncome * 100,
+          federalWithholding: spec.withheldDollars * 100,
+        },
+        dependents: h.dependentList,
+      };
+
+      const created = await storage.createFederalTaxReturn({
+        tenantId: DEMO_TENANT_ID,
+        intakeSessionId: h.id,
+        taxpayerUserId: taxpayer.id,
+        spouseUserId: spec.linkSpouse ? spouse.id : null,
+        taxYear: h.taxYear,
+        filingStatus: h.filingStatus,
+        form1040Data,
+      });
+
+      const { form1040 } = await vitaTaxRulesEngine.calculateFederalOnly(
+        form1040ReturnFacts(created, TAX_YEAR_2025),
+      );
+      if (form1040?.taxYear === TAX_YEAR_2025) {
+        const { stored, columns } = figuresToStoreFor2025(form1040);
+        await storage.updateFederalTaxReturn(created.id, {
+          ...columns,
+          form1040Data: { ...form1040Data, form1040For2025: stored },
+        });
+      }
+
+      const built = await eFileQueueService.submitForEFile(created.id);
+      if (!built.success) continue;
+
+      await recordPreparerAttestation(
+        created.id,
+        preparer.id,
+        PRACTICE_ATTESTATION_TEXT,
+        DEMO_TENANT_ID,
+      );
+
+      if (spec.stage === 'reviewed') {
+        await recordQualityReview(
+          created.id,
+          reviewer.id,
+          DEMO_TENANT_ID,
+          passingChecklist,
+        );
+      }
+    }
+  });
+}
+
 const productionDeps: DemoDeps = {
   resetData: () => resetDemoData(),
   ensureUser: ensureDemoUser,
@@ -194,6 +394,7 @@ const productionDeps: DemoDeps = {
     await withInitialAdminDatabaseContext(DEMO_TENANT_ID, tenantDb =>
       seedPracticeHouseholds(tenantDb as never, DEMO_TENANT_ID, taxpayer.id, preparer.id),
     );
+    await seedPracticeWorkflows(accounts);
   },
   async recordSignIn(user) {
     await withTenantDatabaseContext(DEMO_TENANT_ID, () =>
