@@ -31,6 +31,7 @@ vi.mock('../../source/lib/api', () => {
   };
 });
 vi.mock('../../source/lib/router', () => ({
+  RouterProvider: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
   useRouter: () => ({ path: '/', navigate: vi.fn() }),
   Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: `#${to}` }, children),
 }));
