@@ -112,6 +112,16 @@ export const PRACTICE_HOUSEHOLDS: readonly PracticeHousehold[] = [
     dependentList: [],
     address: { street: '8 Practice Loop', city: 'Santa Fe', state: 'NM', zipCode: '87501' },
   },
+  {
+    id: 'practice-joint-ready-to-sign',
+    firstName: 'Jamie', lastName: 'Practice-Couple', state: 'PA', filingStatus: 'married_joint',
+    dependents: 0, wages: 46000, interest: 50, otherIncome: 0, taxYear: 2025,
+    scenario: 'Married couple in Pennsylvania with a reviewed return ready for both spouses to sign Form 8879.',
+    taxpayer: { ssn: '900-70-0901', age: 38 },
+    spouse: { firstName: 'Dana', lastName: 'Practice-Couple', ssn: '900-70-0902', age: 37 },
+    dependentList: [],
+    address: { street: '9 Practice Avenue', city: 'Philadelphia', state: 'PA', zipCode: '19107' },
+  },
 ];
 
 export function practiceIntakeRows(tenantId: string, taxpayerUserId: string, preparerUserId: string) {
