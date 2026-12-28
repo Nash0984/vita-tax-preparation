@@ -30,6 +30,10 @@ vi.mock('../../source/lib/api', () => {
     errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
   };
 });
+vi.mock('../../source/lib/router', () => ({
+  useRouter: () => ({ path: '/', navigate: vi.fn() }),
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: `#${to}` }, children),
+}));
 
 import PaEstimate from '../../source/pages/PaEstimate';
 import { ApiError } from '../../source/lib/api';
