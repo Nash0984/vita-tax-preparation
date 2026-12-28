@@ -33,6 +33,7 @@ vi.mock('../../source/lib/api', () => {
 
 import PaEstimate from '../../source/pages/PaEstimate';
 import { ApiError } from '../../source/lib/api';
+import { RouterProvider } from '../../source/lib/router';
 
 const response = {
   estimateOnly: true,
@@ -70,7 +71,7 @@ afterEach(() => {
 
 const render = async (el: React.ReactElement) => {
   await act(async () => {
-    root.render(el);
+    root.render(React.createElement(RouterProvider, null, el));
   });
 };
 const change = async (el: Element, value: string) => {
@@ -196,7 +197,7 @@ describe('PaEstimate saved to a return', () => {
   };
   const renderFor = async (returnId: string) => {
     await act(async () => {
-      root.render(React.createElement(PaEstimate, { returnId }));
+      root.render(React.createElement(RouterProvider, null, React.createElement(PaEstimate, { returnId })));
     });
   };
   const text = () => container.textContent ?? '';
@@ -314,7 +315,7 @@ describe('PaEstimate saved to a return', () => {
 
   it('keeps the estimate-only page unchanged when no return is given', async () => {
     await act(async () => {
-      root.render(React.createElement(PaEstimate));
+      root.render(React.createElement(RouterProvider, null, React.createElement(PaEstimate)));
     });
     expect(get).not.toHaveBeenCalled();
     expect(buttonText('Save to the return')).toBeUndefined();
@@ -334,7 +335,7 @@ describe('PaEstimate joint income by spouse', () => {
   it('shows the spouse fields only when ticked, and sends them', async () => {
     post.mockResolvedValue({ ...response, jointIncome: { netBusinessProfit: { taxpayer: 10000, spouse: -4000, reported: 10000 }, netGainFromProperty: { taxpayer: 0, spouse: 0, reported: 0 }, rentalRoyaltyIncome: { taxpayer: 0, spouse: 0, reported: 0 } } });
     await act(async () => {
-      root.render(React.createElement(PaEstimate));
+      root.render(React.createElement(RouterProvider, null, React.createElement(PaEstimate)));
     });
     expect(label("Spouse's net business profit")).toBeUndefined();
     expect(text()).toContain('PA does not let spouses offset');
