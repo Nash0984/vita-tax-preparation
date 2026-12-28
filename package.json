@@ -6,7 +6,7 @@
   "license": "MIT",
   "description": "A standalone VITA tax preparation, review and site administration tool. Practice data only. It does not transmit to the IRS.",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "typecheck": "pnpm -r --if-present run typecheck",
