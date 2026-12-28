@@ -220,7 +220,7 @@ function ReturnCard({
         <Link to={`/form8879/${ret.id}`}>Form 8879 e-file signature</Link>
         <Link to="/intake">Update intake information</Link>
         <Link to="/documents">View or add documents</Link>
-        <Link to="/efile">E-file status (not available yet)</Link>
+
       </div>
 
       <div style={{ marginTop: '1rem' }}>
