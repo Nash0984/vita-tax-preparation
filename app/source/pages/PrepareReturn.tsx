@@ -24,6 +24,13 @@ import Form1040Lines2026 from '../components/Form1040Lines2026';
 import { storedForm1040For2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
 
+const FILING_STATUS_TEXT: Record<string, string> = {
+  single: 'Single',
+  married_joint: 'Married filing jointly',
+  married_separate: 'Married filing separately',
+  head_of_household: 'Head of household',
+};
+
 interface ReturnDetail {
   id: string;
   status: string;
@@ -215,8 +222,8 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
       </p>
       <h1 className="page-title">Prepare the return for {name}</h1>
       <p className="muted">
-        Tax year {intake.taxYear}. Filing status: {filingStatus ?? 'not set'}.{' '}
-        {intake.practice ? <Badge tone="info">Practice household</Badge> : null} Everything here is entered in dollars. Nothing is sent to the IRS from this page.
+        Tax year {intake.taxYear}. Filing status: {filingStatus ? FILING_STATUS_TEXT[filingStatus] ?? filingStatus : 'not set'}.{' '}
+        {intake.practice ? <><Badge tone="info">Practice household</Badge>. </> : null}Everything here is entered in dollars. Nothing is sent to the IRS from this page.
       </p>
       {intake.scenario ? <p className="muted">{intake.scenario}</p> : null}
       <TaxYearNotice taxYear={intake.taxYear} />

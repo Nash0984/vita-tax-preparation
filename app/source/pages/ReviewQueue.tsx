@@ -395,6 +395,9 @@ export default function ReviewQueue() {
                 ) : null}
 
                 <div className="row" style={{ marginTop: '1rem' }}>
+                  <Link to={`/review/${String(ret.id)}`}>
+                    Review return<span className="visually-hidden"> {String(ret.id)}</span>
+                  </Link>
                   <Link to={`/form8879/${String(ret.id)}`}>
                     Form 8879<span className="visually-hidden"> for return {String(ret.id)}</span>
                   </Link>

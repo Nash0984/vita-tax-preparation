@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Alert, Badge, Button, Card, Checkbox, Input, Spinner, useToast } from '../components/ui-lite';
 import { api, errorMessage } from '../lib/api';
 import { hasRole, useAuth, type UserRole } from '../lib/auth';
-import { useRouter } from '../lib/router';
+import { Link, useRouter } from '../lib/router';
 import TaxYearNotice from '../components/TaxYearNotice';
 
 type Viewer = 'taxpayer' | 'spouse' | 'staff';
@@ -144,6 +144,11 @@ export default function Form8879Sign({ returnId }: { returnId: string }) {
       <Helmet>
         <title>Form 8879 signature - VITA Tax Filing</title>
       </Helmet>
+      <p>
+        <Link to={loaded.viewer === 'staff' ? '/quality-review' : '/dashboard'}>
+          {loaded.viewer === 'staff' ? 'Back to the review queue' : 'Back to your dashboard'}
+        </Link>
+      </p>
       <h1 className="page-title">Form 8879: e-file signature</h1>
       <p className="muted">
         Form 8879 is the declaration that lets the site e-file your return. {status.spouseRequired ? 'On a joint return both spouses sign. ' : ''}

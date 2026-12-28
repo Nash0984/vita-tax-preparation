@@ -70,7 +70,7 @@ export function CertificationsTab({ data, refresh }: { data: OperationsData; ref
             <table className="ui-table">
               <thead>
                 <tr>
-                  <th>Volunteer ID</th>
+                  <th>Volunteer</th>
                   <th>Level</th>
                   <th>Cert #</th>
                   <th>Status</th>
@@ -81,7 +81,7 @@ export function CertificationsTab({ data, refresh }: { data: OperationsData; ref
                 {data.certifications.map(cert => (
                   <tr key={cert.id}>
                     <td>
-                      <div style={{ fontWeight: 600, fontFamily: 'monospace' }}>{cert.volunteerUserId.substring(0, 8)}...</div>
+                      <div style={{ fontWeight: 600 }}>{data.volunteers.find((volunteer) => volunteer.id === cert.volunteerUserId)?.username ?? `${cert.volunteerUserId.substring(0, 8)}...`}</div>
                     </td>
                     <td style={{ textTransform: 'capitalize' }}>{cert.level}</td>
                     <td>{cert.certificationNumber || '—'}</td>

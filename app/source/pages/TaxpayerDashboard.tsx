@@ -181,13 +181,13 @@ function ReturnCard({
 
       <h3 className="section-title">Where your return is</h3>
        <ReturnTimeline
-         status={efile.status?.status}
-         reported={!efile.loading && !efile.error && Boolean(efile.status)}
+         status={efile.status?.status ?? ret.status}
+         reported={(!efile.loading && !efile.error && Boolean(efile.status)) || Boolean(ret.status)}
        />
        {efile.loading ? <Spinner label="Loading e-file status" /> : null}
-       {efile.error ? (
+       {efile.error && !['prepared', 'reviewed', 'signed'].includes(ret.status ?? '') ? (
          <Alert tone="warning" title="E-file status unavailable">
-           {efile.error} We cannot confirm transmission or acknowledgement
+           {efile.error}. We cannot confirm transmission or acknowledgement
            details until this service responds.
          </Alert>
        ) : null}
@@ -217,7 +217,9 @@ function ReturnCard({
       ) : null}
 
       <div className="row" style={{ marginTop: '1rem' }}>
-        <Link to={`/form8879/${ret.id}`}>Form 8879 e-file signature</Link>
+      {ret.status !== 'prepared' ? (
+          <Link to={`/form8879/${ret.id}`}>Form 8879 e-file signature</Link>
+        ) : null}  
         <Link to="/intake">Update intake information</Link>
         <Link to="/documents">View or add documents</Link>
 

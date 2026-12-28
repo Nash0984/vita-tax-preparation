@@ -22,6 +22,9 @@ const STATUS_TEXT: Record<string, string> = {
   transmitted: 'Sent',
   accepted: 'Accepted',
   rejected: 'Rejected',
+  prepared: 'Ready for review',
+  reviewed: 'Reviewed',
+  signed: 'Signed',
 };
 
 const FILING_STATUS_TEXT: Record<string, string> = {
