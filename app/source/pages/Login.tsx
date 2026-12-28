@@ -20,7 +20,7 @@ const demoStart = (persona: { role: string }) => (persona.role === 'taxpayer' ? 
  * deployment that can send returns to the IRS refuses to turn it on. Anything but a clear "enabled"
  * hides the section.
  */
-function DemoSignIn() {
+function DemoSignIn({ onDemoStatus }: { onDemoStatus?: (enabled: boolean) => void }) {
   const { refresh } = useAuth();
   const { navigate } = useRouter();
   const [personas, setPersonas] = useState<DemoPersona[]>([]);
@@ -32,7 +32,10 @@ function DemoSignIn() {
     api
       .get<{ enabled?: boolean; personas?: DemoPersona[] }>('/api/auth/demo/status')
       .then((data) => {
-        if (active && data.enabled === true && Array.isArray(data.personas)) setPersonas(data.personas);
+       if (active && data.enabled === true && Array.isArray(data.personas)) {
+         setPersonas(data.personas);
+         onDemoStatus?.(data.personas.length > 0);
+       }   
       })
       .catch(() => undefined);
     return () => {
@@ -84,7 +87,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-
+  const [demoEnabled, setDemoEnabled] = useState(false);
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -148,14 +151,14 @@ export default function Login() {
             </div>
           </form>
         </Card>
-        <DemoSignIn />
+        <DemoSignIn onDemoStatus={setDemoEnabled} />
         <p className="muted" style={{ marginTop: '1rem' }}>
           Need help signing in? Ask a VITA volunteer at your site.
         </p>
-        <p className="muted">
+        {!demoEnabled ? (<p className="muted">
           Setting up a new organization?{' '}
           <Link to="/initial-admin">Create the first administrator</Link>.
-        </p>
+        </p>) : null}
       </div>
     </>
   );
