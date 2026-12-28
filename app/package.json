@@ -35,7 +35,7 @@
     "express-rate-limit": "8.6.2",
     "express-session": "^1.19.0",
     "jspdf": "^4.2.1",
-    "nanoid": "^5.1.16",
+    "nanoid": "^6.0.2",
     "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "pg-connection-string": "^2.14.1",
