@@ -199,7 +199,7 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
   const coordinator = accounts.get('coordinator')!;
 
   const [
-    { federalTaxReturns, vitaSiteHours, vitaSites, vitaSponsors, volunteerSiteAssignments },
+    { federalTaxReturns, paTaxReturns, vitaSiteHours, vitaSites, vitaSponsors, volunteerSiteAssignments },
     { QUALITY_REVIEW_CHECKLIST },
     { storage },
     { eFileQueueService },
@@ -208,6 +208,8 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
     { figuresToStoreFor2025, TAX_YEAR_2025 },
     { vitaTaxRulesEngine },
     { PRACTICE_HOUSEHOLDS },
+    { estimatePennsylvania },
+    { retainUntilEndOfNextYear },
   ] = await Promise.all([
     import('@shared/schema'),
     import('@shared/qualityReviewChecklist'),
@@ -218,6 +220,8 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
     import('../filing/taxYear2025Return'),
     import('../tax/authority/programs/maryland/income-tax/current/tax-rules-engine'),
     import('../vita/demo/practiceHouseholds'),
+    import('../vita/tools/paEstimate'),
+    import('../vita/ceremony/pgAdapters'),
   ]);
 
   await withTenantDatabaseContext(DEMO_TENANT_ID, async () => {
@@ -377,6 +381,66 @@ async function seedPracticeWorkflows(accounts: Map<string, DemoUser>): Promise<v
           DEMO_TENANT_ID,
           passingChecklist,
         );
+      }
+    }
+    const jointHousehold = PRACTICE_HOUSEHOLDS.find(item => item.id === 'practice-joint-ready-to-sign');
+    if (jointHousehold) {
+      const [jointReturn] = await db
+        .select({ id: federalTaxReturns.id, taxYear: federalTaxReturns.taxYear })
+        .from(federalTaxReturns)
+        .where(
+          and(
+            eq(federalTaxReturns.tenantId, DEMO_TENANT_ID),
+            eq(federalTaxReturns.intakeSessionId, jointHousehold.id),
+          ),
+        )
+        .limit(1);
+      if (jointReturn) {
+        const existingPa = await db
+          .select({ id: paTaxReturns.id })
+          .from(paTaxReturns)
+          .where(
+            and(
+              eq(paTaxReturns.tenantId, DEMO_TENANT_ID),
+              eq(paTaxReturns.federalReturnId, jointReturn.id),
+              eq(paTaxReturns.taxYear, jointReturn.taxYear),
+            ),
+          )
+          .limit(1);
+        if (existingPa.length === 0) {
+          const paInput = {
+            taxYear: jointReturn.taxYear,
+            compensationIncome: jointHousehold.wages,
+            interestIncome: jointHousehold.interest,
+            dividendIncome: 0,
+            netBusinessProfit: 0,
+            netGainFromProperty: 0,
+            rentalRoyaltyIncome: 0,
+            estateTrustIncome: 0,
+            gamblingWinnings: 0,
+            paWithholding: Math.round(jointHousehold.wages * 0.0307),
+            estimatedPayments: 0,
+            paResidentCredit: 0,
+            federalEarnedIncomeCredit: 0,
+            taxForgiveness: {
+              eligibilityIncomeDollars: jointHousehold.wages + jointHousehold.interest,
+              filingCategory: 'married' as const,
+              dependentChildren: jointHousehold.dependentList.length,
+            },
+          };
+          const paResult = estimatePennsylvania(paInput);
+          await db.insert(paTaxReturns).values({
+            id: 'practice-pa40-joint-ready-to-sign',
+            tenantId: DEMO_TENANT_ID,
+            federalReturnId: jointReturn.id,
+            taxYear: jointReturn.taxYear,
+            status: 'draft',
+            paInput,
+            paResult,
+            createdBy: preparer.id,
+            retainUntil: retainUntilEndOfNextYear(new Date()),
+          }).onConflictDoNothing();
+        }
       }
     }
   });
