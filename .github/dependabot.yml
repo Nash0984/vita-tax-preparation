@@ -59,6 +59,10 @@ updates:
       # Zero-major packages can break on a minor release. Review by hand.
       - dependency-name: drizzle-orm
         update-types: ["version-update:semver-minor"]
+      - dependency-name: express
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/express"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
