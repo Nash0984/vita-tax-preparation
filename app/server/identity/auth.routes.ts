@@ -251,7 +251,7 @@ router.post('/authority/users/:id/grant', requireAuth, requireRole('admin'), asy
   try {
     const role = z.enum(['taxpayer', 'vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator']).parse(req.body?.role);
     res.json({ user: await changeTenantUserAuthority({
-      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: req.params.id, operation: 'grant', role,
+      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id, operation: 'grant', role,
     }) });
   } catch (error) { next(error); }
 });
@@ -259,21 +259,21 @@ router.post('/authority/users/:id/grant', requireAuth, requireRole('admin'), asy
 router.post('/authority/users/:id/revoke', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     res.json({ user: await changeTenantUserAuthority({
-      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: req.params.id, operation: 'revoke',
+      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id, operation: 'revoke',
     }) });
   } catch (error) { next(error); }
 });
 router.post('/authority/users/:id/suspend', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     res.json({ user: await changeTenantUserAuthority({
-      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: req.params.id, operation: 'suspend',
+      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id, operation: 'suspend',
     }) });
   } catch (error) { next(error); }
 });
 router.post('/authority/users/:id/restore', requireAuth, requireRole('admin'), async (req, res, next) => {
   try {
     res.json({ user: await changeTenantUserAuthority({
-      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: req.params.id, operation: 'restore',
+      tenantId: req.user!.tenantId, actorId: req.user!.id, targetId: Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id, operation: 'restore',
     }) });
   } catch (error) { next(error); }
 });
