@@ -111,7 +111,8 @@ router.get('/site/dashboard', async (req, res, next) => {
       .where(
         and(
           eq(federalTaxReturns.tenantId, tenantId),
-          eq(federalTaxReturns.status, 'prepared'),
+          eq(federalTaxReturns.efileStatus, 'ready'),
+          isNotNull(federalTaxReturns.intakeSessionId),
         ),
       );
     const seenSessions = new Set(pendingQrItems.map((item) => item.sessionId));
