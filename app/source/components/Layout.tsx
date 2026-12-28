@@ -101,8 +101,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="app-footer">
         <p>
-          VITA Tax Filing is a free service. Your information is protected and
-          is never stored on this device.
+          Practice tool for volunteer tax preparation sites. Practice data only;
+          do not enter real taxpayer information, and nothing is sent to the IRS.
         </p>
       </footer>
     </div>
