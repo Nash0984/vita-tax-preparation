@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
 import { useAuth, hasRole } from '../lib/auth';
+import { api } from '../lib/api';
 import { Button } from './ui-lite';
-import PracticeBanner from './PracticeBanner';
+import PracticeBanner, { useDemoStatus, type DemoPersonaOption } from './PracticeBanner';
 
 function NavLink({ to, children }: { to: string; children: ReactNode }) {
   const { path } = useRouter();
@@ -15,14 +16,29 @@ function NavLink({ to, children }: { to: string; children: ReactNode }) {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const { navigate } = useRouter();
+  const demo = useDemoStatus();
   const isStaff = hasRole(user, [
     'vita_preparer',
     'vita_quality_reviewer',
     'vita_site_coordinator',
     'admin',
   ]);
+
+  async function switchPersona(persona: DemoPersonaOption) {
+    await api.post('/api/auth/demo/sign-in', { persona: persona.key });
+    await refresh();
+    const target =
+      persona.role === 'taxpayer'
+        ? '/dashboard'
+        : persona.key === 'reviewer'
+          ? '/quality-review'
+          : persona.key === 'coordinator'
+            ? '/site-admin'
+            : '/prepare';
+    navigate(target);
+  }
 
   return (
     <div className="app-shell">
@@ -38,7 +54,10 @@ export default function Layout({ children }: { children: ReactNode }) {
       >
         Skip to main content
       </a>
-      <PracticeBanner />
+      <PracticeBanner
+        currentUsername={user?.username ?? null}
+        onSwitchPersona={user ? switchPersona : undefined}
+      />
       <header className="app-header">
         <div className="app-header-inner">
           <Link to="/" className="app-brand">
@@ -101,8 +120,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       </main>
       <footer className="app-footer">
         <p>
-          Practice tool for volunteer tax preparation sites. Practice data only;
-          do not enter real taxpayer information, and nothing is sent to the IRS.
+          {demo.enabled
+            ? 'VITA Tax Filing running in practice mode. Practice data only; do not enter real taxpayer information, and nothing is sent to the IRS.'
+            : 'VITA Tax Filing is a free service. Your information is protected and is never stored on this device.'}
         </p>
       </footer>
     </div>
