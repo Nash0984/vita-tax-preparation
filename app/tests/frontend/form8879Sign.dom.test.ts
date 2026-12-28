@@ -23,7 +23,10 @@ vi.mock('../../source/lib/auth', () => ({
   useAuth: () => ({ user: { id: 'u1', username: 'demo.user', role: state.role, tenantId: 'demo' }, loading: false }),
   hasRole: (user: { role: string } | null, roles: string[]) => !!user && roles.includes(user.role),
 }));
-vi.mock('../../source/lib/router', () => ({ useRouter: () => ({ path: '/', navigate: vi.fn() }) }));
+vi.mock('../../source/lib/router', () => ({
+  useRouter: () => ({ path: '/', navigate: vi.fn() }),
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => React.createElement('a', { href: `#${to}` }, children),
+}));
 vi.mock('../../source/components/ui-lite', async importOriginal => {
   const actual = await importOriginal<typeof import('../../source/components/ui-lite')>();
   return { ...actual, useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }) };
