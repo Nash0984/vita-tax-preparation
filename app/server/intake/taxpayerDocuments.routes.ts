@@ -236,10 +236,10 @@ router.get('/documents/:id/file', async (req, res, next) => {
 
 // Object-path serving is still metadata/ACL checked; a guessed private path
 // cannot bypass the taxpayer document ownership record.
-router.get('/objects/*', async (req, res, next) => {
+router.get('/objects/*path', async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
-    const rawPath = (req.params as { 0?: string | string[] })[0];
+    const rawPath = (req.params as { path?: string | string[] }).path;
     const wildcard = Array.isArray(rawPath) ? rawPath.join('/') : rawPath;
     if (!wildcard) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Object not found' } }); return; }
     const path = normalizePrivateObjectPath(`/objects/${wildcard}`);
@@ -278,7 +278,7 @@ router.patch('/documents/:id/review', requireRole(...staff), audit('VITA_TAX_DOC
       status: documentStatus,
       ...(extractionStatus ? { extractionStatus } : {}),
       reviewedByUserId: ctx.userId, reviewedAt: new Date(), updatedAt: new Date(),
-    }).where(and(eq(taxpayerTaxDocuments.id, req.params.id), eq(taxpayerTaxDocuments.tenantId, ctx.tenantId))).returning();
+    }).where(and(eq(taxpayerTaxDocuments.id, Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id), eq(taxpayerTaxDocuments.tenantId, ctx.tenantId))).returning();
     if (!rows[0]) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Tax document not found' } }); return; }
     res.json({ document: rows[0] });
   } catch (e) { next(e); }
