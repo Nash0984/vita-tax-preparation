@@ -251,4 +251,26 @@ describe('taxpayer document route contract', () => {
 
     expect(inserted).toHaveLength(0);
   });
+
+  it('rejects filenames longer than 255 characters', async () => {
+    const longName = `${'a'.repeat(256)}.pdf`;
+    await request(app())
+      .post('/api/tax/documents/upload-url')
+      .send({ name: longName, size: 12, contentType: 'application/pdf' })
+      .expect(400);
+
+    await request(app())
+      .post('/api/tax/documents')
+      .send({
+        documentType: 'w2',
+        originalFilename: longName,
+        contentType: 'application/pdf',
+        byteSize: 12,
+        objectPath: '/objects/uploads/123e4567-e89b-12d3-a456-426614174000',
+        uploadCapability: signedCapability,
+      })
+      .expect(400);
+
+    expect(inserted).toHaveLength(0);
+  });
 });

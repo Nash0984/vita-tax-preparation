@@ -64,3 +64,23 @@ export function createDemoSignInLimiter(): RequestHandler {
     message: 'Too many practice sign-ins. Wait one minute, then try again.',
   });
 }
+
+/** 10 failed authority appointment/activation requests per address in 15 minutes. */
+export function createAuthorityLimiter(): RequestHandler {
+  return limiter({
+    windowMs: 15 * 60_000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    message: 'Too many authority requests. Wait 15 minutes, then try again.',
+  });
+}
+
+/** 20 failed WebAuthn MFA step requests per address in 15 minutes. */
+export function createMfaLimiter(): RequestHandler {
+  return limiter({
+    windowMs: 15 * 60_000,
+    limit: 20,
+    skipSuccessfulRequests: true,
+    message: 'Too many passkey verification attempts. Wait 15 minutes, then try again.',
+  });
+}

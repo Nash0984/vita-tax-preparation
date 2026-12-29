@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { audit } from '../compliance/audit';
 import { requireRole } from '../identity/rbac';
 import {
   VITA_RULE_CATALOG,
@@ -6,6 +7,12 @@ import {
 } from './authority/catalog/vita-rule-catalog';
 
 const router = Router();
+const DRAFT_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+
+function isLocalhostHost(hostname: string): boolean {
+  const normalized = hostname.toLowerCase();
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+}
 
 router.use(requireRole('vita_site_coordinator', 'admin'));
 
@@ -26,7 +33,20 @@ function contractConfig(): { baseUrl: string; token: string } | null {
     '',
   );
   const token = process.env.JAWN_API_RULES_CONTRACT_TOKEN?.trim();
-  return baseUrl && token ? { baseUrl, token } : null;
+  if (!baseUrl || !token) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(baseUrl);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && isLocalhostHost(parsed.hostname))) {
+    throw Object.assign(
+      new Error('JAWN_API_RULES_CONTRACT_URL must use HTTPS outside localhost.'),
+      { statusCode: 503, code: 'RULES_CONTRACT_INSECURE_URL', expose: false },
+    );
+  }
+  return { baseUrl, token };
 }
 
 async function forward(
@@ -54,8 +74,22 @@ async function forward(
       'Content-Type': 'application/json',
       'X-Jawn-Product': 'jawn_vita_efile_diy',
     },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(10_000),
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
   });
+  if (response.status >= 300 && response.status < 400) {
+    void response.body?.cancel();
+    return {
+      status: 502,
+      body: {
+        error: {
+          code: 'RULES_CONTRACT_REDIRECT_REJECTED',
+          message: 'Upstream rules service returned an unexpected redirect.',
+        },
+      },
+    };
+  }
   const body = await response
     .json()
     .catch(() => ({ error: { message: 'Invalid upstream response' } }));
@@ -76,63 +110,95 @@ router.get('/rules/drafts', async (req, res, next) => {
   }
 });
 
-router.post('/rules/drafts', async (req, res, next) => {
-  try {
-    const body = req.body as Record<string, unknown>;
-    const ruleType = typeof body.ruleType === 'string' ? body.ruleType : '';
-    if (!isVitaRuleType(ruleType)) {
-      res.status(400).json({
-        error: {
-          code: 'UNSUPPORTED_VITA_RULE_TYPE',
-          message: 'Choose a rule family from the VITA rule catalog.',
+router.post(
+  '/rules/drafts',
+  audit('VITA_RULES_DRAFT_CREATE', 'rules_draft'),
+  async (req, res, next) => {
+    try {
+      const body = req.body as Record<string, unknown>;
+      const ruleType = typeof body.ruleType === 'string' ? body.ruleType : '';
+      if (!isVitaRuleType(ruleType)) {
+        res.status(400).json({
+          error: {
+            code: 'UNSUPPORTED_VITA_RULE_TYPE',
+            message: 'Choose a rule family from the VITA rule catalog.',
+          },
+        });
+        return;
+      }
+      const result = await forward('/api/admin/rules-as-code/drafts', {
+        method: 'POST',
+        body: {
+          ...body,
+          domain: 'tax',
+          ownerProduct: 'jawn_vita_efile_diy',
+          programCode: 'VITA',
+          ruleType,
+          ruleSet: body.ruleSet ?? ruleType,
         },
       });
-      return;
+      res.status(result.status).json(result.body);
+    } catch (error) {
+      next(error);
     }
-    const result = await forward('/api/admin/rules-as-code/drafts', {
-      method: 'POST',
-      body: {
-        ...body,
-        domain: 'tax',
-        ownerProduct: 'jawn_vita_efile_diy',
-        programCode: 'VITA',
-        ruleType,
-        ruleSet: body.ruleSet ?? ruleType,
-      },
-    });
-    res.status(result.status).json(result.body);
-  } catch (error) {
-    next(error);
-  }
-});
+  },
+);
 
-router.post('/rules/drafts/:id/submit-review', async (req, res, next) => {
-  try {
-    const result = await forward(
-      `/api/admin/rules-as-code/drafts/${req.params.id}/submit-review`,
-      {
-        method: 'POST',
-      },
-    );
-    res.status(result.status).json(result.body);
-  } catch (error) {
-    next(error);
-  }
-});
+router.post(
+  '/rules/drafts/:id/submit-review',
+  audit('VITA_RULES_DRAFT_SUBMIT', 'rules_draft'),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id ?? '');
+      if (!DRAFT_ID_RE.test(id)) {
+        res.status(400).json({
+          error: {
+            code: 'INVALID_DRAFT_ID',
+            message: 'Draft identifier is invalid.',
+          },
+        });
+        return;
+      }
+      const result = await forward(
+        `/api/admin/rules-as-code/drafts/${encodeURIComponent(id)}/submit-review`,
+        {
+          method: 'POST',
+        },
+      );
+      res.status(result.status).json(result.body);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-router.post('/rules/drafts/:id/review', async (req, res, next) => {
-  try {
-    const result = await forward(
-      `/api/admin/rules-as-code/drafts/${req.params.id}/review`,
-      {
-        method: 'POST',
-        body: req.body,
-      },
-    );
-    res.status(result.status).json(result.body);
-  } catch (error) {
-    next(error);
-  }
-});
+router.post(
+  '/rules/drafts/:id/review',
+  audit('VITA_RULES_DRAFT_REVIEW', 'rules_draft'),
+  async (req, res, next) => {
+    try {
+      const id = String(req.params.id ?? '');
+      if (!DRAFT_ID_RE.test(id)) {
+        res.status(400).json({
+          error: {
+            code: 'INVALID_DRAFT_ID',
+            message: 'Draft identifier is invalid.',
+          },
+        });
+        return;
+      }
+      const result = await forward(
+        `/api/admin/rules-as-code/drafts/${encodeURIComponent(id)}/review`,
+        {
+          method: 'POST',
+          body: req.body,
+        },
+      );
+      res.status(result.status).json(result.body);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
 export default router;

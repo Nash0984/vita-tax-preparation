@@ -10,8 +10,10 @@
  */
 
 import crypto from 'node:crypto';
+import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
 import session from 'express-session';
+import { z } from 'zod';
 import type { RequestHandler, Request, Response, NextFunction } from 'express';
 import { storage } from '../intake/storage';
 import {
@@ -49,8 +51,15 @@ import {PASSWORD_MAXIMUM_LENGTH} from './passwordPolicy.constants';
 import {getPasswordMinimumLength} from './passwordPolicy.service';
 
 const log = createLogger('auth');
+const scryptAsync = promisify(crypto.scrypt) as (
+  password: string,
+  salt: string,
+  keylen: number,
+) => Promise<Buffer>;
 
 const SCRYPT_KEYLEN = 64;
+export const PENDING_MFA_TTL_MS = 10 * 60_000;
+let activeSessionCookieSecure = true;
 
 const BLOCKED_PASSWORDS = new Set([
   'password',
@@ -62,19 +71,30 @@ const BLOCKED_PASSWORDS = new Set([
   'welcome123',
 ]);
 
-export function hashPassword(password: string): string {
+let dummyHashPromise: Promise<string> | null = null;
+function getDummyPasswordHash(): Promise<string> {
+  if (!dummyHashPromise) {
+    dummyHashPromise = hashPassword('dummy-timing-equalization-password');
+  }
+  return dummyHashPromise;
+}
+
+const loginBodySchema = z.object({
+  username: z.string().trim().min(1).max(128),
+  password: z.string().min(1).max(PASSWORD_MAXIMUM_LENGTH),
+});
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.randomBytes(16).toString('hex');
-  const derived = crypto
-    .scryptSync(password, salt, SCRYPT_KEYLEN)
-    .toString('hex');
+  const derived = (await scryptAsync(password, salt, SCRYPT_KEYLEN)).toString('hex');
   return `scrypt$${salt}$${derived}`;
 }
 
-export function verifyPassword(password: string, stored: string): boolean {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const parts = stored.split('$');
   if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
   const [, salt, expectedHex] = parts;
-  const derived = crypto.scryptSync(password, salt, SCRYPT_KEYLEN);
+  const derived = await scryptAsync(password, salt, SCRYPT_KEYLEN);
   const expected = Buffer.from(expectedHex, 'hex');
   if (expected.length !== derived.length) return false;
   return crypto.timingSafeEqual(expected, derived);
@@ -246,7 +266,7 @@ export async function activateAuthorityInvitation(input: {
     });
   }
   const tenantId = located[0].tenantId;
-  return withInitialAdminDatabaseContext(tenantId, async (tenantDb) => {
+  const result = await withInitialAdminDatabaseContext(tenantId, async (tenantDb) => {
     const rows = await tenantDb
       .select({
         invitation: vitaAuthorityInvitations,
@@ -287,10 +307,7 @@ export async function activateAuthorityInvitation(input: {
         .update(vitaAuthorityInvitations)
         .set({ attempts: sql`${vitaAuthorityInvitations.attempts} + 1` })
         .where(eq(vitaAuthorityInvitations.id, row.invitation.id));
-      throw Object.assign(new Error(passwordError), {
-        statusCode: 400,
-        code: 'WEAK_PASSWORD',
-      });
+      return { ok: false as const, passwordError };
     }
     const existing = await tenantDb
       .select({ id: users.id })
@@ -304,12 +321,13 @@ export async function activateAuthorityInvitation(input: {
       });
     }
     const id = nanoid();
+    const passwordHash = await hashPassword(input.password);
     const created = await tenantDb
       .insert(users)
       .values({
         id,
         username: row.appointment.username,
-        passwordHash: hashPassword(input.password),
+        passwordHash,
         tenantId,
         role: 'admin',
         active: true,
@@ -340,8 +358,15 @@ export async function activateAuthorityInvitation(input: {
       },
       useExistingTransaction: true,
     });
-    return { ...created[0], role: 'admin' as const };
+    return { ok: true as const, user: { ...created[0], role: 'admin' as const } };
   });
+  if (!result.ok) {
+    throw Object.assign(new Error(result.passwordError), {
+      statusCode: 400,
+      code: 'WEAK_PASSWORD',
+    });
+  }
+  return result.user;
 }
 
 /**
@@ -392,7 +417,7 @@ export async function completeWebAuthnRegistration(userId: string, tenantId: str
     const challenge = await db.select().from(vitaWebauthnChallenges).where(and(
       eq(vitaWebauthnChallenges.userId, userId), eq(vitaWebauthnChallenges.tenantId, tenantId),
       eq(vitaWebauthnChallenges.purpose, 'registration'),
-    )).orderBy(sql`${vitaWebauthnChallenges.createdAt} DESC`).limit(1);
+    )).orderBy(sql`${vitaWebauthnChallenges.createdAt} DESC`).limit(1).for('update');
     if (!challenge[0] || challenge[0].expiresAt <= new Date()) throw Object.assign(new Error('WebAuthn registration challenge expired'), { statusCode: 403, code: 'WEBAUTHN_CHALLENGE_EXPIRED' });
     // The library throws on a bad challenge, origin or signature; that is a
     // failed ceremony (403), not a server fault.
@@ -444,7 +469,7 @@ export async function completeWebAuthnAuthentication(userId: string, tenantId: s
     const challenge = await db.select().from(vitaWebauthnChallenges).where(and(
       eq(vitaWebauthnChallenges.userId, userId), eq(vitaWebauthnChallenges.tenantId, tenantId),
       eq(vitaWebauthnChallenges.purpose, 'authentication'),
-    )).orderBy(sql`${vitaWebauthnChallenges.createdAt} DESC`).limit(1);
+    )).orderBy(sql`${vitaWebauthnChallenges.createdAt} DESC`).limit(1).for('update');
     const credentialId = (response as { id?: string })?.id;
     const credential = credentialId ? (await db.select().from(vitaWebauthnCredentials).where(and(
       eq(vitaWebauthnCredentials.userId, userId), eq(vitaWebauthnCredentials.tenantId, tenantId),
@@ -537,6 +562,8 @@ export function buildSessionMiddleware(
     createTableIfMissing: false,
   });
 
+  activeSessionCookieSecure = options.secureCookie ?? true;
+
   return session({
     name: 'vita.sid',
     secret,
@@ -546,7 +573,7 @@ export function buildSessionMiddleware(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: options.secureCookie ?? true,
+      secure: activeSessionCookieSecure,
       maxAge: 8 * 60 * 60 * 1000,
     },
   });
@@ -620,11 +647,8 @@ export function regenerateSession(req: Request): Promise<void> {
 
 /** POST /api/auth/login */
 export async function loginHandler(req: Request, res: Response): Promise<void> {
-  const { username, password } = (req.body || {}) as {
-    username?: string;
-    password?: string;
-  };
-  if (!username || !password) {
+  const parsed = loginBodySchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
     res.status(400).json({
       error: {
         code: 'INVALID_INPUT',
@@ -633,9 +657,12 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
     });
     return;
   }
+  const { username, password } = parsed.data;
 
   const user = await storage.getAuthenticationUserByUsername(username);
-  const ok = user && user.active && verifyPassword(password, user.passwordHash);
+  const hashToCheck = user && user.active ? user.passwordHash : await getDummyPasswordHash();
+  const passwordMatches = await verifyPassword(password, hashToCheck);
+  const ok = Boolean(user && user.active && passwordMatches);
   if (!user || !ok) {
     if (user?.tenantId?.trim()) {
       const tenantId = requireProductTenantId(user.tenantId);
@@ -684,6 +711,7 @@ export async function loginHandler(req: Request, res: Response): Promise<void> {
     req.session.productId = VITA_PRODUCT_ID;
     req.session.mfaVerified = false;
     req.session.pendingMfaUserId = user.id;
+    req.session.pendingMfaExpiresAt = Date.now() + PENDING_MFA_TTL_MS;
     if (!user.mfaEnrolledAt) {
       res.status(401).json({
         error: {
@@ -750,7 +778,11 @@ export async function logoutHandler(
     resourceId: userId,
     useExistingTransaction: true,
   });
-  res.clearCookie('vita.sid');
+  res.clearCookie('vita.sid', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: activeSessionCookieSecure,
+  });
   res.json({ ok: true });
 }
 

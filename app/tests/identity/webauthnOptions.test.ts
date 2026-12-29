@@ -79,3 +79,34 @@ describe('@simplewebauthn/server v14 compatibility', () => {
     expect(result.authenticationInfo.newCounter).toBe(1);
   });
 });
+
+describe('pending MFA session expiry', () => {
+  it('rejects WebAuthn options and verify once pendingMfaExpiresAt has elapsed', async () => {
+    const { default: express } = await import('express');
+    const { default: request } = await import('supertest');
+    const { default: authRoutes } = await import('../../server/identity/auth.routes');
+    const sessionState: Record<string, unknown> = {
+      pendingMfaUserId: 'staff-1',
+      pendingMfaExpiresAt: Date.now() - 1_000,
+    };
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+      (req as unknown as { session: Record<string, unknown> }).session = sessionState;
+      next();
+    });
+    app.use('/api/auth', authRoutes);
+
+    const optionsRes = await request(app).get('/api/auth/mfa/authentication/options');
+    expect(optionsRes.status).toBe(401);
+    expect(optionsRes.body.error.code).toBe('MFA_LOGIN_REQUIRED');
+    expect(sessionState.pendingMfaUserId).toBeUndefined();
+    expect(sessionState.pendingMfaExpiresAt).toBeUndefined();
+
+    sessionState.pendingMfaUserId = 'staff-1';
+    sessionState.pendingMfaExpiresAt = Date.now() - 1_000;
+    const verifyRes = await request(app).post('/api/auth/mfa/authentication/verify').send({});
+    expect(verifyRes.status).toBe(401);
+    expect(verifyRes.body.error.code).toBe('MFA_LOGIN_REQUIRED');
+  });
+});

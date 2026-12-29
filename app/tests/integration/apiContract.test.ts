@@ -126,7 +126,7 @@ import { QUALITY_REVIEW_CHECKLIST } from '../../shared/qualityReviewChecklist';
 const MEF = 'https://127.0.0.1:9443/mef';
 let app: ReturnType<typeof createApp>;
 
-function seedUser(u: {
+async function seedUser(u: {
   id: string;
   username: string;
   role: string;
@@ -139,7 +139,7 @@ function seedUser(u: {
   fakeDb.rows(users).push({
     id: u.id,
     username: u.username,
-    password_hash: hashPassword('pw-' + u.username),
+    password_hash: await hashPassword('pw-' + u.username),
     role: u.role,
     tenant_id: u.tenantId || 'default',
     active: true,
@@ -360,7 +360,7 @@ beforeAll(() => {
 
 const BUILT_XML = '<Return><ReturnHeader><OriginatorGrp><EFIN>123456</EFIN></OriginatorGrp></ReturnHeader></Return>';
 
-beforeEach(() => {
+beforeEach(async () => {
   // The Form 1040 XML generator is covered by its own tests; here it stands in
   // so attestation can build the XML the taxpayer signs.
   vi.spyOn(Form1040XmlGenerator.prototype, 'generateForm1040XML').mockResolvedValue(
@@ -373,26 +373,26 @@ beforeEach(() => {
   sessionStoreHarness.rows.clear();
   process.env.jawn_vita_efile_diy_mef_endpoint = MEF;
   process.env.jawn_vita_efile_diy_mef_efin = '123456';
-  seedUser({ id: 'u-taxpayer', username: 'taxpayer', role: 'taxpayer' });
-  seedUser({ id: 'u-taxpayer2', username: 'taxpayer2', role: 'taxpayer' });
-  seedUser({ id: 'u-spouse', username: 'spouse', role: 'taxpayer' });
-  seedUser({
+  await seedUser({ id: 'u-taxpayer', username: 'taxpayer', role: 'taxpayer' });
+  await seedUser({ id: 'u-taxpayer2', username: 'taxpayer2', role: 'taxpayer' });
+  await seedUser({ id: 'u-spouse', username: 'spouse', role: 'taxpayer' });
+  await seedUser({
     id: 'u-preparer',
     username: 'preparer',
     role: 'vita_preparer',
   });
-  seedUser({
+  await seedUser({
     id: 'u-reviewer',
     username: 'reviewer',
     role: 'vita_quality_reviewer',
   });
-  seedUser({
+  await seedUser({
     id: 'u-reviewer-no-cert',
     username: 'reviewer-no-cert',
     role: 'vita_quality_reviewer',
     certificationLevel: null,
   });
-  seedUser({
+  await seedUser({
     id: 'u-admin',
     username: 'admin',
     role: 'admin',
@@ -405,7 +405,7 @@ beforeEach(() => {
     taxpayer_user_id: 'u-taxpayer',
   });
   // A return in ANOTHER tenant, and another taxpayer's return in this tenant.
-  seedUser({
+  await seedUser({
     id: 'u-other',
     username: 'other',
     role: 'taxpayer',
@@ -1150,7 +1150,7 @@ describe('staff passkey sign-in (SEC-005)', () => {
   });
 
   it('a staff user with no passkey is sent to set one up, without signing in', async () => {
-    seedUser({ id: 'u-new-preparer', username: 'new-preparer', role: 'vita_preparer', mfaEnrolledAt: null });
+    await seedUser({ id: 'u-new-preparer', username: 'new-preparer', role: 'vita_preparer', mfaEnrolledAt: null });
     const agent = request.agent(app);
     const res = await agent
       .post('/api/auth/login')
@@ -1196,7 +1196,57 @@ describe('staff passkey sign-in (SEC-005)', () => {
     const agent = request.agent(app);
     const res = await login(agent, 'taxpayer');
     expect(res.status).toBe(200);
-    expect((await agent.get('/api/auth/me')).status).toBe(200);
+    const me = await agent.get('/api/auth/me');
+    expect(me.status).toBe(200);
+    expect(me.headers['cache-control']).toBe('no-store');
+  });
+});
+
+describe('CSRF origin guard and e-file retry separation of duties', () => {
+  it.each([
+    ['cross-origin Origin', { Origin: 'https://evil.example' }],
+    ['null Origin', { Origin: 'null' }],
+    ['cross-site Sec-Fetch-Site', { 'Sec-Fetch-Site': 'cross-site' }],
+    ['sibling subdomain Origin', { Origin: 'https://sub.127.0.0.1' }],
+  ])('rejects mutating requests with %s (403 CSRF_ORIGIN_REJECTED)', async (_label, headers) => {
+    let req = request(app).post('/api/auth/login').send({ username: 'taxpayer', password: 'wrong' });
+    for (const [k, v] of Object.entries(headers)) req = req.set(k, v);
+    const res = await req;
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('CSRF_ORIGIN_REJECTED');
+  });
+
+  it('enforces separation of duties on POST /api/efile/:returnId/retry', async () => {
+    await seedUser({ id: 'u-prep-rev', username: 'prep-rev', role: 'vita_quality_reviewer', mfaEnrolledAt: new Date() });
+    const retId = 'ret-retry-sod';
+    fakeDb.rows(federalTaxReturns).push({
+      id: retId,
+      tenant_id: 'default',
+      taxpayer_user_id: 'u-taxpayer',
+      tax_year: 2025,
+      filing_status: 'single',
+      efile_status: 'transmitted',
+      retry_count: 1,
+      next_retry_at: new Date(Date.now() + 60_000),
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+    fakeDb.rows(eroAttestations).push({
+      id: 'att-retry-sod',
+      tenant_id: 'default',
+      return_id: retId,
+      preparer_user_id: 'u-prep-rev',
+      attestation_text: 'Prepared',
+      attested_at: new Date(),
+      reviewer_user_id: null,
+      reviewed_at: null,
+      created_at: new Date(),
+    });
+    const agent = request.agent(app);
+    await login(agent, 'prep-rev');
+    const res = await agent.post(`/api/efile/${retId}/retry`).send({});
+    expect(res.status, JSON.stringify(res.body)).toBe(422);
+    expect(res.body.error.code).toBe('SOD_VIOLATION');
   });
 });
 

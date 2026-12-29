@@ -63,6 +63,14 @@ describe('PIN cipher (AES-256-GCM)', () => {
     expect(createPinCipher(ring()).decrypt(bad)).toBeNull();
   });
 
+  it('rejects wrong IV length and short GCM authentication tags', () => {
+    const box = createPinCipher(ring());
+    const valid = box.encrypt('54321') as Record<string, string>;
+    expect(box.decrypt({ ...valid, iv: randomBytes(16).toString('base64') })).toBeNull();
+    expect(box.decrypt({ ...valid, iv: randomBytes(8).toString('base64') })).toBeNull();
+    expect(box.decrypt({ ...valid, tag: Buffer.from(valid.tag!, 'base64').subarray(0, 12).toString('base64') })).toBeNull();
+  });
+
   it('refuses to encrypt without the current key', () => {
     expect(() => createPinCipher(ring('missing')).encrypt('54321')).toThrow(/not available/);
   });
@@ -74,6 +82,35 @@ describe('keyringFromEnvironment', () => {
     expect(r.currentKeyId).toBe('a');
     expect(r.getKey('a')?.equals(k1)).toBe(true);
     expect(r.getKey('b')).toBeNull();
+  });
+
+  it('loads VITA_PIN_PREVIOUS_KEYS for decrypting rotated envelopes', () => {
+    const oldBox = createPinCipher(keyringFromEnvironment({
+      VITA_PIN_KEY_ID: 'k1',
+      VITA_PIN_KEY: k1.toString('base64'),
+    }));
+    const envelope = oldBox.encrypt('98765');
+
+    const rotatedRing = keyringFromEnvironment({
+      VITA_PIN_KEY_ID: 'k2',
+      VITA_PIN_KEY: k2.toString('base64'),
+      VITA_PIN_PREVIOUS_KEYS: JSON.stringify({ k1: k1.toString('base64') }),
+    });
+    expect(rotatedRing.currentKeyId).toBe('k2');
+    expect(createPinCipher(rotatedRing).decrypt(envelope)).toBe('98765');
+  });
+
+  it('rejects malformed or wrong-length VITA_PIN_PREVIOUS_KEYS', () => {
+    expect(() => keyringFromEnvironment({
+      VITA_PIN_KEY_ID: 'k2',
+      VITA_PIN_KEY: k2.toString('base64'),
+      VITA_PIN_PREVIOUS_KEYS: 'not-json',
+    })).toThrow(/JSON object/);
+    expect(() => keyringFromEnvironment({
+      VITA_PIN_KEY_ID: 'k2',
+      VITA_PIN_KEY: k2.toString('base64'),
+      VITA_PIN_PREVIOUS_KEYS: JSON.stringify({ k1: randomBytes(16).toString('base64') }),
+    })).toThrow(/32 bytes/);
   });
 
   it.each([

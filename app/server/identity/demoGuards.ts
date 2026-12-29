@@ -7,7 +7,8 @@ import { demoModeStatus } from './demoMode';
 
 /** The made-up range the practice households use: 900-70-xxxx. */
 const PRACTICE_SSN = /^90070\d{4}$/;
-const SSN_FIELD = /(^|[^a-z])(ssn|itin)([^a-z]|$)|social|taxpayerid/i;
+const SSN_FIELD = /(ssn|itin|social|taxpayerid)/i;
+const SSN_META_SUFFIX = /(hash|index|keyid|last4)$/i;
 
 /** Field path of the first SSN-shaped value outside the practice range, or null. */
 export function findRealIdentifier(value: unknown, path = ''): string | null {
@@ -21,7 +22,7 @@ export function findRealIdentifier(value: unknown, path = ''): string | null {
   if (value && typeof value === 'object') {
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
       const childPath = path ? `${path}.${key}` : key;
-      if (typeof child === 'string' && SSN_FIELD.test(key)) {
+      if (typeof child === 'string' && SSN_FIELD.test(key) && !SSN_META_SUFFIX.test(key)) {
         const digits = child.replace(/\D/g, '');
         if (digits.length === 9 && !PRACTICE_SSN.test(digits)) return childPath;
       } else {

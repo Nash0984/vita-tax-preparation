@@ -30,7 +30,7 @@ export interface PinEnvelope {
 
 const b64 = (b: Buffer) => b.toString('base64');
 
-/** Keyring from `VITA_PIN_KEY_ID` and `VITA_PIN_KEY` (32 bytes, base64). Throws when missing or the wrong size. */
+/** Keyring from `VITA_PIN_KEY_ID`, `VITA_PIN_KEY` (32 bytes, base64), and optional `VITA_PIN_PREVIOUS_KEYS` JSON map. */
 export function keyringFromEnvironment(env: NodeJS.ProcessEnv = process.env): PinKeyring {
   const keyId = env.VITA_PIN_KEY_ID?.trim();
   const raw = env.VITA_PIN_KEY?.trim();
@@ -41,7 +41,30 @@ export function keyringFromEnvironment(env: NodeJS.ProcessEnv = process.env): Pi
   if (key.length !== 32) {
     throw new Error('VITA_PIN_KEY must be 32 bytes, base64 encoded.');
   }
-  return { currentKeyId: keyId, getKey: (id) => (id === keyId ? key : null) };
+  const keys = new Map<string, Buffer>([[keyId, key]]);
+  const previousRaw = env.VITA_PIN_PREVIOUS_KEYS?.trim();
+  if (previousRaw) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(previousRaw);
+    } catch {
+      throw new Error('VITA_PIN_PREVIOUS_KEYS must be a JSON object mapping key IDs to 32-byte base64 keys.');
+    }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('VITA_PIN_PREVIOUS_KEYS must be a JSON object mapping key IDs to 32-byte base64 keys.');
+    }
+    for (const [prevId, prevValue] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!prevId.trim() || typeof prevValue !== 'string') {
+        throw new Error('VITA_PIN_PREVIOUS_KEYS entries must be non-empty key IDs mapped to base64 strings.');
+      }
+      const prevKey = Buffer.from(prevValue.trim(), 'base64');
+      if (prevKey.length !== 32) {
+        throw new Error(`Previous PIN key "${prevId}" must be 32 bytes, base64 encoded.`);
+      }
+      if (!keys.has(prevId)) keys.set(prevId, prevKey);
+    }
+  }
+  return { currentKeyId: keyId, getKey: (id) => keys.get(id) ?? null };
 }
 
 export function createPinCipher(keyring: PinKeyring): SecretBox {
@@ -70,9 +93,13 @@ export function createPinCipher(keyring: PinKeyring): SecretBox {
         if (!e.kid || !e.iv || !e.tag || !e.ct) return null;
         const key = keyring.getKey(e.kid);
         if (!key || key.length !== 32) return null;
-        const decipher = createDecipheriv('aes-256-gcm', key, Buffer.from(e.iv, 'base64'));
+        const iv = Buffer.from(e.iv, 'base64');
+        const tag = Buffer.from(e.tag, 'base64');
+        // NIST SP 800-38D: require full 96-bit IV and 128-bit GCM authentication tag.
+        if (iv.length !== 12 || tag.length !== 16) return null;
+        const decipher = createDecipheriv('aes-256-gcm', key, iv, { authTagLength: 16 });
         decipher.setAAD(Buffer.from(e.kid, 'utf8'));
-        decipher.setAuthTag(Buffer.from(e.tag, 'base64'));
+        decipher.setAuthTag(tag);
         return Buffer.concat([decipher.update(Buffer.from(e.ct, 'base64')), decipher.final()]).toString('utf8');
       } catch {
         return null;

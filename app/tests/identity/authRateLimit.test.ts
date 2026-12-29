@@ -1,7 +1,12 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createDemoSignInLimiter, createLoginLimiter } from '../../server/identity/authRateLimit';
+import {
+  createAuthorityLimiter,
+  createDemoSignInLimiter,
+  createLoginLimiter,
+  createMfaLimiter,
+} from '../../server/identity/authRateLimit';
 import authRoutes from '../../server/identity/auth.routes';
 
 /** Same proxy setting as the real app: one trusted hop, which is how Render fronts a web service. */
@@ -62,6 +67,26 @@ describe('demo sign-in limiter', () => {
     const app = build(createDemoSignInLimiter());
     for (let i = 0; i < 60; i += 1) expect((await attempt(app, '203.0.113.12', true)).status).toBe(200);
     expect((await attempt(app, '203.0.113.12', true)).status).toBe(429);
+  });
+});
+
+describe('authority and MFA limiters', () => {
+  it('limits failed authority attempts to 10 while skipping successes', async () => {
+    const app = build(createAuthorityLimiter());
+    for (let i = 0; i < 12; i += 1) expect((await attempt(app, '203.0.113.20', true)).status).toBe(200);
+    for (let i = 0; i < 10; i += 1) expect((await attempt(app, '203.0.113.20', false)).status).toBe(401);
+    const blocked = await attempt(app, '203.0.113.20', false);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toMatchObject({ code: 'RATE_LIMITED', requestId: 'req-test' });
+  });
+
+  it('limits failed MFA attempts to 20 while skipping successes', async () => {
+    const app = build(createMfaLimiter());
+    for (let i = 0; i < 22; i += 1) expect((await attempt(app, '203.0.113.21', true)).status).toBe(200);
+    for (let i = 0; i < 20; i += 1) expect((await attempt(app, '203.0.113.21', false)).status).toBe(401);
+    const blocked = await attempt(app, '203.0.113.21', false);
+    expect(blocked.status).toBe(429);
+    expect(blocked.body.error).toMatchObject({ code: 'RATE_LIMITED', requestId: 'req-test' });
   });
 });
 

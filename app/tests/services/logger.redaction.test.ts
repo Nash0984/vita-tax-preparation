@@ -398,7 +398,7 @@ describe('crash reports (GlitchTip via Sentry SDK)', () => {
       expect(JSON.parse(line)).toMatchObject({
         level: 'warn',
         message:
-          'SENTRY_DSN is not a valid http(s) URL; crash reporting is off',
+          'SENTRY_DSN is not a valid https URL (http allowed on localhost only); crash reporting is off',
       });
     }
     expect(Sentry.isInitialized()).toBe(false);
@@ -477,5 +477,87 @@ describe('crash reports (GlitchTip via Sentry SDK)', () => {
     }
     const all = sent.map((r) => r.body).join('\n');
     expect(all).toContain('"type":"TypeError"');
+  });
+
+  it('redacts snake_case PII/secret keys, PINs, credentials, and binary Buffers', () => {
+    const out = redact({
+      date_of_birth: '1980-01-02',
+      bank_account_number: '1234567890',
+      depositor_account_num: '99887766',
+      first_name: 'Pat',
+      last_name: 'Example',
+      typed_name: 'Pat Example',
+      ero_pin: '54321',
+      pin: '12345',
+      passphrase: 'correct horse battery staple',
+      form1040_xml: '<Return/>',
+      payload_bytes: Buffer.from('secret-pdf-bytes'),
+      view_bytes: new Uint8Array([1, 2, 3]),
+      pinning_status: 'ok',
+    }) as Record<string, unknown>;
+
+    for (const key of [
+      'date_of_birth',
+      'bank_account_number',
+      'depositor_account_num',
+      'first_name',
+      'last_name',
+      'typed_name',
+      'ero_pin',
+      'pin',
+      'passphrase',
+      'form1040_xml',
+    ]) {
+      expect(out[key], key).toBe('[REDACTED]');
+    }
+    expect(out.payload_bytes).toBe('[REDACTED-BINARY]');
+    expect(out.view_bytes).toBe('[REDACTED-BINARY]');
+    expect(out.pinning_status).toBe('ok');
+  });
+
+  it('excludes 4xx and PostgreSQL 23505 errors from Express crash reporting while capturing 5xx', async () => {
+    const sent: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        const body = init.body;
+        sent.push(
+          typeof body === 'string'
+            ? body
+            : new TextDecoder().decode(body as Uint8Array),
+        );
+        return new Response('{}', { status: 200 });
+      }),
+    );
+    const { default: express } = await import('express');
+    const { default: request } = await import('supertest');
+    const { attachErrorReporting } = await import('../../server/platform/errorHandler');
+    try {
+      expect(
+        startErrorReporting({
+          SENTRY_DSN: 'https://public@glitchtip.agency.example.gov/9',
+        }),
+      ).toBe(true);
+      const app = express();
+      app.get('/bad', (_req, _res, next) => next(Object.assign(new Error('bad input'), { statusCode: 400 })));
+      app.get('/dup', (_req, _res, next) => next(Object.assign(new Error('duplicate'), { code: '23505' })));
+      app.get('/boom', (_req, _res, next) => next(new RangeError('boom')));
+      attachErrorReporting(app);
+      app.use((err: Error & { statusCode?: number; code?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+        res.status(err.statusCode ?? (err.code === '23505' ? 409 : 500)).json({ ok: false });
+      });
+
+      await request(app).get('/bad').expect(400);
+      await request(app).get('/dup').expect(409);
+      await Sentry.flush(500);
+      expect(sent).toHaveLength(0);
+
+      await request(app).get('/boom').expect(500);
+      expect(await Sentry.flush(2000)).toBe(true);
+      expect(sent.join('\n')).toContain('"type":"RangeError"');
+    } finally {
+      await Sentry.close();
+      vi.unstubAllGlobals();
+    }
   });
 });

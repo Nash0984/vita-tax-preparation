@@ -11,7 +11,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../platform/db';
 import { eroAttestations, federalTaxReturns } from '@shared/schema';
-import { recordAudit } from './audit';
+import { recordAudit, recordRequiredDenialAudit } from './audit';
 import { createLogger } from '../platform/logger.service';
 import {
   assertSeparationOfDuties,
@@ -90,7 +90,7 @@ export function enforceSeparationOfDuties() {
         returnId,
         error: err instanceof Error ? err.message : String(err),
       });
-      await recordAudit({
+      await recordRequiredDenialAudit(req, {
         tenantId: req.tenant?.tenantId,
         userId: reviewerId,
         action: 'VITA_SOD_LOOKUP_ERROR',

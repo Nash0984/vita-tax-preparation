@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { and, desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { nanoid } from 'nanoid';
-import { db } from '../platform/db';
+import { db, withTenantDatabaseContext } from '../platform/db';
 import {
   taxpayerTaxDocuments,
   taxpayerDocumentRequests,
@@ -10,7 +10,8 @@ import {
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { audit, recordRequiredAudit } from '../compliance/audit';
-import { authContextFromRequest } from '../filing/returnAccess';
+import { authContextFromRequest, authorizeReturn } from '../filing/returnAccess';
+import { authorizeIntakeSession } from './intakeAccess';
 import { TAX_DOCUMENT_EXTRACTION_UNAVAILABLE } from './taxpayerDocuments.service';
 import { requestTransactionFailed } from '../platform/requestTransactionState';
 import {
@@ -38,7 +39,7 @@ const documentInput = z.object({
   returnId: idParam.optional(),
   returnType: z.enum(['federal', 'maryland']).optional(),
   documentType: z.string().trim().min(1).max(64),
-  originalFilename: z.string().trim().min(1).max(512),
+  originalFilename: z.string().trim().min(1).max(255),
   contentType: z.string().trim().min(1).max(128),
   byteSize: z.number().int().nonnegative().max(100_000_000),
   objectPath: z.string().trim().min(1).max(2048),
@@ -88,7 +89,7 @@ const reviewInput = z.object({
   }
 });
 const uploadInput = z.object({
-  name: z.string().trim().min(1).max(512),
+  name: z.string().trim().min(1).max(255),
   size: z.number().int().nonnegative().max(100_000_000),
   contentType: z.string().trim().min(1).max(128),
 }).strict();
@@ -145,6 +146,31 @@ router.post('/documents', async (req, res, next) => {
       if (e instanceof InvalidObjectPathError) { res.status(400).json({ error: { code: 'INVALID_OBJECT_PATH', message: e.message } }); return; }
       throw e;
     }
+    const taxpayerUserId = owner(req, data.taxpayerUserId);
+    if (data.intakeSessionId) {
+      const session = await authorizeIntakeSession(
+        { ...ctx, request: req },
+        data.intakeSessionId,
+        { action: 'tax_document_register' },
+      );
+      if (session.taxpayerUserId !== taxpayerUserId) {
+        (res as typeof res & { [requestTransactionFailed]?: boolean })[requestTransactionFailed] = true;
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Intake session not found' } });
+        return;
+      }
+    }
+    if (data.returnId) {
+      const ret = await authorizeReturn(ctx, data.returnId, {
+        allowTaxpayerOwner: true,
+        roles: [...staff],
+        action: 'tax_document_register',
+      });
+      if (ret.taxpayerUserId !== taxpayerUserId) {
+        (res as typeof res & { [requestTransactionFailed]?: boolean })[requestTransactionFailed] = true;
+        res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Return not found' } });
+        return;
+      }
+    }
     if (!(await consumeIssuedObjectCapability(objectPath, data.uploadCapability, ctx.userId, {
       name: data.originalFilename, size: data.byteSize, contentType: data.contentType,
     }))) {
@@ -159,7 +185,6 @@ router.post('/documents', async (req, res, next) => {
       await deletePrivateObject(object);
       res.status(400).json({ error: { code: 'UPLOAD_METADATA_MISMATCH', message: 'Uploaded object metadata does not match the issued upload' } }); return;
     }
-    const taxpayerUserId = owner(req, data.taxpayerUserId);
     if (data.requestId) {
       const requests = await db.select().from(taxpayerDocumentRequests).where(and(
         eq(taxpayerDocumentRequests.id, data.requestId),
@@ -225,7 +250,22 @@ router.get('/documents/:id/file', async (req, res, next) => {
     if (!document || (!isStaff(ctx.role) && document.taxpayerUserId !== ctx.userId)) {
       res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Tax document not found' } }); return;
     }
-    await recordRequiredAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: 'VITA_TAX_DOCUMENT_FILE_DOWNLOAD', resourceType: 'taxpayer_tax_document', resourceId: document.id, details: { contentType: document.contentType, byteSize: document.byteSize } });
+    // Commit the download audit in an isolated transaction before streaming so
+    // the audit advisory lock is never held while serving up to 100 MB.
+    await withTenantDatabaseContext(
+      ctx.tenantId,
+      () =>
+        recordRequiredAudit({
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          action: 'VITA_TAX_DOCUMENT_FILE_DOWNLOAD',
+          resourceType: 'taxpayer_tax_document',
+          resourceId: document.id,
+          details: { contentType: document.contentType, byteSize: document.byteSize },
+          useExistingTransaction: true,
+        }),
+      { isolated: true },
+    );
     const file = await getPrivateObject(document.objectPath);
     await pipePrivateObject(file, res, document.originalFilename);
   } catch (e) {
@@ -250,8 +290,22 @@ router.get('/objects/*', async (req, res, next) => {
     if (!rows[0] || (!isStaff(ctx.role) && rows[0].taxpayerUserId !== ctx.userId)) {
       res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Object not found' } }); return;
     }
-    await recordRequiredAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: 'VITA_TAX_DOCUMENT_OBJECT_DOWNLOAD', resourceType: 'taxpayer_tax_document', resourceId: rows[0].id, details: { contentType: rows[0].contentType, byteSize: rows[0].byteSize } });
-    await pipePrivateObject(await getPrivateObject(path), res, rows[0].originalFilename);
+    const document = rows[0];
+    await withTenantDatabaseContext(
+      ctx.tenantId,
+      () =>
+        recordRequiredAudit({
+          tenantId: ctx.tenantId,
+          userId: ctx.userId,
+          action: 'VITA_TAX_DOCUMENT_OBJECT_DOWNLOAD',
+          resourceType: 'taxpayer_tax_document',
+          resourceId: document.id,
+          details: { contentType: document.contentType, byteSize: document.byteSize },
+          useExistingTransaction: true,
+        }),
+      { isolated: true },
+    );
+    await pipePrivateObject(await getPrivateObject(path), res, document.originalFilename);
   } catch (e) {
     if (e instanceof InvalidObjectPathError || e instanceof ObjectNotFoundError) {
       res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Object not found' } }); return;
@@ -334,16 +388,16 @@ router.post('/document-requests', requireRole(...staff), audit('VITA_DOCUMENT_RE
   } catch (e) { next(e); }
 });
 
-router.patch('/document-requests/:id', async (req, res, next) => {
+router.patch('/document-requests/:id', requireRole(...staff), async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
     const parsed = requestPatch.safeParse(req.body);
-    if (!parsed.success || parsed.data.status === 'fulfilled' || !isStaff(ctx.role)) {
+    if (!parsed.success || parsed.data.status === 'fulfilled') {
       res.status(400).json({ error: { code: 'INVALID_DOCUMENT_REQUEST_UPDATE', message: 'Request update is invalid' } }); return;
     }
     const values = { ...parsed.data, updatedAt: new Date() };
-    const conditions = [eq(taxpayerDocumentRequests.id, req.params.id), eq(taxpayerDocumentRequests.tenantId, ctx.tenantId)];
-    if (!isStaff(ctx.role)) conditions.push(eq(taxpayerDocumentRequests.taxpayerUserId, ctx.userId));
+    const reqId = Array.isArray(req.params.id) ? (req.params.id[0] ?? '') : req.params.id;
+    const conditions = [eq(taxpayerDocumentRequests.id, reqId), eq(taxpayerDocumentRequests.tenantId, ctx.tenantId)];
     const rows = await db.update(taxpayerDocumentRequests).set(values).where(and(...conditions)).returning();
     if (!rows[0]) { res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Document request not found' } }); return; }
     await recordRequiredAudit({ tenantId: ctx.tenantId, userId: ctx.userId, action: 'VITA_DOCUMENT_REQUEST_MUTATE', resourceType: 'taxpayer_document_request', resourceId: rows[0].id, details: { status: parsed.data.status ?? null } });

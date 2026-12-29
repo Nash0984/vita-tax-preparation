@@ -373,9 +373,8 @@ export class PostgresStorage implements IStorage {
       conds.push(eq(documents.benefitProgramId, query.benefitProgramId));
     if (query?.status) conds.push(eq(documents.status, query.status));
     const q = db.select().from(documents);
-    const rows = conds.length > 0 ? await q.where(and(...conds)) : await q;
-    if (query?.limit) return rows.slice(0, query.limit);
-    return rows;
+    const filtered = conds.length > 0 ? q.where(and(...conds)) : q;
+    return query?.limit ? filtered.limit(query.limit) : filtered;
   }
 
   async getDocument(id: string): Promise<Document | undefined> {

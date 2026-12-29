@@ -1,5 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
-import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { Storage, type File } from '@google-cloud/storage';
 import {
   normalizeFilename,
@@ -8,7 +8,16 @@ import {
 } from '@workspace/document-security';
 import { and, eq, isNull, gt } from 'drizzle-orm';
 import { db } from './db';
+import { deriveIntegrityKey } from '../compliance/audit';
 import { issuedUploadCapabilities } from '@shared/schema';
+
+const ALLOWED_UPLOAD_CONTENT_TYPES = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/heic',
+  'text/plain',
+]);
 
 const SIDECAR = 'http://127.0.0.1:1106';
 let storageClient: Storage | null = null;
@@ -58,20 +67,14 @@ function requireDocumentStorage(): void {
 }
 export class ObjectNotFoundError extends Error {}
 
-function capabilityKey(): string {
-  const value = process.env.AUDIT_HMAC_KEY?.trim();
-  if (!value) throw new Error('AUDIT_HMAC_KEY is required for secure document uploads');
-  return value;
-}
-
 function signCapability(payload: string): string {
-  return createHmac('sha256', capabilityKey()).update(payload).digest('base64url');
+  return createHmac('sha256', deriveIntegrityKey('upload-capability')).update(payload).digest('base64url');
 }
 
 function privateDir(): string {
   const value = process.env.PRIVATE_OBJECT_DIR?.trim();
   if (!value) throw new Error('PRIVATE_OBJECT_DIR is not configured');
-  return value.replace(/\/+$/, '');
+  return value.replace(/^\/+|\/+$/g, '');
 }
 function bucketPath(value: string): { bucket: string; name: string } {
   const parts = value.replace(/^\/+/, '').split('/');
@@ -97,12 +100,21 @@ export function normalizePrivateObjectPath(raw: string): string {
 
 export async function requestUploadURL(tenantId: string, userId: string, metadata: { name: string; size: number; contentType: string }): Promise<{ uploadURL: string; objectPath: string; uploadCapability: string }> {
   requireDocumentStorage();
+  if (!ALLOWED_UPLOAD_CONTENT_TYPES.has(metadata.contentType)) {
+    throw Object.assign(new Error('Unsupported document content type.'), {
+      statusCode: 400,
+      code: 'UNSUPPORTED_CONTENT_TYPE',
+      expose: true,
+    });
+  }
   normalizeFilename(metadata.name);
   const objectName = `uploads/${randomUUID()}`;
   const nonce = randomUUID();
   const { bucket, name } = bucketPath(`${privateDir()}/${objectName}`);
   const response = await fetch(`${SIDECAR}/object-storage/signed-object-url`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10_000),
+    redirect: 'manual',
     body: JSON.stringify({ bucket_name: bucket, object_name: name, method: 'PUT', expires_at: new Date(Date.now() + 900_000).toISOString(), headers: { 'Content-Length': String(metadata.size), 'Content-Type': metadata.contentType } }),
   });
   if (!response.ok) throw new Error(`Unable to issue private upload URL (${response.status})`);
@@ -208,5 +220,9 @@ export async function pipePrivateObject(file: File, res: import('express').Respo
   res.setHeader('Content-Type', 'application/octet-stream');
   if (metadata.size) res.setHeader('Content-Length', String(metadata.size));
   res.setHeader('Cache-Control', 'private, no-store');
-  Readable.from(file.createReadStream()).pipe(res);
+  try {
+    await pipeline(file.createReadStream(), res);
+  } catch {
+    if (!res.destroyed) res.destroy();
+  }
 }

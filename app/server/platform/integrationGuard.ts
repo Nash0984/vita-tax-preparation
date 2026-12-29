@@ -10,7 +10,7 @@
  */
 
 import { recordAudit } from '../compliance/audit';
-import { getCurrentTenantId } from './db';
+import { getCurrentTenantId, withTenantDatabaseContext } from './db';
 import { createLogger } from '../platform/logger.service';
 
 const log = createLogger('integrationGuard');
@@ -27,6 +27,10 @@ function buildAllowlist(): Set<string> {
     [
       'JAWN_IEE_BENEFIT_REFERRAL_URL',
       process.env.JAWN_IEE_BENEFIT_REFERRAL_URL,
+    ],
+    [
+      'JAWN_API_RULES_CONTRACT_URL',
+      process.env.JAWN_API_RULES_CONTRACT_URL,
     ],
     ['SENTRY_DSN', process.env.SENTRY_DSN],
   ] as const;
@@ -73,29 +77,44 @@ export function installIntegrationGuard(): void {
     init?: Parameters<typeof fetch>[1],
   ) => {
     const host = extractHost(input);
+    const safeInit = init?.redirect ? init : { ...init, redirect: 'manual' as const };
 
     // Relative URLs (no host) are same-origin — allowed.
     if (host === null) {
       if (typeof input === 'string' && !/^https?:\/\//i.test(input)) {
-        return originalFetch(input as never, init);
+        return originalFetch(input as never, safeInit);
       }
     }
 
     if (host && allowlist.has(host)) {
-      return originalFetch(input as never, init);
+      return originalFetch(input as never, safeInit);
     }
 
     // Blocked
     // The audit log is kept per agency; the blocked call is recorded against the
-    // agency whose request made it. Outside any request, recordAudit logs the
-    // missing agency and the block still stands.
-    void recordAudit({
-      tenantId: getCurrentTenantId(),
+    // agency whose request made it in an isolated transaction so it survives any
+    // caller rollback without racing the request connection.
+    const tenantId = getCurrentTenantId();
+    const auditPayload = {
+      tenantId,
       action: 'UNAPPROVED_INTEGRATION_BLOCKED',
       resourceType: 'outbound_http',
       resourceId: host,
-      outcome: 'denied',
+      outcome: 'denied' as const,
       details: { host, allowlist: Array.from(allowlist) },
+    };
+    const persistBlockedAudit = tenantId
+      ? withTenantDatabaseContext(
+          tenantId,
+          () => recordAudit({ ...auditPayload, useExistingTransaction: true }),
+          { isolated: true },
+        )
+      : recordAudit(auditPayload);
+    void persistBlockedAudit.catch((err) => {
+      log.error('Failed to persist blocked-integration audit', {
+        host,
+        error: err instanceof Error ? err.message : String(err),
+      });
     });
     log.error('Blocked unapproved outbound integration', { host });
     throw new Error(

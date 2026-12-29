@@ -12,7 +12,7 @@
 
 import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 import { db, withTenantDatabaseContext } from '../platform/db';
 import { auditLogs } from '@shared/schema';
 import type { AuditLog } from '@shared/schema';
@@ -224,30 +224,29 @@ export async function recordAudit(input: AuditInput): Promise<AuditLog | null> {
   };
 
   try {
-    return await withTenantLock(tenantId, async () => {
-      const tenantTransactionActive =
-        (db as unknown as Record<symbol, unknown>)[
-          Symbol.for('jawn.vita.tenantDatabaseActive')
-        ] === true;
-      if (input.useExistingTransaction || tenantTransactionActive) {
-        return await doAppend(db, true);
-      }
-      const canTransact =
-        typeof (db as unknown as { transaction?: unknown }).transaction ===
-        'function';
-      if (canTransact) {
-        return await (
-          db as unknown as {
-            transaction: (
-              cb: (tx: typeof db) => Promise<AuditLog | null>,
-            ) => Promise<AuditLog | null>;
-          }
-        ).transaction((tx) => doAppend(tx, true));
-      }
-      // No transaction support (e.g. in-memory fake in tests) — the per-tenant
-      // mutex above still guarantees serialized appends within the process.
-      return await doAppend(db, false);
-    });
+    const tenantTransactionActive =
+      (db as unknown as Record<symbol, unknown>)[
+        Symbol.for('jawn.vita.tenantDatabaseActive')
+      ] === true;
+    if (input.useExistingTransaction || tenantTransactionActive) {
+      return await doAppend(db, true);
+    }
+    const canTransact =
+      typeof (db as unknown as { transaction?: unknown }).transaction ===
+      'function';
+    if (canTransact) {
+      return await (
+        db as unknown as {
+          transaction: (
+            cb: (tx: typeof db) => Promise<AuditLog | null>,
+          ) => Promise<AuditLog | null>;
+        }
+      ).transaction((tx) => doAppend(tx, true));
+    }
+    // No transaction support (e.g. in-memory fake in tests) — the per-tenant
+    // mutex guarantees serialized appends within the process without risking
+    // cross-lock deadlocks with PostgreSQL advisory locks.
+    return await withTenantLock(tenantId, () => doAppend(db, false));
   } catch (err) {
     log.error('Failed to record audit entry', {
       action: input.action,
@@ -288,13 +287,17 @@ export async function recordRequiredDenialAudit(
   }
   const tenantId = requireProductTenantId(input.tenantId);
   deferUntilAfterRollback(req, async () => {
-    await withTenantDatabaseContext(tenantId, async () => {
-      await recordRequiredAudit({
-        ...input,
-        tenantId,
-        useExistingTransaction: true,
-      });
-    });
+    await withTenantDatabaseContext(
+      tenantId,
+      async () => {
+        await recordRequiredAudit({
+          ...input,
+          tenantId,
+          useExistingTransaction: true,
+        });
+      },
+      { isolated: true },
+    );
   });
 }
 
@@ -307,78 +310,90 @@ export function audit(action: string, resourceType?: string) {
     const originalEnd = res.end.bind(res);
     const callOriginalEnd = originalEnd as (...args: unknown[]) => Response;
     let ending = false;
+    const failAuditResponse = () => {
+      (
+        res as Response & {
+          [requestTransactionFailed]?: boolean;
+        }
+      )[requestTransactionFailed] = true;
+      if (!res.headersSent) {
+        res.statusCode = 503;
+        res.removeHeader('Content-Length');
+        res.removeHeader('ETag');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        callOriginalEnd(
+          JSON.stringify({
+            error: {
+              code: 'AUDIT_PERSISTENCE_FAILED',
+              message: 'The request could not be audited',
+              requestId: req.requestId,
+            },
+          }),
+        );
+        return;
+      }
+      res.destroy();
+    };
     const requiredAuditEnd = function (...args: unknown[]): Response {
       if (ending) return res;
       ending = true;
       void (async () => {
-        const outcome: AuditInput['outcome'] =
-          res.statusCode >= 500
-            ? 'failure'
-            : res.statusCode >= 400
-              ? 'denied'
-              : 'success';
-        const auditInput: AuditInput = {
-          tenantId: req.tenant?.tenantId,
-          userId: req.user?.id ?? null,
-          action,
-          resourceType,
-          resourceId:
-            (req.params?.id as string | undefined) ??
-            (req.params?.returnId as string | undefined) ??
-            (req.body?.returnId as string | undefined) ??
-            null,
-          outcome,
-          details: {
-            requestId: req.requestId,
-            method: req.method,
-            path: req.path,
-            status: res.statusCode,
-            actorRole: req.user?.role ?? null,
-          },
-        };
-        const transactionFailed =
-          (
-            res as Response & {
-              [requestTransactionFailed]?: boolean;
-            }
-          )[requestTransactionFailed] === true;
-        let persisted = true;
-        if (outcome !== 'success' || transactionFailed) {
-          (
-            res as Response & {
-              [requestTransactionFailed]?: boolean;
-            }
-          )[requestTransactionFailed] = true;
-          await recordRequiredDenialAudit(req, auditInput);
-        } else {
-          persisted = Boolean(await recordAudit(auditInput));
-        }
-        if (!persisted) {
-          (
-            res as Response & {
-              [requestTransactionFailed]?: boolean;
-            }
-          )[requestTransactionFailed] = true;
-          if (!res.headersSent) {
-            res.statusCode = 503;
-            res.removeHeader('Content-Length');
-            res.removeHeader('ETag');
-            res.setHeader('Content-Type', 'application/json; charset=utf-8');
-            callOriginalEnd(
-              JSON.stringify({
-                error: {
-                  code: 'AUDIT_PERSISTENCE_FAILED',
-                  message: 'The request could not be audited',
-                  requestId: req.requestId,
-                },
-              }),
-            );
+        try {
+          const outcome: AuditInput['outcome'] =
+            res.statusCode >= 500
+              ? 'failure'
+              : res.statusCode >= 400
+                ? 'denied'
+                : 'success';
+          const auditInput: AuditInput = {
+            tenantId: req.tenant?.tenantId,
+            userId: req.user?.id ?? null,
+            action,
+            resourceType,
+            resourceId:
+              (req.params?.id as string | undefined) ??
+              (req.params?.returnId as string | undefined) ??
+              (req.body?.returnId as string | undefined) ??
+              null,
+            outcome,
+            details: {
+              requestId: req.requestId,
+              method: req.method,
+              path: req.path,
+              status: res.statusCode,
+              actorRole: req.user?.role ?? null,
+            },
+          };
+          const transactionFailed =
+            (
+              res as Response & {
+                [requestTransactionFailed]?: boolean;
+              }
+            )[requestTransactionFailed] === true;
+          let persisted = true;
+          if (outcome !== 'success' || transactionFailed) {
+            (
+              res as Response & {
+                [requestTransactionFailed]?: boolean;
+              }
+            )[requestTransactionFailed] = true;
+            await recordRequiredDenialAudit(req, auditInput);
+          } else {
+            persisted = Boolean(await recordAudit(auditInput));
+          }
+          if (!persisted) {
+            failAuditResponse();
             return;
           }
-          res.destroy();
-          return;
+          callOriginalEnd(...args);
+        } catch (err) {
+          log.error('Audit middleware failed closed', {
+            action,
+            resourceType,
+            error: err instanceof Error ? err : String(err),
+          });
+          failAuditResponse();
         }
-        callOriginalEnd(...args);
       })();
       return res;
     };
@@ -418,56 +433,63 @@ export async function auditReconstruction(
 ): Promise<ReconstructionResult> {
   const tenant = requireProductTenantId(tenantId);
 
-  // Load the full tenant chain in order so we can verify hash linkage.
-  const chain = await db
-    .select()
-    .from(auditLogs)
-    .where(eq(auditLogs.tenantId, tenant))
-    .orderBy(asc(auditLogs.seq));
-
+  // Verify the full tenant chain incrementally via keyset pagination so memory
+  // stays bounded even for large tenants.
+  const PAGE_SIZE = 1000;
+  let lastSeq = 0;
   let prev: string | null = null;
   let firstBrokenAt: string | null = null;
-  const validity = new Map<string, boolean>();
+  const events: ReconstructedEvent[] = [];
 
-  for (const row of chain) {
-    const payload = {
-      tenantId: row.tenantId,
-      timestamp: (row.timestamp as Date).toISOString(),
-      userId: row.userId ?? null,
-      action: row.action,
-      resourceType: row.resourceType ?? null,
-      resourceId: row.resourceId ?? null,
-      outcome: row.outcome,
-      details: row.detailsJson ?? null,
-    };
-    const digestInput = (prev ?? '') + canonicalize(payload);
-    const linkOk = row.prevHash === prev;
-    const hashOk = verifyDigest(row.entryHash, digestInput);
-    const ok = linkOk && hashOk;
-    validity.set(row.id, ok);
-    if (!ok && !firstBrokenAt) {
-      firstBrokenAt = (row.timestamp as Date).toISOString();
+  while (true) {
+    const page = await db
+      .select()
+      .from(auditLogs)
+      .where(and(eq(auditLogs.tenantId, tenant), gt(auditLogs.seq, lastSeq)))
+      .orderBy(asc(auditLogs.seq))
+      .limit(PAGE_SIZE);
+    if (page.length === 0) break;
+
+    for (const row of page) {
+      const timestampIso = (row.timestamp as Date).toISOString();
+      const payload = {
+        tenantId: row.tenantId,
+        timestamp: timestampIso,
+        userId: row.userId ?? null,
+        action: row.action,
+        resourceType: row.resourceType ?? null,
+        resourceId: row.resourceId ?? null,
+        outcome: row.outcome,
+        details: row.detailsJson ?? null,
+      };
+      const digestInput = (prev ?? '') + canonicalize(payload);
+      const linkOk = row.prevHash === prev;
+      const hashOk = verifyDigest(row.entryHash, digestInput);
+      const ok = linkOk && hashOk;
+      if (!ok && !firstBrokenAt) {
+        firstBrokenAt = timestampIso;
+      }
+      prev = row.entryHash;
+      if (row.resourceId === returnId) {
+        events.push({
+          id: row.id,
+          timestamp: timestampIso,
+          action: row.action,
+          resourceType: row.resourceType ?? null,
+          resourceId: row.resourceId ?? null,
+          userId: row.userId ?? null,
+          outcome: row.outcome,
+          details: row.detailsJson ?? null,
+          prevHash: row.prevHash ?? null,
+          entryHash: row.entryHash,
+          chainValid: ok,
+        });
+      }
+      lastSeq = Number(row.seq);
     }
-    prev = row.entryHash;
+
+    if (page.length < PAGE_SIZE) break;
   }
-
-  const returnEvents = chain
-    .filter((r) => r.resourceId === returnId || r.resourceType === 'return')
-    .filter((r) => r.resourceId === returnId);
-
-  const events: ReconstructedEvent[] = returnEvents.map((r) => ({
-    id: r.id,
-    timestamp: (r.timestamp as Date).toISOString(),
-    action: r.action,
-    resourceType: r.resourceType ?? null,
-    resourceId: r.resourceId ?? null,
-    userId: r.userId ?? null,
-    outcome: r.outcome,
-    details: r.detailsJson ?? null,
-    prevHash: r.prevHash ?? null,
-    entryHash: r.entryHash,
-    chainValid: validity.get(r.id) ?? false,
-  }));
 
   return {
     returnId,

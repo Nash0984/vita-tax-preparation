@@ -159,7 +159,6 @@ router.get('/:returnId/status', async (req, res, next) => {
 router.post(
   '/:returnId/retry',
   requireRole('vita_quality_reviewer', 'vita_site_coordinator', 'admin'),
-  audit('VITA_EFILE_RETRY', 'return'),
   async (req, res, next) => {
     try {
       const ctx = authContextFromRequest(req);
@@ -168,6 +167,18 @@ router.post(
         roles: ['vita_quality_reviewer', 'vita_site_coordinator', 'admin'],
         action: 'efile_retry',
       });
+      res.locals.authorizedReturn = ret;
+      next();
+    } catch (err) {
+      next(err);
+    }
+  },
+  enforceSeparationOfDuties(),
+  audit('VITA_EFILE_RETRY', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const ret = res.locals.authorizedReturn as Awaited<ReturnType<typeof authorizeReturn>>;
       if (!mefTransmissionService.isRetryable(ret)) {
         res.status(422).json({
           error: {

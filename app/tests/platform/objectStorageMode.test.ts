@@ -76,3 +76,81 @@ describe('disabled document storage', () => {
     );
   });
 });
+
+describe('object storage hardening', () => {
+  const saved = {
+    mode: process.env.VITA_DOCUMENT_STORAGE,
+    dir: process.env.PRIVATE_OBJECT_DIR,
+    auditKey: process.env.AUDIT_HMAC_KEY,
+    vitaAuditKey: process.env.jawn_vita_efile_diy_audit_hmac_key,
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    if (saved.mode === undefined) delete process.env.VITA_DOCUMENT_STORAGE; else process.env.VITA_DOCUMENT_STORAGE = saved.mode;
+    if (saved.dir === undefined) delete process.env.PRIVATE_OBJECT_DIR; else process.env.PRIVATE_OBJECT_DIR = saved.dir;
+    if (saved.auditKey === undefined) delete process.env.AUDIT_HMAC_KEY; else process.env.AUDIT_HMAC_KEY = saved.auditKey;
+    if (saved.vitaAuditKey === undefined) delete process.env.jawn_vita_efile_diy_audit_hmac_key; else process.env.jawn_vita_efile_diy_audit_hmac_key = saved.vitaAuditKey;
+  });
+
+  it('normalizes leading and trailing slashes in PRIVATE_OBJECT_DIR', async () => {
+    const { normalizePrivateObjectPath } = await import('../../server/platform/objectStorage');
+    process.env.PRIVATE_OBJECT_DIR = '///my-bucket/private///';
+    const uuid = '123e4567-e89b-12d3-a456-426614174000';
+    expect(
+      normalizePrivateObjectPath(`https://storage.googleapis.com/my-bucket/private/uploads/${uuid}`),
+    ).toBe(`/objects/uploads/${uuid}`);
+  });
+
+  it('rejects disallowed upload content types before contacting the sidecar', async () => {
+    process.env.VITA_DOCUMENT_STORAGE = 'replit';
+    process.env.PRIVATE_OBJECT_DIR = '/bucket/private';
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const err = await requestUploadURL('t1', 'u1', {
+      name: 'payload.html',
+      size: 100,
+      contentType: 'text/html',
+    }).catch((e) => e);
+    expect(err).toMatchObject({ statusCode: 400, code: 'UNSUPPORTED_CONTENT_TYPE' });
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('destroys the response stream cleanly when reading the object fails', async () => {
+    const { Readable, Writable } = await import('node:stream');
+    const { pipePrivateObject } = await import('../../server/platform/objectStorage');
+    const failingRead = new Readable({
+      read() {
+        this.destroy(new Error('storage read failed'));
+      },
+    });
+    const res = new Writable({
+      write(_chunk, _enc, cb) {
+        cb();
+      },
+    }) as unknown as import('express').Response & { setHeader: ReturnType<typeof vi.fn> };
+    res.setHeader = vi.fn();
+    const destroySpy = vi.spyOn(res, 'destroy');
+
+    await pipePrivateObject(
+      {
+        getMetadata: async () => [{ size: '10' }],
+        createReadStream: () => failingRead,
+      } as never,
+      res,
+      'w2.pdf',
+    );
+    expect(destroySpy).toHaveBeenCalled();
+  });
+
+  it('derives capability HMAC signatures when only jawn_vita_efile_diy_audit_hmac_key is set', async () => {
+    delete process.env.AUDIT_HMAC_KEY;
+    process.env.jawn_vita_efile_diy_audit_hmac_key = 'vita-only-audit-hmac-secret';
+    const { consumeIssuedObjectCapability } = await import('../../server/platform/objectStorage');
+    // Invalid signature still exercises signCapability() -> deriveIntegrityKey('upload-capability') without throwing.
+    await expect(
+      consumeIssuedObjectCapability('/objects/uploads/123e4567-e89b-12d3-a456-426614174000', 'abc.def', 'u1', UPLOAD),
+    ).resolves.toBe(false);
+  });
+});

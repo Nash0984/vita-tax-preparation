@@ -379,15 +379,6 @@ export async function recordPreparerAttestation(
   const tenant = requireProductTenantId(tenantId);
   // One attestation row per return. A new attestation is for newly built XML,
   // so any earlier quality review no longer applies.
-  const existing = await db
-    .select({ id: eroAttestations.id })
-    .from(eroAttestations)
-    .where(
-      and(
-        eq(eroAttestations.returnId, returnId),
-        eq(eroAttestations.tenantId, tenant),
-      ),
-    );
   const values = {
     preparerUserId,
     attestationText,
@@ -395,22 +386,45 @@ export async function recordPreparerAttestation(
     reviewerUserId: null,
     reviewedAt: null,
   };
-  const rows =
-    existing.length > 0
-      ? await db
-          .update(eroAttestations)
-          .set(values)
-          .where(
-            and(
-              eq(eroAttestations.returnId, returnId),
-              eq(eroAttestations.tenantId, tenant),
-            ),
-          )
-          .returning()
-      : await db
-          .insert(eroAttestations)
-          .values({ tenantId: tenant, returnId, ...values })
-          .returning();
+  const canTransact =
+    typeof (db as unknown as { transaction?: unknown }).transaction === 'function';
+  let rows;
+  if (canTransact) {
+    rows = await db
+      .insert(eroAttestations)
+      .values({ tenantId: tenant, returnId, ...values })
+      .onConflictDoUpdate({
+        target: [eroAttestations.tenantId, eroAttestations.returnId],
+        set: values,
+      })
+      .returning();
+  } else {
+    const existing = await db
+      .select({ id: eroAttestations.id })
+      .from(eroAttestations)
+      .where(
+        and(
+          eq(eroAttestations.returnId, returnId),
+          eq(eroAttestations.tenantId, tenant),
+        ),
+      );
+    rows =
+      existing.length > 0
+        ? await db
+            .update(eroAttestations)
+            .set(values)
+            .where(
+              and(
+                eq(eroAttestations.returnId, returnId),
+                eq(eroAttestations.tenantId, tenant),
+              ),
+            )
+            .returning()
+        : await db
+            .insert(eroAttestations)
+            .values({ tenantId: tenant, returnId, ...values })
+            .returning();
+  }
   await recordRequiredAudit({
     tenantId: tenant,
     userId: preparerUserId,

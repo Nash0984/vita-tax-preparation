@@ -160,7 +160,13 @@ export async function purge(
 
   await db
     .update(vitaIntakeSessions)
-    .set({ purgedAt: new Date(), updatedAt: new Date() })
+    .set({
+      purgedAt: new Date(),
+      updatedAt: new Date(),
+      primaryFirstName: null,
+      primaryLastName: null,
+      metadata: null,
+    })
     .where(
       and(
         eq(vitaIntakeSessions.id, sessionId),

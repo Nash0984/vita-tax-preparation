@@ -171,6 +171,7 @@ export async function beginTenantDatabaseContext(
     throw new Error('A tenant id is required for tenant database access');
   const client = await getPool().connect();
   let completed = false;
+  let destroyClient = false;
   try {
     await client.query('BEGIN');
     await client.query(
@@ -193,30 +194,42 @@ export async function beginTenantDatabaseContext(
           try {
             await client.query('ROLLBACK');
           } catch {
-            /* best effort */
+            destroyClient = true;
           }
+        } else {
+          destroyClient = true;
         }
         throw error;
       } finally {
-        client.release();
+        client.release(destroyClient);
       }
     };
     return { run, finalize };
   } catch (error) {
-    client.release();
+    client.release(true);
     throw error;
   }
 }
 
 /** Run a bounded non-request operation (for example post-login auditing) in
- * the same pinned-connection tenant transaction model. */
+ * the same pinned-connection tenant transaction model. Reuses an active tenant
+ * transaction for the same tenant unless `options.isolated` is true. */
 export async function withTenantDatabaseContext<T>(
   tenantId: string,
   run: () => Promise<T>,
+  options?: { isolated?: boolean },
 ): Promise<T> {
   if (!tenantId)
     throw new Error('A tenant id is required for tenant database access');
+  if (
+    !options?.isolated &&
+    getTenantDatabase() &&
+    getCurrentTenantId() === tenantId
+  ) {
+    return await run();
+  }
   const client = await getPool().connect();
+  let destroyClient = false;
   try {
     await client.query('BEGIN');
     await client.query(
@@ -235,11 +248,11 @@ export async function withTenantDatabaseContext<T>(
     try {
       await client.query('ROLLBACK');
     } catch {
-      /* best effort */
+      destroyClient = true;
     }
     throw error;
   } finally {
-    client.release();
+    client.release(destroyClient);
   }
 }
 
@@ -253,6 +266,7 @@ export async function withAuthenticationBootstrap<T>(
   run: (database: NodePgDatabase<typeof schema>) => Promise<T>,
 ): Promise<T> {
   const client = await getPool().connect();
+  let destroyClient = false;
   try {
     await client.query('BEGIN');
     await client.query(
@@ -266,11 +280,11 @@ export async function withAuthenticationBootstrap<T>(
     try {
       await client.query('ROLLBACK');
     } catch {
-      /* best effort */
+      destroyClient = true;
     }
     throw error;
   } finally {
-    client.release();
+    client.release(destroyClient);
   }
 }
 
@@ -285,6 +299,7 @@ export async function withInitialAdminDatabaseContext<T>(
 ): Promise<T> {
   if (!tenantId) throw new Error('Initial administrator requires a tenant id');
   const client = await getPool().connect();
+  let destroyClient = false;
   try {
     await client.query('BEGIN');
     await client.query(
@@ -307,11 +322,11 @@ export async function withInitialAdminDatabaseContext<T>(
     try {
       await client.query('ROLLBACK');
     } catch {
-      /* best effort */
+      destroyClient = true;
     }
     throw error;
   } finally {
-    client.release();
+    client.release(destroyClient);
   }
 }
 
@@ -333,6 +348,7 @@ export async function withProductSettingsContext<T>(
   options: {tenantId?: string} = {},
 ): Promise<T> {
   const client = await getPool().connect();
+  let destroyClient = false;
   try {
     await client.query('BEGIN');
     await client.query(
@@ -360,11 +376,11 @@ export async function withProductSettingsContext<T>(
     try {
       await client.query('ROLLBACK');
     } catch {
-      /* best effort */
+      destroyClient = true;
     }
     throw error;
   } finally {
-    client.release();
+    client.release(destroyClient);
   }
 }
 
@@ -498,45 +514,58 @@ export async function assertTenantRlsCoverage(): Promise<void> {
                  AND policyname = 'vita_audit_read'
             ) AS audit_policy_ready`,
   );
-  const tables = [
-    'users',
-    'vita_sponsors',
-    'vita_sites',
-    'volunteer_certifications',
-    'volunteer_site_assignments',
-    'vita_site_hours',
-    'vita_intake_sessions',
-    'federal_tax_returns',
-    'maryland_tax_returns',
-    'pa_tax_returns',
-    'efile_transmissions',
-    'consent_records',
-    'signature_records',
-    'ero_attestations',
-    'form8879_signature_requests',
-    'form8879_ceremonies',
-    'return_client_answers',
-    'vita_ssn_blind_index',
-    'vita_carryforward_lookups',
-    'audit_logs',
-    'fti_access_logs',
-    'documents',
-    'document_chunks',
-    'issued_upload_capabilities',
+  const expectedPolicies: Array<[string, string]> = [
+    ['users', 'vita_tenant_isolation'],
+    ['vita_sponsors', 'vita_tenant_isolation'],
+    ['vita_sites', 'vita_tenant_isolation'],
+    ['volunteer_certifications', 'vita_tenant_isolation'],
+    ['volunteer_site_assignments', 'vita_tenant_isolation'],
+    ['vita_site_hours', 'vita_tenant_isolation'],
+    ['vita_intake_sessions', 'vita_tenant_isolation'],
+    ['federal_tax_returns', 'vita_tenant_isolation'],
+    ['maryland_tax_returns', 'vita_tenant_isolation'],
+    ['pa_tax_returns', 'vita_tenant_isolation'],
+    ['efile_transmissions', 'vita_tenant_isolation'],
+    ['consent_records', 'vita_tenant_isolation'],
+    ['signature_records', 'vita_tenant_isolation'],
+    ['ero_attestations', 'vita_tenant_isolation'],
+    ['form8879_signature_requests', 'vita_tenant_isolation'],
+    ['form8879_ceremonies', 'vita_tenant_isolation'],
+    ['return_client_answers', 'vita_tenant_isolation'],
+    ['vita_ssn_blind_index', 'vita_tenant_isolation'],
+    ['vita_carryforward_lookups', 'vita_tenant_isolation'],
+    ['audit_logs', 'vita_tenant_isolation'],
+    ['fti_access_logs', 'vita_tenant_isolation'],
+    ['documents', 'vita_tenant_isolation'],
+    ['document_chunks', 'vita_tenant_isolation'],
+    ['issued_upload_capabilities', 'vita_tenant_isolation'],
+    ['taxpayer_tax_documents', 'vita_tenant_isolation'],
+    ['taxpayer_document_requests', 'vita_tenant_isolation'],
+    ['vita_authority_appointments', 'vita_tenant_isolation'],
+    ['vita_authority_invitations', 'vita_tenant_isolation'],
+    ['vita_webauthn_credentials', 'vita_tenant_isolation'],
+    ['vita_webauthn_challenges', 'vita_tenant_isolation'],
+    ['post_filing_cases', 'post_filing_tenant'],
+    ['post_filing_case_events', 'post_filing_tenant'],
+    ['operational_evidence', 'post_filing_tenant'],
+    ['tax_screener_authority_publications', 'tax_screener_authority_tenant_isolation'],
+    ['product_settings', 'vita_product_settings'],
   ];
+  const tables = expectedPolicies.map(([name]) => name);
+  const policyNames = expectedPolicies.map(([, policy]) => policy);
   const result = await getPool().query<{
     relname: string;
     relrowsecurity: boolean;
     relforcerowsecurity: boolean;
     policyname: string | null;
   }>(
-    `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity, p.policyname
-       FROM pg_class c
-       JOIN pg_namespace n ON n.oid = c.relnamespace
+    `SELECT expected.relname, c.relrowsecurity, c.relforcerowsecurity, p.policyname
+       FROM unnest($1::text[], $2::text[]) AS expected(relname, expected_policy)
+       LEFT JOIN pg_namespace n ON n.nspname = 'jawn_vita_efile_diy'
+       LEFT JOIN pg_class c ON c.relnamespace = n.oid AND c.relname = expected.relname
        LEFT JOIN pg_policies p ON p.schemaname = n.nspname
-         AND p.tablename = c.relname AND p.policyname = 'vita_tenant_isolation'
-       WHERE n.nspname = 'jawn_vita_efile_diy' AND c.relname = ANY($1::text[])`,
-    [tables],
+         AND p.tablename = expected.relname AND p.policyname = expected.expected_policy`,
+    [tables, policyNames],
   );
   assertVitaSchemaEvidence(schemaCheck.rows[0], result.rows, tables);
   const auditIntegrity = await getPool().query<{

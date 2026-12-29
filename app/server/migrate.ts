@@ -200,6 +200,8 @@ async function run(): Promise<void> {
     ssl: owner.ssl,
     max: 1,
     connectionTimeoutMillis: 30_000,
+    lock_timeout: 15_000,
+    statement_timeout: 60_000,
     application_name: 'jawn-vita-migrations',
   });
 

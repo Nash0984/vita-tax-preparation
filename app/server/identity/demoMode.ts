@@ -84,7 +84,7 @@ async function findOrCreateDemoUser(tenantDb: DemoTenantDb, persona: DemoPersona
     .insert(users)
     .values({
       username: persona.username,
-      passwordHash: hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
+      passwordHash: await hashPassword(randomBytes(DEMO_PASSWORD_BYTES).toString('hex')),
       role: persona.role,
       tenantId: DEMO_TENANT_ID,
       active: true,
@@ -160,6 +160,7 @@ export const DEMO_RESET_TABLES = [
   'efile_transmissions',
   'maryland_tax_returns',
   'pa_tax_returns',
+  'document_chunks',
   'documents',
   'vita_carryforward_lookups',
   'vita_ssn_blind_index',
@@ -177,7 +178,15 @@ export async function resetDemoData(env: NodeJS.ProcessEnv = process.env): Promi
     // Visitors' returns go, except one that a post-filing case still points at (that table is append-only).
     await db.execute(sql.raw(`DELETE FROM federal_tax_returns r WHERE r.tenant_id = '${DEMO_TENANT_ID}' AND NOT EXISTS (SELECT 1 FROM post_filing_cases c WHERE c.federal_return_id = r.id)`));
     for (const table of DEMO_RESET_TABLES) {
-      await db.execute(sql.raw(`DELETE FROM ${table} WHERE tenant_id = '${DEMO_TENANT_ID}'`));
+      if (table === 'document_chunks') {
+        await db.execute(
+          sql.raw(
+            `DELETE FROM document_chunks WHERE document_id IN (SELECT id FROM documents WHERE tenant_id = '${DEMO_TENANT_ID}')`,
+          ),
+        );
+      } else {
+        await db.execute(sql.raw(`DELETE FROM ${table} WHERE tenant_id = '${DEMO_TENANT_ID}'`));
+      }
     }
   });
 }
@@ -490,9 +499,30 @@ export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?
   const env = options.env ?? (() => process.env);
   const now = options.now ?? Date.now;
   let lastResetAt: number | null = null;
+  let pendingReset: Promise<void> | null = null;
   const deps = options.deps ?? productionDeps;
   const router = Router();
   const notFound = { error: { code: 'NOT_FOUND', message: 'Not found' } };
+
+  const ensureDemoReady = async () => {
+    if (pendingReset) {
+      await pendingReset;
+      return;
+    }
+    const run = (async () => {
+      if (lastResetAt === null || now() - lastResetAt >= DEMO_RESET_AFTER_MS) {
+        await deps.resetData();
+        lastResetAt = now();
+      }
+      await deps.seedPracticeData();
+    })();
+    pendingReset = run;
+    try {
+      await run;
+    } finally {
+      if (pendingReset === run) pendingReset = null;
+    }
+  };
 
   router.get('/status', (_req, res) => {
     if (!demoModeStatus(env()).enabled) return void res.status(404).json(notFound);
@@ -511,11 +541,7 @@ export function createDemoRouter(options: { env?: () => NodeJS.ProcessEnv; deps?
       if (!user.active) {
         return void res.status(403).json({ error: { code: 'DEMO_ACCOUNT_INACTIVE', message: 'This demo account is switched off.' } });
       }
-      if (lastResetAt === null || now() - lastResetAt >= DEMO_RESET_AFTER_MS) {
-        await deps.resetData();
-        lastResetAt = now();
-      }
-      await deps.seedPracticeData();
+      await ensureDemoReady();
       await deps.recordSignIn(user);
       await deps.startSession(req, user);
       res.json({ user: { id: user.id, username: user.username, role: user.role, tenantId: user.tenantId }, demo: true });

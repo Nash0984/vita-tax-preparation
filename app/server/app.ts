@@ -235,25 +235,37 @@ export function createApp(
   }
 
   // ---- Security headers ---------------------------------------------------
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('X-XSS-Protection', '0');
     res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=()',
+    );
+    res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; connect-src 'self' https://storage.googleapis.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+      "default-src 'self'; connect-src 'self' https://storage.googleapis.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
     );
     res.setHeader(
       'Strict-Transport-Security',
       'max-age=31536000; includeSubDomains',
     );
+    if (req.path.startsWith('/api')) {
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Pragma', 'no-cache');
+    }
     next();
   });
 
   // ---- Request id ---------------------------------------------------------
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const requestId = (req.get('x-request-id') || nanoid(16)).slice(0, 64);
+    const rawRequestId = req.get('x-request-id');
+    const requestId =
+      rawRequestId && /^[A-Za-z0-9._-]{1,64}$/.test(rawRequestId)
+        ? rawRequestId
+        : nanoid(16);
     req.requestId = requestId;
     res.setHeader('x-request-id', requestId);
     next();
@@ -264,6 +276,55 @@ export function createApp(
   // Demo sites only (no effect otherwise): keep out of search results, refuse real-looking SSNs.
   app.use(demoNoIndex());
   app.use(refuseRealIdentifiers());
+
+  // ---- Defense-in-depth CSRF origin check on state-changing requests ------
+  const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (!MUTATING_METHODS.has(req.method)) return next();
+    const secFetchSite = req.get('sec-fetch-site')?.toLowerCase();
+    const originHeader = req.get('origin');
+    const refererHeader = req.get('referer');
+    const requestHost = req.get('host')?.toLowerCase();
+    const configuredOrigin = process.env.jawn_vita_efile_diy_webauthn_origin?.trim();
+    const allowedHosts = new Set<string>();
+    if (requestHost) allowedHosts.add(requestHost);
+    if (configuredOrigin) {
+      try {
+        allowedHosts.add(new URL(configuredOrigin).host.toLowerCase());
+      } catch {
+        /* ignore invalid configured origin */
+      }
+    }
+    const rejectCsrf = () => {
+      res.status(403).json({
+        error: {
+          code: 'CSRF_ORIGIN_REJECTED',
+          message: 'Cross-origin request rejected.',
+          requestId: req.requestId,
+        },
+      });
+    };
+    if (originHeader !== undefined) {
+      if (originHeader === 'null') return rejectCsrf();
+      try {
+        const originHost = new URL(originHeader).host.toLowerCase();
+        if (allowedHosts.size > 0 && !allowedHosts.has(originHost)) return rejectCsrf();
+      } catch {
+        return rejectCsrf();
+      }
+    } else if (refererHeader) {
+      try {
+        const refererHost = new URL(refererHeader).host.toLowerCase();
+        if (allowedHosts.size > 0 && !allowedHosts.has(refererHost)) return rejectCsrf();
+      } catch {
+        return rejectCsrf();
+      }
+    }
+    if (secFetchSite === 'cross-site' || (secFetchSite === 'same-site' && originHeader === undefined)) {
+      return rejectCsrf();
+    }
+    next();
+  });
 
   // ---- Session + auth + tenant -------------------------------------------
   app.use(

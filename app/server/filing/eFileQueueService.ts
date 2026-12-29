@@ -288,7 +288,7 @@ export class EFileQueueService {
               form1040Data?.calculations?.taxableSocialSecurity || 0,
             deductionBreakdown: {
               usedStandardDeduction:
-                form1040Data?.deductions?.usedStandardDeduction || true,
+                form1040Data?.deductions?.usedStandardDeduction ?? true,
               standardDeductionAmount:
                 form1040Data?.deductions?.standardDeductionAmount || 0,
               itemizedDeductions:
@@ -420,20 +420,18 @@ export class EFileQueueService {
         service: 'EFileQueueService',
       });
 
-      // Store error in database
+      const safeMessage = 'E-file submission failed due to an internal error.';
+      // Store error in database without echoing raw driver/query details.
       await storage.updateFederalTaxReturn(federalReturnId, {
         efileStatus: 'draft',
-        efileRejectionReason:
-          error instanceof Error
-            ? error.message
-            : 'Unknown error during submission',
+        efileRejectionReason: safeMessage,
       });
 
       return {
         success: false,
         federalReturnId,
         efileStatus: 'draft',
-        errors: [error instanceof Error ? error.message : 'Unknown error'],
+        errors: [safeMessage],
       };
     }
   }
@@ -457,8 +455,10 @@ export class EFileQueueService {
     errors?: string[];
     classification?: string;
   }> {
-    const prepared = await withTenantDatabaseContext(tenantId, () =>
-      this.prepareTransmission(federalReturnId, tenantId),
+    const prepared = await withTenantDatabaseContext(
+      tenantId,
+      () => this.prepareTransmission(federalReturnId, tenantId),
+      { isolated: true },
     );
     if (prepared.result) return prepared.result;
     try {

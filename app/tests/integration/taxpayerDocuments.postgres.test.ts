@@ -57,7 +57,7 @@ describe('taxpayer documents on restricted PostgreSQL', () => {
     execFileSync(psql, [postgresUrl, '-v', 'ON_ERROR_STOP=1', '-c', 'CREATE ROLE jawn_vita_efile_diy_runtime LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE; CREATE ROLE jawn_vita_efile_diy_migrations NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT;'], { stdio: 'ignore' });
     adminUrl = `postgresql://postgres@127.0.0.1:${selectedPort}/jawn_vita_efile_diy`;
     for (const file of migrationFiles) execFileSync(psql, [adminUrl, '-v', 'ON_ERROR_STOP=1', '-f', file.path], { stdio: 'ignore' });
-    const password = hashPassword('a sufficiently long password');
+    const password = await hashPassword('a sufficiently long password');
     execFileSync(psql, [adminUrl, '-c', `SET search_path TO jawn_vita_efile_diy,pg_catalog; INSERT INTO users(id,username,password_hash,role,tenant_id,mfa_enrolled_at) VALUES ('tax-a','tax-a','${password}','taxpayer','tenant-a',null),('tax-b','tax-b','${password}','taxpayer','tenant-a',null),('admin-a','admin-a','${password}','admin','tenant-a',now()),('admin-b','admin-b','${password}','admin','tenant-b',now());`], { stdio: 'ignore' });
     process.env.SESSION_SECRET = 'documents-test-session';
     configureTestWebAuthn();

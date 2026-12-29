@@ -249,9 +249,13 @@ export function startErrorReporting(
   const dsn = environment.SENTRY_DSN?.trim();
   if (!dsn) return false;
   try {
-    if (!/^https?:$/.test(new URL(dsn).protocol)) throw new Error('protocol');
+    const parsedDsn = new URL(dsn);
+    const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(parsedDsn.hostname.toLowerCase());
+    if (parsedDsn.protocol !== 'https:' && !(parsedDsn.protocol === 'http:' && isLocalhost)) {
+      throw new Error('protocol');
+    }
   } catch {
-    log.warn('SENTRY_DSN is not a valid http(s) URL; crash reporting is off');
+    log.warn('SENTRY_DSN is not a valid https URL (http allowed on localhost only); crash reporting is off');
     return false;
   }
   Sentry.init({
@@ -269,7 +273,12 @@ export function startErrorReporting(
       queues: false,
       stackFrameVariables: false,
     },
-    integrations: [Sentry.httpIntegration({ sessions: false })],
+    integrations: [
+      Sentry.httpIntegration({ sessions: false }),
+      Sentry.expressIntegration({
+        shouldHandleError: (err) => statusFor(err as HttpError).status >= 500,
+      }),
+    ],
     sendClientReports: false,
     transport: (options) =>
       Sentry.createTransport(options, (request) =>
@@ -278,6 +287,8 @@ export function startErrorReporting(
             .fetch(options.url, {
               method: 'POST',
               headers: options.headers,
+              redirect: 'manual',
+              signal: AbortSignal.timeout(5_000),
               // Copy into an ArrayBuffer-backed array: fetch's BodyInit in
               // @types/node 25 does not accept Uint8Array<ArrayBufferLike>.
               body:
@@ -285,15 +296,18 @@ export function startErrorReporting(
                   ? request.body
                   : new Uint8Array(request.body),
             })
-            .then((response) => ({
-              statusCode: response.status,
-              headers: {
-                'retry-after': response.headers.get('retry-after'),
-                'x-sentry-rate-limits': response.headers.get(
-                  'x-sentry-rate-limits',
-                ),
-              },
-            })),
+            .then((response) => {
+              void response.body?.cancel();
+              return {
+                statusCode: response.status,
+                headers: {
+                  'retry-after': response.headers.get('retry-after'),
+                  'x-sentry-rate-limits': response.headers.get(
+                    'x-sentry-rate-limits',
+                  ),
+                },
+              };
+            }),
         ),
       ),
     beforeSend: scrubErrorEvent,
@@ -313,5 +327,7 @@ export function startErrorReporting(
  * Call after all routes and before `notFoundHandler` / `errorHandler`.
  */
 export function attachErrorReporting(app: Express): void {
-  if (Sentry.isInitialized()) Sentry.setupExpressErrorHandler(app);
+  if (Sentry.isInitialized()) {
+    Sentry.setupExpressErrorHandler(app);
+  }
 }

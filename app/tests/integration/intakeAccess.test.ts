@@ -90,7 +90,7 @@ process.env.jawn_vita_efile_diy_audit_hmac_key ??=
   'intake-access-test-audit-key';
 const app = createApp({ sessionCookieSecure: false });
 
-function seedUser(
+async function seedUser(
   id: string,
   username: string,
   role: string,
@@ -99,7 +99,7 @@ function seedUser(
   fakeDb.rows(users).push({
     id,
     username,
-    password_hash: hashPassword('pw-' + username),
+    password_hash: await hashPassword('pw-' + username),
     role,
     tenant_id: tenantId,
     active: true,
@@ -155,11 +155,11 @@ beforeAll(() => {
   process.env.AUDIT_HMAC_KEY = 'intake-access-test-audit-key';
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeDb.reset();
-  seedUser('tax-a', 'tax-a', 'taxpayer');
-  seedUser('tax-b', 'tax-b', 'taxpayer', 'tenant-b');
-  seedUser('staff-a', 'staff-a', 'vita_preparer');
+  await seedUser('tax-a', 'tax-a', 'taxpayer');
+  await seedUser('tax-b', 'tax-b', 'taxpayer', 'tenant-b');
+  await seedUser('staff-a', 'staff-a', 'vita_preparer');
   seedSession('session-a', 'default', 'tax-a');
   seedSession('session-b', 'tenant-b', 'tax-b');
 });
@@ -194,7 +194,7 @@ describe('intake tenant and ownership boundaries', () => {
   });
 
   it('lists only the signed-in taxpayer\'s own intake sessions in their agency', async () => {
-    seedUser('tax-c', 'tax-c', 'taxpayer');
+    await seedUser('tax-c', 'tax-c', 'taxpayer');
     seedSession('session-c', 'default', 'tax-c');
     // Same user id in another agency: must not leak across the agency boundary.
     seedSession('session-a-other-agency', 'tenant-b', 'tax-a');
@@ -267,7 +267,7 @@ describe('intake tenant and ownership boundaries', () => {
     ).toBe(200);
 
     const nonOwner = request.agent(app);
-    seedUser('tax-c', 'tax-c', 'taxpayer');
+    await seedUser('tax-c', 'tax-c', 'taxpayer');
     expect((await login(nonOwner, 'tax-c')).status).toBe(200);
     const response = await nonOwner.get('/api/intake/session-a');
     expect(response.status).toBe(404);

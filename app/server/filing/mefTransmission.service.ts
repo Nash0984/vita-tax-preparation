@@ -262,10 +262,11 @@ class MefTransmissionService {
           [MEF_SUBMISSION_ID_HEADER]: submissionId,
         },
         redirect: 'manual',
+        signal: AbortSignal.timeout(15_000),
         body: xml,
       });
       httpStatus = resp.status;
-      bodyText = await resp.text().catch(() => '');
+      bodyText = await readBoundedText(resp, 2 * 1024 * 1024).catch(() => '');
     } catch (err) {
       networkError = err instanceof Error ? err : new Error(String(err));
     }
@@ -323,59 +324,64 @@ class MefTransmissionService {
     const now = new Date();
     // A separate transaction keeps filing evidence even if the HTTP request
     // rolls back. If this write fails, the committed reservation still exists.
-    await withTenantDatabaseContext(tenantId, async () => {
-      const updated = await db.update(federalTaxReturns).set({
-        efileStatus: status,
-        ...(httpStatus > 0 ? { efileSubmittedAt: now } : {}),
-        ...(status === 'accepted' ? { efileAcceptedAt: now } : {}),
-        ...(status === 'rejected' ? rejectClockFields(now) : {}),
-        rejectCode: rejectCode ?? null,
-        rejectReason: rejectReason ?? null,
-        efileRejectionReason: rejectReason ?? null,
-        retryCount: attempt,
-        nextRetryAt: retryScheduledAt ?? null,
-        updatedAt: now,
-      }).where(and(
-        eq(federalTaxReturns.id, returnId),
-        eq(federalTaxReturns.tenantId, tenantId),
-        eq(federalTaxReturns.efileStatus, 'queued'),
-        eq(federalTaxReturns.efileTransmissionId, attemptId),
-        eq(federalTaxReturns.submissionId, submissionId),
-      )).returning({ id: federalTaxReturns.id });
-      if (!updated.length) throw new Error('The transmission was already reconciled');
+    await withTenantDatabaseContext(
+      tenantId,
+      async () => {
+        const updated = await db.update(federalTaxReturns).set({
+          efileStatus: status,
+          ...(httpStatus > 0 ? { efileSubmittedAt: now } : {}),
+          ...(status === 'accepted' ? { efileAcceptedAt: now } : {}),
+          ...(status === 'rejected' ? rejectClockFields(now) : {}),
+          rejectCode: rejectCode ?? null,
+          rejectReason: rejectReason ?? null,
+          efileRejectionReason: rejectReason ?? null,
+          retryCount: attempt,
+          nextRetryAt: retryScheduledAt ?? null,
+          updatedAt: now,
+        }).where(and(
+          eq(federalTaxReturns.id, returnId),
+          eq(federalTaxReturns.tenantId, tenantId),
+          eq(federalTaxReturns.efileStatus, 'queued'),
+          eq(federalTaxReturns.efileTransmissionId, attemptId),
+          eq(federalTaxReturns.submissionId, submissionId),
+        )).returning({ id: federalTaxReturns.id });
+        if (!updated.length) throw new Error('The transmission was already reconciled');
 
-      await db.update(efileTransmissions).set({
-        status: unknownStatus ? 'transmitted' : classification,
-        httpStatus: httpStatus || null,
-        classification,
-        rejectCode: rejectCode ?? null,
-        rejectReason: rejectReason ?? null,
-        errorMessage: networkError
-          ? 'The filing bridge did not complete the HTTPS request'
-          : unknownStatus
-            ? 'No matching MeF acknowledgement; filing status unknown'
+        await db.update(efileTransmissions).set({
+          status: unknownStatus ? 'transmitted' : classification,
+          httpStatus: httpStatus || null,
+          classification,
+          rejectCode: rejectCode ?? null,
+          rejectReason: rejectReason ?? null,
+          errorMessage: networkError
+            ? 'The filing bridge did not complete the HTTPS request'
+            : unknownStatus
+              ? 'No matching MeF acknowledgement; filing status unknown'
+              : null,
+          acknowledgementId: verifiedAck?.submissionId ?? null,
+          acknowledgementStatus: verifiedAck?.status ?? null,
+          acknowledgedAt: verifiedAck ? now : null,
+          rejectionDetails: verifiedAck?.rejectCode
+            ? { ruleNum: verifiedAck.rejectCode, message: verifiedAck.rejectReason }
             : null,
-        acknowledgementId: verifiedAck?.submissionId ?? null,
-        acknowledgementStatus: verifiedAck?.status ?? null,
-        acknowledgedAt: verifiedAck ? now : null,
-        rejectionDetails: verifiedAck?.rejectCode
-          ? { ruleNum: verifiedAck.rejectCode, message: verifiedAck.rejectReason }
-          : null,
-      }).where(and(eq(efileTransmissions.id, attemptId), eq(efileTransmissions.tenantId, tenantId)));
+        }).where(and(eq(efileTransmissions.id, attemptId), eq(efileTransmissions.tenantId, tenantId)));
 
-      await recordRequiredAudit({
-        tenantId,
-        action: 'VITA_MEF_TRANSMISSION',
-        resourceType: 'return',
-        resourceId: returnId,
-        outcome: classification === 'accepted' ? 'success' : 'failure',
-        details: {
-          classification, attempt, httpStatus, rejectCode,
-          hasNetworkError: Boolean(networkError),
-          acknowledgementVerified: Boolean(verifiedAck),
-        },
-      });
-    });
+        await recordRequiredAudit({
+          tenantId,
+          action: 'VITA_MEF_TRANSMISSION',
+          resourceType: 'return',
+          resourceId: returnId,
+          outcome: classification === 'accepted' ? 'success' : 'failure',
+          details: {
+            classification, attempt, httpStatus, rejectCode,
+            hasNetworkError: Boolean(networkError),
+            acknowledgementVerified: Boolean(verifiedAck),
+          },
+          useExistingTransaction: true,
+        });
+      },
+      { isolated: true },
+    );
 
     logger.info('MeF transmission processed', {
       returnId,
@@ -552,10 +558,19 @@ class MefTransmissionService {
       )
       .limit(1);
     const original = rows[0];
-    if (!original) throw new Error(`Return not found: ${returnId}`);
+    if (!original) {
+      throw Object.assign(new Error(`Return not found: ${returnId}`), {
+        statusCode: 404,
+        code: 'NOT_FOUND',
+        expose: true,
+      });
+    }
     if (!['rejected', 'accepted'].includes(original.efileStatus)) {
-      throw new Error(
-        `Only rejected or accepted returns can be corrected (current status: ${original.efileStatus})`,
+      throw Object.assign(
+        new Error(
+          `Only rejected or accepted returns can be corrected (current status: ${original.efileStatus})`,
+        ),
+        { statusCode: 409, code: 'RETURN_NOT_CORRECTABLE', expose: true },
       );
     }
 
@@ -565,6 +580,7 @@ class MefTransmissionService {
         tenantId: original.tenantId,
         intakeSessionId: original.intakeSessionId,
         taxpayerUserId: original.taxpayerUserId,
+        spouseUserId: original.spouseUserId,
         taxYear: original.taxYear,
         filingStatus: original.filingStatus,
         adjustedGrossIncome: original.adjustedGrossIncome,
@@ -599,6 +615,28 @@ class MefTransmissionService {
     const m = body.match(/<(?:ErrorMessage|StatusMessage|Message)>([^<]+)</i);
     return m ? m[1] : undefined;
   }
+}
+
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  if (!response.body) return response.text();
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new Error(`MeF response exceeded ${maxBytes} bytes`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8');
 }
 
 export const mefTransmissionService = new MefTransmissionService();
