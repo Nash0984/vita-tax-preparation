@@ -64,7 +64,7 @@ VITA_TY2025_MEF_SCHEMA_DIR=/path/to/unzipped/bundle pnpm exec vitest run tests/i
 
 ## Seasonal retention purge (Stage 7)
 
-Ceremonies, returning-client blind-index rows, and 2026 client answers retain until the tenant's active `vita_sites.season_ends_at` (falling back to December 31 of the next year when unset or past). Run `pnpm --filter @workspace/jawn_vita_efile_diy run ops:seasonal-purge` or `POST /api/admin/seasonal-purge` (coordinator/admin, tenant-scoped), or opt into periodic runs with `VITA_SEASONAL_PURGE_INTERVAL_MINUTES`.
+Ceremonies, returning-client blind-index rows, 2026 client answers, and Pennsylvania PA-40 draft records retain until the tenant's active `vita_sites.season_ends_at` (falling back to December 31 of the next year when unset or past). Run `pnpm --filter @workspace/jawn_vita_efile_diy run ops:seasonal-purge` or `POST /api/admin/seasonal-purge` (coordinator/admin, tenant-scoped), or opt into periodic runs with `VITA_SEASONAL_PURGE_INTERVAL_HOURS` and `VITA_SEASONAL_PURGE_TENANT_IDS`.
 
 ## ERO PIN key
 

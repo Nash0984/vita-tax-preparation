@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '0 9 * * 1'
 
 # Read-only by default. A job asks for more only where it needs it.
 permissions:
@@ -18,6 +20,7 @@ env:
 
 jobs:
   typecheck:
+    if: github.event_name != 'schedule'
     name: typecheck
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -36,6 +39,7 @@ jobs:
       - run: pnpm typecheck
 
   build:
+    if: github.event_name != 'schedule'
     name: build
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -54,6 +58,7 @@ jobs:
       - run: pnpm build
 
   test:
+    if: github.event_name != 'schedule'
     name: test
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -83,6 +88,7 @@ jobs:
       - run: pnpm test:scripts
 
   test-discovery:
+    if: github.event_name != 'schedule'
     name: test-discovery
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -144,6 +150,7 @@ jobs:
   # stylesheets only. Provide either VITA_TY2025_MEF_SCHEMA_BUNDLE_B64 (repo
   # secret) or VITA_TY2025_MEF_SCHEMA_URL (repo variable) to run both checks.
   mef-xsd:
+    if: github.event_name != 'schedule'
     name: mef-xsd (optional)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -168,6 +175,10 @@ jobs:
           BUNDLE_URL: ${{ vars.VITA_TY2025_MEF_SCHEMA_URL }}
         run: |
           set -euo pipefail
+          if [ -n "$BUNDLE_B64" ] && [ -n "$BUNDLE_URL" ]; then
+            echo "Set only one of VITA_TY2025_MEF_SCHEMA_BUNDLE_B64 or VITA_TY2025_MEF_SCHEMA_URL" >&2
+            exit 1
+          fi
           if [ -z "$BUNDLE_B64" ] && [ -z "$BUNDLE_URL" ]; then
             {
               echo "### IRS TY2025 MeF XSD validation skipped"
@@ -185,7 +196,7 @@ jobs:
           if [ -n "$BUNDLE_B64" ]; then
             printf '%s' "$BUNDLE_B64" | base64 -d > "$zip_path"
           else
-            curl -fsSL "$BUNDLE_URL" -o "$zip_path"
+            curl --proto '=https' --tlsv1.2 -fsSL "$BUNDLE_URL" -o "$zip_path"
           fi
           unzip -q "$zip_path" -d "$schema_dir"
           xsd_root="$(dirname "$(find "$schema_dir" -path '*/IndividualIncomeTax/Ind1040/IRS1040/IRS1040.xsd' -print -quit)" 2>/dev/null || true)"
