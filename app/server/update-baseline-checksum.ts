@@ -20,6 +20,7 @@ import {
   assertVitaMigrationIdentity,
   validateVitaMigrationUrl,
 } from './databaseUrlContract';
+import { ownerConnection } from './platform/privateNetworkDatabase';
 
 const baselineId = '0000_jawn_vita_efile_diy_baseline';
 /** Fingerprint of the baseline before the account statements moved out. */
@@ -152,9 +153,11 @@ async function releaseConnection(
 async function updateBaselineChecksum(): Promise<string> {
   assertBaselineFileIsCurrent();
   const connectionString = migrationConnectionString();
-  const expectedLogin = decodeURIComponent(new URL(connectionString).username);
+  const owner = ownerConnection(connectionString);
+  const expectedLogin = decodeURIComponent(new URL(owner.connectionString).username);
   const pool = new pg.Pool({
-    connectionString,
+    connectionString: owner.connectionString,
+    ssl: owner.ssl,
     max: 1,
     connectionTimeoutMillis,
     application_name: 'jawn-vita-migrations',

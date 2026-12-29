@@ -15,6 +15,12 @@ vi.mock('../../server/compliance/audit', () => ({
   recordAudit: async (entry: Record<string, unknown>) => {
     audits.push(entry);
   },
+  recordRequiredDenialAudit: async (
+    _req: unknown,
+    entry: Record<string, unknown>,
+  ) => {
+    audits.push(entry);
+  },
 }));
 
 import { enforceSeparationOfDuties } from '../../server/compliance/sod';

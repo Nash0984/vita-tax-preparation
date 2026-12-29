@@ -62,6 +62,7 @@ export default function VitaKnowledgeBase() {
       <Card title="Search common questions">
         <form
           onSubmit={onSearch}
+          noValidate
           className="row"
           style={{ alignItems: 'flex-end' }}
         >

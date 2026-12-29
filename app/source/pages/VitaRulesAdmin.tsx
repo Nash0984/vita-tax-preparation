@@ -119,8 +119,7 @@ export default function VitaRulesAdmin() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allowed]);
 
-  if (authLoading || loading)
-    return <Spinner label="Loading VITA rule administration" />;
+  if (authLoading) return <Spinner label="Checking access" />;
   if (!allowed) {
     return (
       <Alert tone="warning" title="Administrator access required">
@@ -128,6 +127,7 @@ export default function VitaRulesAdmin() {
       </Alert>
     );
   }
+  if (loading) return <Spinner label="Loading VITA rule administration" />;
 
   async function saveDraft() {
     let zenGraph: Record<string, unknown>;

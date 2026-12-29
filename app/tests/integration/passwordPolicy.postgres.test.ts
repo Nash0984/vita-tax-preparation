@@ -185,8 +185,8 @@ describe('owner-editable password minimum with restricted PostgreSQL', () => {
       'operator-only-registrar-key';
 
     // The owner is the earliest-created active admin, so seed it first.
-    const adminHash = hashPassword('admin-password');
-    const taxpayerHash = hashPassword('short-pw!');
+    const adminHash = await hashPassword('admin-password');
+    const taxpayerHash = await hashPassword('short-pw!');
     adminSql(`
       INSERT INTO jawn_vita_efile_diy.users
         (id, username, password_hash, role, tenant_id, mfa_enrolled_at, created_at)
@@ -384,5 +384,46 @@ describe('owner-editable password minimum with restricted PostgreSQL', () => {
       .send({minimumLength: 20});
     expect(retry.status).toBe(200);
     expect(storedMinimum()).toBe('20');
+  });
+
+  it('locks out an authority invitation after 5 failed weak-password attempts', async () => {
+    const tenant = 'activation-lockout';
+    const username = `${tenant}-admin`;
+    const approvalReference = `${tenant}-approval-reference`;
+    const approvalDigest = crypto
+      .createHash('sha256')
+      .update(`${tenant}:${username}:${approvalReference}`)
+      .digest('hex');
+    const appointment = await request(app)
+      .post('/api/auth/authority/appointments')
+      .set('X-VITA-Authority-Registrar-Key', 'operator-only-registrar-key')
+      .send({
+        tenantId: tenant,
+        username,
+        approvalReference,
+        approvalDigest,
+        appointedBy: 'irs-vita-registrar',
+      });
+    expect(appointment.status, JSON.stringify(appointment.body)).toBe(201);
+    const invitation = appointment.body.appointment.invitation as string;
+
+    for (let attempt = 1; attempt <= 5; attempt += 1) {
+      const failed = await request(app)
+        .post('/api/auth/authority/invitations/activate')
+        .send({ invitation, password: 'short' });
+      expect(failed.status, `attempt ${attempt}`).toBe(400);
+      expect(failed.body.error.code).toBe('WEAK_PASSWORD');
+    }
+
+    const attempts = adminSql(
+      `SELECT attempts FROM jawn_vita_efile_diy.vita_authority_invitations WHERE tenant_id = '${tenant}'`,
+    );
+    expect(attempts).toBe('5');
+
+    const locked = await request(app)
+      .post('/api/auth/authority/invitations/activate')
+      .send({ invitation, password: 'Valid-Long-Enough-Password-2026!' });
+    expect(locked.status, JSON.stringify(locked.body)).toBe(404);
+    expect(locked.body.error.code).toBe('INVITATION_UNAVAILABLE');
   });
 });

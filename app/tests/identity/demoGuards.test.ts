@@ -27,6 +27,9 @@ describe('findRealIdentifier', () => {
     expect(findRealIdentifier({ dependents: [{ ssn: '900-70-0203' }, { socialSecurityNumber: '987654321' }] })).toBe('dependents[1].socialSecurityNumber');
     expect(findRealIdentifier({ spouse: { SSN: '078-05-1120' } })).toBe('spouse.SSN');
     expect(findRealIdentifier({ itin: '912-78-1234' })).toBe('itin');
+    expect(findRealIdentifier({ taxpayerSSN: '123-45-6789' })).toBe('taxpayerSSN');
+    expect(findRealIdentifier({ spouseSsn: '123456789' })).toBe('spouseSsn');
+    expect(findRealIdentifier({ primaryItin: '912-78-1234' })).toBe('primaryItin');
   });
 
   it('leaves other nine-digit values alone, and blank or masked SSNs', () => {
@@ -34,6 +37,7 @@ describe('findRealIdentifier', () => {
     expect(findRealIdentifier({ ssn: '' })).toBeNull();
     expect(findRealIdentifier({ ssn: '***-**-0101' })).toBeNull();
     expect(findRealIdentifier({ ssnLast4: '6789' })).toBeNull();
+    expect(findRealIdentifier({ ssnHash: '123456789' })).toBeNull();
   });
 });
 

@@ -84,11 +84,11 @@ import { users, federalTaxReturns, marylandTaxReturns } from '@shared/schema';
 process.env.jawn_vita_efile_diy_session_secret ??= 'pdf-test-session-secret';
 const app = createApp({ sessionCookieSecure: false });
 
-function seedUser(id: string, username: string, role: string) {
+async function seedUser(id: string, username: string, role: string) {
   fakeDb.rows(users).push({
     id,
     username,
-    password_hash: hashPassword(`pw-${username}`),
+    password_hash: await hashPassword(`pw-${username}`),
     role,
     tenant_id: 'default',
     active: true,
@@ -101,10 +101,10 @@ beforeAll(() => {
   process.env.AUDIT_HMAC_KEY = 'pdf-test-hmac-key';
 });
 
-beforeEach(() => {
+beforeEach(async () => {
   fakeDb.reset();
-  seedUser('u-owner', 'owner', 'taxpayer');
-  seedUser('u-other', 'other', 'taxpayer');
+  await seedUser('u-owner', 'owner', 'taxpayer');
+  await seedUser('u-other', 'other', 'taxpayer');
   fakeDb.rows(federalTaxReturns).push({
     id: 'return-pdf',
     tenant_id: 'default',

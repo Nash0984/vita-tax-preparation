@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, type JSX } from 'react';
+import { useEffect, useRef, useState, useCallback, type JSX, type KeyboardEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { api } from '../lib/api';
 import {
@@ -139,8 +139,16 @@ const QUALITY_REVIEW_STATUS_LABELS: Record<string, string> = {
   review_signature_requested: 'Waiting for taxpayer signature',
 };
 
+const OPERATIONS_TABS = [
+  ['sites', 'Sites & capacity'],
+  ['sponsors', 'Sponsors'],
+  ['certifications', 'Certifications'],
+  ['assignments', 'Assignments'],
+  ['hours', 'Hours'],
+] as const;
+
 export default function VitaSiteAdmin() {
-  const {user} = useAuth();
+  const { user } = useAuth();
   const [data, setData] = useState<DashboardData | null>(null);
   const [operations, setOperations] = useState<OperationsData | null>(null);
   const [operationsTab, setOperationsTab] = useState<OperationsTab>('sites');
@@ -149,25 +157,43 @@ export default function VitaSiteAdmin() {
   const [reportPeriod, setReportPeriod] = useState<ReportPeriod>('week');
   const [generatingReport, setGeneratingReport] = useState(false);
 
+  const mountedRef = useRef(true);
+  const tabRefs = useRef<Record<OperationsTab, HTMLButtonElement | null>>({
+    sites: null,
+    sponsors: null,
+    certifications: null,
+    assignments: null,
+    hours: null,
+  });
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-       const [dashboard, operationalRecords] = await Promise.all([
-         api.get<DashboardData>('/api/admin/site/dashboard'),
-         api.get<OperationsData>('/api/admin/site/operations'),
-       ]);
-       setData(dashboard);
-       setOperations(operationalRecords);
+      const [dashboard, operationalRecords] = await Promise.all([
+        api.get<DashboardData>('/api/admin/site/dashboard'),
+        api.get<OperationsData>('/api/admin/site/operations'),
+      ]);
+      if (!mountedRef.current) return;
+      setData(dashboard);
+      setOperations(operationalRecords);
     } catch (err: any) {
+      if (!mountedRef.current) return;
       setError(err);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData();
+    void fetchData();
   }, [fetchData]);
 
   const handleDownloadReport = () => {
@@ -182,7 +208,20 @@ export default function VitaSiteAdmin() {
     }
   };
 
-   if (loading && (!data || !operations)) {
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
+    let nextIndex: number | null = null;
+    if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % OPERATIONS_TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + OPERATIONS_TABS.length) % OPERATIONS_TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = OPERATIONS_TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = OPERATIONS_TABS[nextIndex][0];
+    setOperationsTab(nextTab);
+    tabRefs.current[nextTab]?.focus();
+  };
+
+  if (loading && (!data || !operations)) {
     return (
       <div style={{ padding: '64px', display: 'flex', justifyContent: 'center' }}>
         <Spinner label="Loading dashboard..." />
@@ -190,7 +229,7 @@ export default function VitaSiteAdmin() {
     );
   }
 
-   if (error && (!data || !operations)) {
+  if (error && (!data || !operations)) {
     return (
       <div style={{ padding: '64px', maxWidth: '800px', margin: '0 auto' }}>
         <Alert tone="danger" title="Could not load dashboard">
@@ -203,7 +242,7 @@ export default function VitaSiteAdmin() {
     );
   }
 
-   const { volunteers, pendingQr, throughput7, throughput30 } = data!;
+  const { volunteers, pendingQr, throughput7, throughput30 } = data!;
   const activeReport = reportPeriod === 'week' ? throughput7 : throughput30;
 
   return (
@@ -211,16 +250,19 @@ export default function VitaSiteAdmin() {
       <Helmet>
         <title>Site coordinator dashboard - VITA Tax Filing</title>
       </Helmet>
-      
+
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: '0 0 4px 0' }}>Site coordinator dashboard</h1>
             <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>Monitor throughput, quality review workload, and active roster.</p>
           </div>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Button variant="secondary" onClick={fetchData} disabled={loading}>
-              <RefreshCcw style={{ width: '16px', height: '16px', marginRight: '8px', animation: loading ? 'spin 2s linear infinite' : 'none' }} />
+              <RefreshCcw
+                className={loading ? 'ui-spin-icon' : undefined}
+                style={{ width: '16px', height: '16px', marginRight: '8px' }}
+              />
               Refresh
             </Button>
             <Button onClick={handleDownloadReport} disabled={generatingReport}>
@@ -232,24 +274,30 @@ export default function VitaSiteAdmin() {
 
         {/* Throughput Overview */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
             <h2 style={{ fontSize: '20px', fontWeight: 'bold', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
               <BarChart3 style={{ width: '20px', height: '20px' }} />
               Throughput & Compliance
             </h2>
-            <div style={{ display: 'flex', background: 'var(--color-surface-sunken)', padding: '4px', borderRadius: '6px' }}>
+            <div
+              role="group"
+              aria-label="Report time range"
+              style={{ display: 'flex', background: 'var(--color-surface-sunken)', padding: '4px', borderRadius: '6px', gap: '4px' }}
+            >
               <button
                 type="button"
+                aria-pressed={reportPeriod === 'week'}
                 style={{
-                  border: 'none',
+                  border: '1px solid transparent',
                   background: reportPeriod === 'week' ? 'var(--color-surface)' : 'transparent',
-                  padding: '4px 12px',
+                  padding: '6px 12px',
+                  minHeight: '36px',
                   borderRadius: '4px',
                   fontSize: '14px',
                   fontWeight: 500,
                   cursor: 'pointer',
                   color: reportPeriod === 'week' ? 'var(--color-text)' : 'var(--color-text-muted)',
-                  boxShadow: reportPeriod === 'week' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                  boxShadow: reportPeriod === 'week' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 }}
                 onClick={() => setReportPeriod('week')}
               >
@@ -257,16 +305,18 @@ export default function VitaSiteAdmin() {
               </button>
               <button
                 type="button"
+                aria-pressed={reportPeriod === 'month'}
                 style={{
-                  border: 'none',
+                  border: '1px solid transparent',
                   background: reportPeriod === 'month' ? 'var(--color-surface)' : 'transparent',
-                  padding: '4px 12px',
+                  padding: '6px 12px',
+                  minHeight: '36px',
                   borderRadius: '4px',
                   fontSize: '14px',
                   fontWeight: 500,
                   cursor: 'pointer',
                   color: reportPeriod === 'month' ? 'var(--color-text)' : 'var(--color-text-muted)',
-                  boxShadow: reportPeriod === 'month' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none'
+                  boxShadow: reportPeriod === 'month' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
                 }}
                 onClick={() => setReportPeriod('month')}
               >
@@ -297,7 +347,7 @@ export default function VitaSiteAdmin() {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(500px, 100%), 1fr))', gap: '24px' }}>
           {/* Pending QR Queue */}
-          <Card 
+          <Card
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Clock style={{ width: '20px', height: '20px' }} />
@@ -312,16 +362,16 @@ export default function VitaSiteAdmin() {
             </div>
             {pendingQr.items.length === 0 ? (
               <div style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-                <CheckCircle style={{ width: '48px', height: '48px', margin: '0 auto 16px', opacity: 0.2 }} />
+                <CheckCircle style={{ width: '48px', height: '48px', margin: '0 auto 16px' }} />
                 <p style={{ margin: 0 }}>Quality review queue is clear.</p>
               </div>
             ) : (
               <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
                 {pendingQr.items.map((item, i) => (
-                  <div key={item.id} style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: i > 0 ? '1px solid var(--color-border)' : 'none' }}>
+                  <div key={item.id} style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderTop: i > 0 ? '1px solid var(--color-border)' : 'none' }}>
                     <div>
                       <div style={{ fontWeight: 500 }}>Tax return session</div>
-                      <div style={{ fontSize: '12px', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
+                      <div className="tabular-nums" style={{ fontSize: '12px', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '4px' }}>
                         <Clock style={{ width: '12px', height: '12px' }} />
                         In queue: {item.queuedMinutes}m
                       </div>
@@ -330,8 +380,12 @@ export default function VitaSiteAdmin() {
                       <Badge tone={item.status === 'review_reviewing' ? 'warning' : 'neutral'}>
                         {QUALITY_REVIEW_STATUS_LABELS[String(item.status)] ?? String(item.status || 'unknown').replace(/_/g, ' ')}
                       </Badge>
-                      <Link to={`/intake?session=${item.sessionId}`}>
-                        <Button variant="secondary" style={{ fontSize: '14px', padding: '4px 12px' }}>Review</Button>
+                      <Link
+                        to={`/prepare/${item.sessionId}`}
+                        className="ui-btn ui-btn-secondary"
+                        style={{ fontSize: '14px', padding: '4px 12px', textDecoration: 'none' }}
+                      >
+                        Review
                       </Link>
                     </div>
                   </div>
@@ -341,7 +395,7 @@ export default function VitaSiteAdmin() {
           </Card>
 
           {/* Volunteer Roster */}
-          <Card 
+          <Card
             title={
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Users style={{ width: '20px', height: '20px' }} />
@@ -362,18 +416,19 @@ export default function VitaSiteAdmin() {
             ) : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse', fontSize: '14px' }}>
+                  <caption className="visually-hidden">Active volunteer roster</caption>
                   <thead>
                     <tr style={{ borderBottom: '1px solid var(--color-border)', background: 'var(--color-surface-sunken)' }}>
-                      <th style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Name</th>
-                      <th style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Role</th>
-                      <th style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Cert Level</th>
-                      <th style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)', textAlign: 'center' }}>QR Cert</th>
+                      <th scope="col" style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Name</th>
+                      <th scope="col" style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Role</th>
+                      <th scope="col" style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)' }}>Cert Level</th>
+                      <th scope="col" style={{ padding: '12px 16px', fontWeight: 500, color: 'var(--color-text-muted)', textAlign: 'center' }}>QR Cert</th>
                     </tr>
                   </thead>
                   <tbody>
                     {volunteers.volunteers.map((vol, i) => (
                       <tr key={vol.id} style={{ borderTop: i > 0 ? '1px solid var(--color-border)' : 'none' }}>
-                        <td style={{ padding: '12px 16px', fontWeight: 500 }}>{vol.name}</td>
+                        <th scope="row" style={{ padding: '12px 16px', fontWeight: 500 }}>{vol.name}</th>
                         <td style={{ padding: '12px 16px', color: 'var(--color-text-muted)' }}>
                           {getVitaRoleDisplayName(String(vol.role || 'unknown'))}
                         </td>
@@ -384,9 +439,9 @@ export default function VitaSiteAdmin() {
                         </td>
                         <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                           {vol.canPerformQr ? (
-                            <CheckCircle style={{ width: '16px', height: '16px', color: 'var(--color-success)', margin: '0 auto' }} />
+                            <Badge tone="success">Yes</Badge>
                           ) : (
-                            <span style={{ color: 'var(--color-text-muted)', opacity: 0.5 }}>—</span>
+                            <Badge tone="neutral">No</Badge>
                           )}
                         </td>
                       </tr>
@@ -398,41 +453,50 @@ export default function VitaSiteAdmin() {
           </Card>
         </div>
 
-         <section aria-labelledby="operations-heading" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-           <div>
-             <h2 id="operations-heading" style={{ fontSize: '22px', marginBottom: '4px' }}>Site operations</h2>
-             <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>
-               Manage the authoritative sponsor, site, certification, assignment, hours, and capacity records for your organization.
-             </p>
-           </div>
-           <div role="tablist" aria-label="Site operations records" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-             {([
-               ['sites', 'Sites & capacity'],
-               ['sponsors', 'Sponsors'],
-               ['certifications', 'Certifications'],
-               ['assignments', 'Assignments'],
-               ['hours', 'Hours'],
-             ] as const).map(([value, label]) => (
-               <Button
-                 key={value}
-                 role="tab"
-                 aria-selected={operationsTab === value}
-                 data-testid={`tab-${value}`}
-                 variant={operationsTab === value ? 'primary' : 'secondary'}
-                 onClick={() => setOperationsTab(value)}
-               >
-                 {label}
-               </Button>
-             ))}
-           </div>
-           <div role="tabpanel" aria-live="polite">
-             {operationsTab === 'sites' && <SitesTab data={operations!} refresh={fetchData} />}
-             {operationsTab === 'sponsors' && <SponsorsTab data={operations!} refresh={fetchData} />}
-             {operationsTab === 'certifications' && <CertificationsTab data={operations!} refresh={fetchData} />}
-             {operationsTab === 'assignments' && <AssignmentsTab data={operations!} refresh={fetchData} />}
-             {operationsTab === 'hours' && <HoursTab data={operations!} refresh={fetchData} />}
-           </div>
-         </section>
+        <section aria-labelledby="operations-heading" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div>
+            <h2 id="operations-heading" style={{ fontSize: '22px', marginBottom: '4px' }}>Site operations</h2>
+            <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>
+              Manage the authoritative sponsor, site, certification, assignment, hours, and capacity records for your organization.
+            </p>
+          </div>
+          <div role="tablist" aria-label="Site operations records" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {OPERATIONS_TABS.map(([value, label], index) => {
+              const selected = operationsTab === value;
+              return (
+                <button
+                  key={value}
+                  ref={(el) => {
+                    tabRefs.current[value] = el;
+                  }}
+                  id={`tab-${value}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls={`panel-${value}`}
+                  tabIndex={selected ? 0 : -1}
+                  data-testid={`tab-${value}`}
+                  className={`ui-btn ${selected ? 'ui-btn-primary' : 'ui-btn-secondary'}`}
+                  onClick={() => setOperationsTab(value)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div
+            role="tabpanel"
+            id={`panel-${operationsTab}`}
+            aria-labelledby={`tab-${operationsTab}`}
+          >
+            {operationsTab === 'sites' && <SitesTab data={operations!} refresh={fetchData} />}
+            {operationsTab === 'sponsors' && <SponsorsTab data={operations!} refresh={fetchData} />}
+            {operationsTab === 'certifications' && <CertificationsTab data={operations!} refresh={fetchData} />}
+            {operationsTab === 'assignments' && <AssignmentsTab data={operations!} refresh={fetchData} />}
+            {operationsTab === 'hours' && <HoursTab data={operations!} refresh={fetchData} />}
+          </div>
+        </section>
 
         {hasRole(user, ['admin']) ? <PasswordMinimumLengthCard /> : null}
       </div>

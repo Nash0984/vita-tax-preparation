@@ -24,6 +24,18 @@ export interface SeasonalPurgeResult {
   carryforwardIndexes: number;
   carryforwardLookups: number;
   clientAnswers: number;
+  paTaxReturns: number;
+}
+
+const MAX_TIMER_INTERVAL_MS = 2_147_483_647;
+
+async function purgeExpiredPaReturns(now: Date): Promise<number> {
+  const result = (await db.execute(sql`
+    DELETE FROM jawn_vita_efile_diy.pa_tax_returns
+     WHERE retain_until <= ${now}
+     RETURNING id
+  `)) as unknown as { rows: Array<{ id: string }> };
+  return result.rows.length;
 }
 
 const asDate = (value: unknown): Date | null => {
@@ -49,7 +61,7 @@ export async function resolveTenantSeasonEnd(createdAt: Date): Promise<Date> {
 }
 
 /**
- * Purges expired rows across all three seasonal table groups in the caller's
+ * Purges expired rows across all seasonal table groups in the caller's
  * tenant database context. Logs counts only — never PII or identifiers.
  */
 export async function purgeExpiredSeasonalRecords(
@@ -61,6 +73,7 @@ export async function purgeExpiredSeasonalRecords(
   const ceremonyCounts = await purgeExpiredCeremonies(now);
   const carryforwardCounts = await purgeExpiredCarryforward(now);
   const clientAnswers = await purgeExpiredClientAnswers(now);
+  const paTaxReturns = await purgeExpiredPaReturns(now);
 
   const counts: SeasonalPurgeResult = {
     ceremonies: ceremonyCounts.ceremonies,
@@ -68,6 +81,7 @@ export async function purgeExpiredSeasonalRecords(
     carryforwardIndexes: carryforwardCounts.indexes,
     carryforwardLookups: carryforwardCounts.lookups,
     clientAnswers,
+    paTaxReturns,
   };
 
   await recordAudit({
@@ -110,20 +124,30 @@ export function startSeasonalPurgeScheduler(
     logger.warn('Seasonal purge scheduler skipped: VITA_SEASONAL_PURGE_TENANT_IDS is empty');
     return null;
   }
-  const intervalMs = Math.max(60_000, Math.round(hours * 60 * 60 * 1000));
+  const intervalMs = Math.min(
+    MAX_TIMER_INTERVAL_MS,
+    Math.max(60_000, Math.round(hours * 60 * 60 * 1000)),
+  );
+  let inFlight = false;
   const runOnce = async () => {
-    const now = new Date();
-    for (const tenantId of tenantIds) {
-      try {
-        await withTenantDatabaseContext(tenantId, () =>
-          purgeExpiredSeasonalRecords(tenantId, undefined, now),
-        );
-      } catch (error) {
-        logger.error('Scheduled seasonal purge failed', {
-          tenantId,
-          message: error instanceof Error ? error.message : 'unknown',
-        });
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      const now = new Date();
+      for (const tenantId of tenantIds) {
+        try {
+          await withTenantDatabaseContext(tenantId, () =>
+            purgeExpiredSeasonalRecords(tenantId, undefined, now),
+          );
+        } catch (error) {
+          logger.error('Scheduled seasonal purge failed', {
+            tenantId,
+            message: error instanceof Error ? error.message : 'unknown',
+          });
+        }
       }
+    } finally {
+      inFlight = false;
     }
   };
   const timer = setInterval(() => {

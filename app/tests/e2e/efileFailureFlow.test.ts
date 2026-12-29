@@ -280,6 +280,7 @@ describe('MeF transmission — permanent rejection + correction gating', () => {
     const id = seedReturn({
       efile_status: 'rejected',
       reject_code: 'R0000-902',
+      spouse_user_id: 'spouse-1',
     });
     const amended = await mefTransmissionService.createCorrection(
       id,
@@ -289,6 +290,7 @@ describe('MeF transmission — permanent rejection + correction gating', () => {
 
     expect(amended.isAmended).toBe(true);
     expect(amended.originalReturnId).toBe(id);
+    expect(amended.spouseUserId).toBe('spouse-1');
     expect(amended.efileStatus).toBe('draft');
 
     // The amended return has no consent/signature/attestation/review yet.
@@ -303,11 +305,17 @@ describe('MeF transmission — permanent rejection + correction gating', () => {
     expect(q.errors?.join(' ')).toMatch(/draft and cannot be sent/);
   });
 
-  it('refuses createCorrection on a draft (non-rejected/non-accepted) return', async () => {
+  it('refuses createCorrection on a draft (non-rejected/non-accepted) return with 409', async () => {
     const id = seedReturn({ efile_status: 'draft' });
     await expect(
       mefTransmissionService.createCorrection(id, 'nope', 'default'),
-    ).rejects.toThrow(/rejected or accepted/i);
+    ).rejects.toMatchObject({ statusCode: 409, code: 'RETURN_NOT_CORRECTABLE' });
+  });
+
+  it('returns 404 for createCorrection on an unknown return', async () => {
+    await expect(
+      mefTransmissionService.createCorrection('missing-return', 'nope', 'default'),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
   });
 });
 

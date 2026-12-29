@@ -277,11 +277,11 @@ router.patch('/sites/:id', async (req, res, next) => {
 router.delete('/sites/:id', async (req, res, next) => {
   try {
     const t = tenant(req), id = idSchema.parse(req.params.id);
-    const assignments = await db.select({ id: volunteerSiteAssignments.id }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.siteId, id), eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.status, 'active')));
-    const allAssignments = await db.select({ id: volunteerSiteAssignments.id }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.siteId, id), eq(volunteerSiteAssignments.tenantId, t)));
-    const hours = await db.select({ id: vitaSiteHours.id }).from(vitaSiteHours).where(and(eq(vitaSiteHours.siteId, id), eq(vitaSiteHours.tenantId, t)));
-    if (assignments.length) fail(409, 'Site has active volunteer assignments');
-    if (allAssignments.length || hours.length) fail(409, 'Site still has assignment or hours records');
+    const assignmentStatuses = await db.select({ status: volunteerSiteAssignments.status }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.siteId, id), eq(volunteerSiteAssignments.tenantId, t)));
+    const hasActiveAssignments = assignmentStatuses.some((row) => row.status === 'active');
+    const hours = await db.select({ total: sql<number>`count(*)::int` }).from(vitaSiteHours).where(and(eq(vitaSiteHours.siteId, id), eq(vitaSiteHours.tenantId, t)));
+    if (hasActiveAssignments) fail(409, 'Site has active volunteer assignments');
+    if (assignmentStatuses.length || Number(hours[0]?.total ?? 0) > 0) fail(409, 'Site still has assignment or hours records');
     const rows = await db.delete(vitaSites).where(and(eq(vitaSites.id, id), eq(vitaSites.tenantId, t))).returning();
     if (!rows[0]) return notFound(res);
     await audited(req, 'vita_site.deleted', 'vita_site', id, () => db.insert(vitaSites).values(rows[0]).then(() => undefined));
@@ -343,8 +343,8 @@ router.post('/assignments', async (req, res, next) => {
     const certification = await db.select().from(volunteerCertifications).where(and(eq(volunteerCertifications.volunteerUserId, input.volunteerUserId), eq(volunteerCertifications.tenantId, t), eq(volunteerCertifications.verificationStatus, 'verified')));
     if (!volunteer[0] || !site[0]) return notFound(res);
     requireAssignmentQualification(volunteer[0], input.role, certification);
-    const activeAssignments = await db.select().from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.status, 'active'), eq(volunteerSiteAssignments.siteId, input.siteId)));
-    if (site[0].concurrentCapacity > 0 && activeAssignments.length >= site[0].concurrentCapacity) fail(409, 'Site concurrent capacity is full');
+    const activeAssignments = await db.select({ total: sql<number>`count(*)::int` }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.status, 'active'), eq(volunteerSiteAssignments.siteId, input.siteId)));
+    if (site[0].concurrentCapacity > 0 && Number(activeAssignments[0]?.total ?? 0) >= site[0].concurrentCapacity) fail(409, 'Site concurrent capacity is full');
     const volunteerAssignments = await db.select({ total: sql<number>`coalesce(sum(${volunteerSiteAssignments.weeklyCapacityHours}), 0)::int` }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.volunteerUserId, input.volunteerUserId), eq(volunteerSiteAssignments.status, 'active')));
     if (Number(volunteerAssignments[0]?.total ?? 0) + input.weeklyCapacityHours > 168) fail(409, 'Volunteer weekly capacity exceeded');
     const duplicate = await db.select({ id: volunteerSiteAssignments.id }).from(volunteerSiteAssignments).where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.volunteerUserId, input.volunteerUserId), eq(volunteerSiteAssignments.siteId, input.siteId), eq(volunteerSiteAssignments.status, 'active')));
@@ -373,9 +373,9 @@ router.patch('/assignments/:id', async (req, res, next) => {
         .where(and(eq(volunteerCertifications.volunteerUserId, merged.volunteerUserId), eq(volunteerCertifications.tenantId, t), eq(volunteerCertifications.verificationStatus, 'verified')));
       if (!volunteer[0] || !site[0]) return notFound(res);
       requireAssignmentQualification(volunteer[0], mergedRole, certifications);
-      const otherSiteAssignments = await db.select({ id: volunteerSiteAssignments.id }).from(volunteerSiteAssignments)
+      const otherSiteAssignments = await db.select({ total: sql<number>`count(*)::int` }).from(volunteerSiteAssignments)
         .where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.siteId, merged.siteId), eq(volunteerSiteAssignments.status, 'active'), ne(volunteerSiteAssignments.id, id)));
-      if (site[0].concurrentCapacity > 0 && otherSiteAssignments.length >= site[0].concurrentCapacity) fail(409, 'Site concurrent capacity is full');
+      if (site[0].concurrentCapacity > 0 && Number(otherSiteAssignments[0]?.total ?? 0) >= site[0].concurrentCapacity) fail(409, 'Site concurrent capacity is full');
       const capacity = await db.select({ total: sql<number>`coalesce(sum(${volunteerSiteAssignments.weeklyCapacityHours}), 0)::int` }).from(volunteerSiteAssignments)
         .where(and(eq(volunteerSiteAssignments.tenantId, t), eq(volunteerSiteAssignments.volunteerUserId, merged.volunteerUserId), eq(volunteerSiteAssignments.status, 'active'), ne(volunteerSiteAssignments.id, id)));
       if (Number(capacity[0]?.total ?? 0) + merged.weeklyCapacityHours > 168) fail(409, 'Volunteer weekly capacity exceeded');

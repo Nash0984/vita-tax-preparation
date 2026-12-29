@@ -4,6 +4,7 @@
 
 import {
   createContext,
+  forwardRef,
   useCallback,
   useContext,
   useEffect,
@@ -124,14 +125,17 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   required?: boolean;
 }
 
-export function Input({
-  label,
-  hint,
-  error,
-  required,
-  id,
-  ...rest
-}: InputProps) {
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    label,
+    hint,
+    error,
+    required,
+    id,
+    ...rest
+  },
+  ref,
+) {
   const autoId = useId();
   const inputId = id || autoId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -154,8 +158,10 @@ export function Input({
         </span>
       ) : null}
       <input
+        ref={ref}
         id={inputId}
         className="ui-input"
+        required={required}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         aria-required={required || undefined}
@@ -168,7 +174,7 @@ export function Input({
       ) : null}
     </div>
   );
-}
+});
 
 /* ---------------------------------------------------------------- Textarea */
 
@@ -211,6 +217,7 @@ export function Textarea({
       <textarea
         id={inputId}
         className="ui-textarea"
+        required={required}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         aria-required={required || undefined}
@@ -276,6 +283,7 @@ export function Select({
       <select
         id={inputId}
         className="ui-select"
+        required={required}
         aria-describedby={describedBy}
         aria-invalid={error ? true : undefined}
         aria-required={required || undefined}
@@ -387,56 +395,79 @@ function keepFocusInside(e: KeyboardEvent, dialog: HTMLElement | null): void {
 
 export function Modal({ open, title, onClose, children, actions }: ModalProps) {
   const titleId = useId();
-  const dialogRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (open) {
-      previouslyFocusedRef.current = document.activeElement as HTMLElement;
-      const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape') onClose();
-        if (e.key === 'Tab') keepFocusInside(e, dialogRef.current);
-      };
-      document.addEventListener('keydown', onKey);
-      // Move focus into the dialog.
-      // setTimeout ensures DOM is fully painted if there are transitions, though react layout effect also works.
-      requestAnimationFrame(() => {
-        dialogRef.current?.focus();
-      });
-      return () => {
-        document.removeEventListener('keydown', onKey);
-        // Restore focus when closing
-        if (previouslyFocusedRef.current) {
-          previouslyFocusedRef.current.focus();
-        }
-      };
+    if (!open) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    previouslyFocusedRef.current = document.activeElement as HTMLElement | null;
+    const hasNativeModal = typeof dialog.showModal === 'function';
+    if (hasNativeModal && !dialog.open) {
+      dialog.showModal();
+    } else if (!hasNativeModal) {
+      dialog.setAttribute('open', '');
     }
-  }, [open, onClose]);
+    const onKey = (e: KeyboardEvent) => {
+      if (hasNativeModal) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+      if (e.key === 'Tab') keepFocusInside(e, dialog);
+    };
+    if (!hasNativeModal) {
+      document.addEventListener('keydown', onKey);
+    }
+    const frameId = requestAnimationFrame(() => {
+      if (dialogRef.current && !dialogRef.current.contains(document.activeElement)) {
+        dialogRef.current.focus();
+      }
+    });
+    return () => {
+      cancelAnimationFrame(frameId);
+      if (!hasNativeModal) {
+        document.removeEventListener('keydown', onKey);
+        dialog.removeAttribute('open');
+      } else if (dialog.open && typeof dialog.close === 'function') {
+        dialog.close();
+      }
+      const prev = previouslyFocusedRef.current;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+      previouslyFocusedRef.current = null;
+    };
+  }, [open]);
 
   if (!open) return null;
 
   return (
-    <div
-      className="ui-modal-overlay"
-      onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <dialog
+      className="ui-modal"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      ref={dialogRef}
+      onCancel={(e) => {
+        e.preventDefault();
+        onCloseRef.current();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCloseRef.current();
       }}
     >
-      <div
-        className="ui-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        ref={dialogRef}
-      >
+      <div className="ui-modal-content">
         <h2 className="ui-modal-title" id={titleId}>
           {title}
         </h2>
         <div>{children}</div>
         {actions ? <div className="ui-modal-actions">{actions}</div> : null}
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -458,22 +489,91 @@ interface ToastContextValue {
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
+const TOAST_AUTO_DISMISS_MS = 6000;
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const timersRef = useRef<
+    Map<number, { timer?: number; remaining: number; startedAt: number }>
+  >(new Map());
+  const pausedRef = useRef(false);
 
-  const remove = useCallback((id: number) => {
-    setToasts((cur) => cur.filter((t) => t.id !== id));
+  const clearTimer = useCallback((id: number) => {
+    const entry = timersRef.current.get(id);
+    if (entry?.timer !== undefined) {
+      window.clearTimeout(entry.timer);
+      entry.timer = undefined;
+    }
+  }, []);
+
+  const remove = useCallback(
+    (id: number) => {
+      clearTimer(id);
+      timersRef.current.delete(id);
+      setToasts((cur) => cur.filter((t) => t.id !== id));
+    },
+    [clearTimer],
+  );
+
+  const scheduleDismiss = useCallback(
+    (id: number, delayMs: number) => {
+      clearTimer(id);
+      const entry = {
+        timer: undefined as number | undefined,
+        remaining: delayMs,
+        startedAt: Date.now(),
+      };
+      if (!pausedRef.current) {
+        entry.timer = window.setTimeout(() => remove(id), delayMs);
+      }
+      timersRef.current.set(id, entry);
+    },
+    [clearTimer, remove],
+  );
+
+  const pauseAll = useCallback(() => {
+    if (pausedRef.current) return;
+    pausedRef.current = true;
+    const now = Date.now();
+    timersRef.current.forEach((entry) => {
+      if (entry.timer !== undefined) {
+        window.clearTimeout(entry.timer);
+        entry.timer = undefined;
+        entry.remaining = Math.max(250, entry.remaining - (now - entry.startedAt));
+      }
+    });
+  }, []);
+
+  const resumeAll = useCallback(() => {
+    if (!pausedRef.current) return;
+    pausedRef.current = false;
+    const now = Date.now();
+    timersRef.current.forEach((entry, id) => {
+      if (entry.timer === undefined) {
+        entry.startedAt = now;
+        entry.timer = window.setTimeout(() => remove(id), entry.remaining);
+      }
+    });
+  }, [remove]);
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((entry) => {
+        if (entry.timer !== undefined) window.clearTimeout(entry.timer);
+      });
+      timers.clear();
+    };
   }, []);
 
   const push = useCallback(
     (message: string, tone: ToastTone = 'info') => {
       const id = nextId.current++;
       setToasts((cur) => [...cur, { id, tone, message }]);
-      window.setTimeout(() => remove(id), 6000);
+      scheduleDismiss(id, TOAST_AUTO_DISMISS_MS);
     },
-    [remove],
+    [scheduleDismiss],
   );
 
   const value = useMemo<ToastContextValue>(
@@ -489,18 +589,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="ui-toast-region" aria-live="polite" aria-atomic="false">
+      <div
+        className="ui-toast-region no-print"
+        aria-live="polite"
+        aria-atomic="false"
+        onMouseEnter={pauseAll}
+        onMouseLeave={resumeAll}
+        onFocus={pauseAll}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+            resumeAll();
+          }
+        }}
+      >
         {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`ui-toast ui-toast-${t.tone}`}
-            role="status"
-          >
+          <div key={t.id} className={`ui-toast ui-toast-${t.tone}`}>
             <span>{t.message}</span>
             <button
               type="button"
               className="ui-toast-close"
-              aria-label="Dismiss notification"
+              aria-label="Dismiss message"
               onClick={() => remove(t.id)}
             >
               ×

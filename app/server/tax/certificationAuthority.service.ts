@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { db } from '../platform/db';
 import { volunteerCertifications } from '@shared/schema';
 
@@ -69,6 +69,29 @@ export async function getVolunteerCertifications(
         eq(volunteerCertifications.tenantId, tenantId),
       ),
     );
+}
+
+export async function getCertificationsForVolunteers(
+  volunteerUserIds: string[],
+  tenantId: string,
+): Promise<Map<string, CertificationRecord[]>> {
+  const byVolunteer = new Map<string, CertificationRecord[]>();
+  if (volunteerUserIds.length === 0) return byVolunteer;
+  const rows = await db
+    .select()
+    .from(volunteerCertifications)
+    .where(
+      and(
+        inArray(volunteerCertifications.volunteerUserId, volunteerUserIds),
+        eq(volunteerCertifications.tenantId, tenantId),
+      ),
+    );
+  for (const row of rows) {
+    const list = byVolunteer.get(row.volunteerUserId);
+    if (list) list.push(row);
+    else byVolunteer.set(row.volunteerUserId, [row]);
+  }
+  return byVolunteer;
 }
 
 export async function getBestActiveCertification(

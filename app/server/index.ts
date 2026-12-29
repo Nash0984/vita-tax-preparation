@@ -13,6 +13,7 @@
  *  6. Listen on jawn_vita_efile_diy_port || PORT || 3004, host 0.0.0.0, with graceful shutdown.
  */
 
+import * as Sentry from '@sentry/node';
 import { createRequire } from 'node:module';
 
 import { installIntegrationGuard } from './platform/integrationGuard';
@@ -79,32 +80,58 @@ const host = '0.0.0.0';
 
 let server: ReturnType<typeof app.listen>;
 let seasonalPurgeScheduler: ReturnType<typeof startSeasonalPurgeScheduler> = null;
-await runStartupBoundaryChecks(
-  [assertRestrictedDatabaseRole, assertTenantRlsCoverage],
-  () => {
-    server = app.listen(port, host, () => {
-      seasonalPurgeScheduler = startSeasonalPurgeScheduler();
-      if (process.connected) process.send?.('api-ready');
-      logger.info('VITA e-file server listening', { port, host });
-    });
-  },
-);
+const startupChecks = [assertRestrictedDatabaseRole, assertTenantRlsCoverage];
+if (demoModeStatus(process.env).enabled) {
+  startupChecks.push(async () => {
+    try {
+      await resetDemoData();
+      logger.info('Demo data restored');
+    } catch (error) {
+      logger.error('Demo data reset failed', {
+        message: error instanceof Error ? error.message : 'unknown',
+      });
+    }
+  });
+}
+await runStartupBoundaryChecks(startupChecks, () => {
+  server = app.listen(port, host, () => {
+    seasonalPurgeScheduler = startSeasonalPurgeScheduler();
+    if (process.connected) process.send?.('api-ready');
+    logger.info('VITA e-file server listening', { port, host });
+  });
+});
 
 // keep createRequire referenced (parity with lazy requires elsewhere)
 void createRequire;
 
 // ---- Graceful shutdown ----------------------------------------------------
+let shuttingDown = false;
 function shutdown(signal: string): void {
+  if (shuttingDown) return;
+  shuttingDown = true;
   logger.info('Shutting down', { signal });
   seasonalPurgeScheduler?.stop();
-  server.close(async () => {
+  server?.closeIdleConnections?.();
+  const finish = async () => {
     try {
       await closeDatabase();
     } catch {
       /* ignore */
     }
+    try {
+      if (Sentry.isInitialized()) await Sentry.close(2000);
+    } catch {
+      /* ignore */
+    }
     process.exit(0);
-  });
+  };
+  if (server) {
+    server.close(() => {
+      void finish();
+    });
+  } else {
+    void finish();
+  }
   // Force-exit if it hangs.
   setTimeout(() => process.exit(1), 10_000).unref();
 }
@@ -113,13 +140,3 @@ process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
 export { app, server };
-
-// A wake from sleep restores the demo data before anyone arrives. Sign-in resets again after 6 hours awake.
-if (demoModeStatus(process.env).enabled) {
-  try {
-    await resetDemoData();
-    logger.info('Demo data restored');
-  } catch (error) {
-    logger.error('Demo data reset failed', { message: error instanceof Error ? error.message : 'unknown' });
-  }
-}

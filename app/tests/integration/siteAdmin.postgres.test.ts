@@ -123,7 +123,7 @@ describe('site administration with restricted PostgreSQL', () => {
     adminUrl = `postgresql://postgres@127.0.0.1:${port}/jawn_vita_efile_diy`;
     for (const migration of migrationFiles) {
       if (migration.id === '0003_vita_role_identifier_rename') {
-        const legacyRoleHash = hashPassword('legacy-role-migration-password');
+        const legacyRoleHash = await hashPassword('legacy-role-migration-password');
         const legacyRoles = `
           INSERT INTO jawn_vita_efile_diy.users
             (id, username, password_hash, role, tenant_id)
@@ -235,8 +235,8 @@ describe('site administration with restricted PostgreSQL', () => {
       await request(bootstrapApp).get('/api/auth/initial-admin/status')
     ).status;
 
-    const adminHash = hashPassword('admin-password');
-    const preparerHash = hashPassword('preparer-password');
+    const adminHash = await hashPassword('admin-password');
+    const preparerHash = await hashPassword('preparer-password');
     const seedSql = `
       SET search_path TO jawn_vita_efile_diy, pg_catalog;
       INSERT INTO users

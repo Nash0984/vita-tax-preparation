@@ -80,7 +80,7 @@ try {
       process.env.jawn_vita_efile_diy_serve_client = '1';
 
       const { hashPassword } = await import('../../server/identity/auth');
-      const passwordHash = hashPassword('browser generated password');
+      const passwordHash = await hashPassword('browser generated password');
       await psql([
         '-c',
         `SET search_path TO jawn_vita_efile_diy,pg_catalog;

@@ -201,8 +201,8 @@ function ReturnCard({
 
       {ret.status === 'reviewed' ? (
         <div style={{ marginTop: '1rem' }}>
-          <Link to={`/consent/${ret.id}`}>
-            <Button>{ret.signerRole === 'spouse' ? 'Review and sign the joint return' : 'Review and sign your return'}</Button>
+          <Link to={`/consent/${ret.id}`} className="ui-btn ui-btn-primary">
+            {ret.signerRole === 'spouse' ? 'Review and sign the joint return' : 'Review and sign your return'}
           </Link>
         </div>
       ) : null}
@@ -210,8 +210,8 @@ function ReturnCard({
       {ret.taxYear === 2026 && ret.status === 'prepared' ? (
         <div style={{ marginTop: '1rem' }}>
           <p>The 2026 forms have questions that only you can answer. Your volunteer cannot answer them for you.</p>
-          <Link to={`/client-questions/${ret.id}`}>
-            <Button>Answer your 2026 questions</Button>
+          <Link to={`/client-questions/${ret.id}`} className="ui-btn ui-btn-primary">
+            Answer your 2026 questions
           </Link>
         </div>
       ) : null}

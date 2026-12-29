@@ -16,6 +16,7 @@ declare module 'express-session' {
   interface SessionData {
     userId?: string;
     pendingMfaUserId?: string;
+    pendingMfaExpiresAt?: number;
     mfaVerified?: boolean;
     userSessionVersion?: number;
     productId?: string;

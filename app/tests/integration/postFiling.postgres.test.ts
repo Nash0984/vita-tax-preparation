@@ -45,7 +45,7 @@ describe('post-filing aggregate on restricted disposable PostgreSQL', () => {
       env: { ...process.env, JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL: `postgresql://jawn_vita_efile_diy_migration_login:migration-fixture@127.0.0.1:${p}/jawn_vita_efile_diy` },
       stdio: 'ignore',
     });
-    const password=hashPassword('a sufficiently long password');
+    const password = await hashPassword('a sufficiently long password');
     execFileSync(
       psql,
       [

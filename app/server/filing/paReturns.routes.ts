@@ -28,7 +28,7 @@ import { buildReturnDocumentData } from './returnDocumentData';
 import { estimatePennsylvania, paCalculationInputs, paEstimateRequestSchema } from '../vita/tools/paEstimate';
 import type { FormPA40PersonalInfo } from '../vita/pa40/formPA40Generator';
 import { FormPA40XmlGenerator } from '../vita/pa40/formPA40XmlGenerator';
-import { retainUntilEndOfNextYear } from '../vita/ceremony/pgAdapters';
+import { resolveTenantSeasonEnd } from '../compliance/seasonalRetention';
 
 const router = Router();
 router.use(requireAuth);
@@ -126,7 +126,7 @@ router.post(
           paInput: parsed.data.input,
           paResult: result,
           createdBy: ctx.userId,
-          retainUntil: retainUntilEndOfNextYear(now),
+          retainUntil: await resolveTenantSeasonEnd(now),
         })
         .returning();
       res.status(201).json({ paReturn: detail(row) });

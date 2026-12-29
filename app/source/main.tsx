@@ -5,6 +5,7 @@ import App from './App';
 import { RouterProvider } from './lib/router';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/ui-lite';
+import ErrorBoundary from './components/ErrorBoundary';
 import { assertNoFtiPersistence } from './lib/secureStorage';
 import './components/ui-lite/ui-lite.css';
 
@@ -24,7 +25,9 @@ createRoot(container).render(
       <RouterProvider>
         <AuthProvider>
           <ToastProvider>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </ToastProvider>
         </AuthProvider>
       </RouterProvider>

@@ -34,6 +34,7 @@ import {
 } from '../filing/returnAccess';
 import { eFileQueueService } from '../filing/eFileQueueService';
 import { recordAudit } from '../compliance/audit';
+import { authorizeIntakeSession } from '../intake/intakeAccess';
 import { storage } from '../intake/storage';
 import { db } from '../platform/db';
 import { and, eq } from 'drizzle-orm';
@@ -351,6 +352,25 @@ async function refusedAfterReturnGivenForSignature(
   return true;
 }
 
+const legacyConsentBodySchema = z.object({
+  returnId: z.string().trim().min(1).max(128),
+  intakeSessionId: z.string().trim().min(1).max(128).optional(),
+  consentType: z.string().trim().min(1).max(64).optional(),
+  formVersion: z.string().trim().min(1).max(64).optional(),
+  agreed: z.literal(true),
+});
+
+const signatureBodySchema = z.object({
+  returnId: z.string().trim().min(1).max(128),
+  signerRole: z.enum(['taxpayer', 'spouse', 'preparer']),
+  typedName: z.string().trim().min(1).max(200),
+});
+
+const attestationBodySchema = z.object({
+  returnId: z.string().trim().min(1).max(128),
+  attestationText: z.string().trim().min(1).max(4000).optional(),
+});
+
 // POST /api/consent  { returnId, consentType, formVersion, agreed }
 //
 // IRS e-file consent is a TAXPAYER artifact. It may only be created by the
@@ -359,13 +379,16 @@ async function refusedAfterReturnGivenForSignature(
 router.post('/consent', async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
-    const returnId = req.body?.returnId as string;
-    const requestedIntakeSessionId = req.body?.intakeSessionId as
-      string | undefined;
     if (req.body?.agreed !== true) {
       sendError(req, res, 400, 'CONSENT_NOT_AGREED', 'agreed must be true');
       return;
     }
+    const parsed = legacyConsentBodySchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      sendError(req, res, HTTP_BAD_REQUEST, 'INVALID_INPUT', parsed.error.issues[0]?.message ?? 'Invalid consent request');
+      return;
+    }
+    const { returnId, intakeSessionId: requestedIntakeSessionId } = parsed.data;
     const ret = await authorizeReturn(ctx, returnId, {
       allowTaxpayerOwner: true,
       roles: [...STAFF_ROLES],
@@ -373,7 +396,7 @@ router.post('/consent', async (req, res, next) => {
     });
     // Signer-identity enforcement: only the OWNING taxpayer may create the
     // taxpayer e-file consent.
-    const consentType = req.body?.consentType ?? 'irs_efile';
+    const consentType = parsed.data.consentType ?? 'irs_efile';
     if (!(await isOwningTaxpayer(ctx, ret, req, res, consentType))) return;
     const typeError = consentTypeError(consentType);
     if (typeError) {
@@ -386,7 +409,7 @@ router.post('/consent', async (req, res, next) => {
     ) {
       return;
     }
-    const submittedFormVersion = req.body?.formVersion;
+    const submittedFormVersion = parsed.data.formVersion;
     if (
       consentType === 'benefits_cross_enrollment' &&
       submittedFormVersion !== undefined &&
@@ -401,14 +424,23 @@ router.post('/consent', async (req, res, next) => {
       );
       return;
     }
+    const returnIntakeSessionId = (ret as FederalTaxReturn & { intakeSessionId?: string })
+      .intakeSessionId;
+    if (!returnIntakeSessionId && requestedIntakeSessionId) {
+      const authorizedSession = await authorizeIntakeSession(ctx, requestedIntakeSessionId, {
+        action: 'consent_capture',
+      });
+      if (authorizedSession.taxpayerUserId !== ret.taxpayerUserId) {
+        sendError(req, res, HTTP_BAD_REQUEST, 'INVALID_INPUT', 'Intake session does not match return');
+        return;
+      }
+    }
     const record = await captureConsent({
       tenantId: ret.tenantId,
-      intakeSessionId:
-        (ret as FederalTaxReturn & { intakeSessionId?: string })
-          .intakeSessionId ?? requestedIntakeSessionId,
+      intakeSessionId: returnIntakeSessionId ?? requestedIntakeSessionId,
       returnId: ret.id,
       userId: ctx.userId,
-      consentType,
+      consentType: consentType as (typeof VITA_CONSENT_TYPES)[number],
       formVersion:
         consentType === 'benefits_cross_enrollment'
           ? BENEFITS_CROSS_ENROLLMENT_FORM_VERSION
@@ -493,23 +525,20 @@ router.post('/consent/:id/revoke', async (req, res, next) => {
 router.post('/signature', async (req, res, next) => {
   try {
     const ctx = authContextFromRequest(req);
-    const returnId = req.body?.returnId as string;
-    const signerRole = req.body?.signerRole as 'taxpayer' | 'spouse' | 'preparer';
-    if (signerRole !== 'taxpayer' && signerRole !== 'spouse' && signerRole !== 'preparer') {
-      sendError(
-        req,
-        res,
-        HTTP_BAD_REQUEST,
-        'INVALID_INPUT',
-        "signerRole must be 'taxpayer', 'spouse' or 'preparer'",
-      );
+    const parsed = signatureBodySchema.safeParse(req.body ?? {});
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const field = firstIssue?.path[0];
+      const message =
+        field === 'signerRole'
+          ? "signerRole must be 'taxpayer', 'spouse' or 'preparer'"
+          : field === 'typedName'
+            ? 'typedName is required (max 200 characters)'
+            : firstIssue?.message ?? 'Invalid signature request';
+      sendError(req, res, HTTP_BAD_REQUEST, 'INVALID_INPUT', message);
       return;
     }
-    const typedName = req.body?.typedName as string | undefined;
-    if (!typedName || typeof typedName !== 'string') {
-      sendError(req, res, 400, 'INVALID_INPUT', 'typedName is required');
-      return;
-    }
+    const { returnId, signerRole, typedName } = parsed.data;
 
     // A 'preparer' signature requires a staff role; a 'taxpayer' signature is
     // authorized as the owner. Identity is derived from req.user, NOT the
@@ -662,7 +691,18 @@ router.post(
   async (req, res, next) => {
     try {
       const ctx = authContextFromRequest(req);
-      const ret = await authorizeReturn(ctx, req.body?.returnId, {
+      const parsed = attestationBodySchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        sendError(
+          req,
+          res,
+          HTTP_BAD_REQUEST,
+          'INVALID_INPUT',
+          parsed.error.issues[0]?.message ?? 'Invalid attestation request',
+        );
+        return;
+      }
+      const ret = await authorizeReturn(ctx, parsed.data.returnId, {
         allowTaxpayerOwner: false,
         roles: ['vita_preparer', 'vita_site_coordinator', 'admin'],
         action: 'preparer_attestation',
@@ -693,7 +733,7 @@ router.post(
       const record = await recordPreparerAttestation(
         ret.id,
         req.user?.id as string,
-        req.body?.attestationText ?? 'Preparer attestation',
+        parsed.data.attestationText ?? 'Preparer attestation',
         ret.tenantId,
       );
       res.status(201).json({ attestation: record });

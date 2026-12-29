@@ -284,5 +284,92 @@ describe('E-Filing Integration Tests - Real Production Code', () => {
         'Federal tax return not found',
       );
     });
+
+    it('sanitizes unexpected errors in submitForEFile without exposing raw query details', async () => {
+      const { storage } = await import('../../server/intake/storage');
+      const getSpy = vi.spyOn(storage, 'getFederalTaxReturn').mockResolvedValueOnce({
+        id: 'ret-err',
+        tenantId: 'default',
+        taxpayerUserId: 'u1',
+        taxYear: 2025,
+        filingStatus: 'single',
+        efileStatus: 'draft',
+        adjustedGrossIncome: 2000000,
+        taxableIncome: 500000,
+        totalTax: 50000,
+        refundAmount: 10000,
+        form1040Data: {
+          taxpayerInfo: { firstName: 'Pat', lastName: 'Test', ssn: '900-70-0101', age: 30 },
+          address: { street: '1 Main St', city: 'Baltimore', state: 'MD', zipCode: '21201' },
+        },
+      } as never);
+      const updateSpy = vi.spyOn(storage, 'updateFederalTaxReturn').mockResolvedValueOnce({} as never);
+      const { EFileQueueService } = await import('../../server/filing/eFileQueueService');
+      const service = new EFileQueueService();
+      vi.spyOn(service as unknown as { validateTaxReturn: () => Promise<never> }, 'validateTaxReturn')
+        .mockRejectedValueOnce(new Error('SELECT * FROM secret_table password=leak'));
+
+      const result = await service.submitForEFile('ret-err');
+      expect(result.success).toBe(false);
+      expect(result.errors).toEqual(['E-file submission failed due to an internal error.']);
+      expect(JSON.stringify(result)).not.toContain('secret_table');
+      expect(updateSpy).toHaveBeenCalledWith('ret-err', {
+        efileStatus: 'draft',
+        efileRejectionReason: 'E-file submission failed due to an internal error.',
+      });
+      getSpy.mockRestore();
+      updateSpy.mockRestore();
+    });
+
+    it('preserves usedStandardDeduction: false when generating Maryland Form 502 XML', async () => {
+      const { storage } = await import('../../server/intake/storage');
+      const { Form502XmlGenerator } = await import('../../server/tax/form502XmlGenerator');
+      const getFedSpy = vi.spyOn(storage, 'getFederalTaxReturn').mockResolvedValueOnce({
+        id: 'ret-itemized',
+        tenantId: 'default',
+        taxpayerUserId: 'u1',
+        taxYear: 2025,
+        filingStatus: 'single',
+        efileStatus: 'draft',
+        adjustedGrossIncome: 5000000,
+        taxableIncome: 3000000,
+        totalTax: 300000,
+        refundAmount: 0,
+        form1040Data: {
+          taxpayerInfo: { firstName: 'Pat', lastName: 'Test', ssn: '900-70-0101', age: 30 },
+          address: { street: '1 Main St', city: 'Baltimore', state: 'MD', zipCode: '21201' },
+          deductions: { usedStandardDeduction: false, itemizedDeductions: { total: 2000000 } },
+        },
+      } as never);
+      const getMdSpy = vi.spyOn(storage, 'getMarylandTaxReturnByFederalId').mockResolvedValueOnce({
+        id: 'md-1',
+        federalReturnId: 'ret-itemized',
+        countyCode: 'BALC',
+        marylandAGI: 5000000,
+        marylandTax: 150000,
+        countyTax: 90000,
+        stateRefund: 0,
+        form502Data: { countyName: 'Baltimore City', marylandResident: true },
+      } as never);
+      const updateFedSpy = vi.spyOn(storage, 'updateFederalTaxReturn').mockResolvedValue({} as never);
+      const updateMdSpy = vi.spyOn(storage, 'updateMarylandTaxReturn').mockResolvedValue({} as never);
+      const mdGenSpy = vi.spyOn(Form502XmlGenerator.prototype, 'generateForm502XML').mockResolvedValueOnce('<Form502/>');
+      const { EFileQueueService } = await import('../../server/filing/eFileQueueService');
+      const service = new EFileQueueService();
+      vi.spyOn(service as unknown as { validateTaxReturn: () => Promise<{ isValid: boolean; errors: [] }> }, 'validateTaxReturn')
+        .mockResolvedValueOnce({ isValid: true, errors: [] });
+
+      const result = await service.submitForEFile('ret-itemized');
+      expect(result.success).toBe(true);
+      expect(mdGenSpy).toHaveBeenCalledTimes(1);
+      const fedArg = mdGenSpy.mock.calls[0]?.[2] as { deductionBreakdown?: { usedStandardDeduction?: boolean } };
+      expect(fedArg.deductionBreakdown?.usedStandardDeduction).toBe(false);
+
+      getFedSpy.mockRestore();
+      getMdSpy.mockRestore();
+      updateFedSpy.mockRestore();
+      updateMdSpy.mockRestore();
+      mdGenSpy.mockRestore();
+    });
   });
 });

@@ -98,17 +98,22 @@ export interface LinkProps {
   to: string;
   children: ReactNode;
   className?: string;
+  style?: React.CSSProperties;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
   'aria-current'?: React.AriaAttributes['aria-current'];
 }
 
-export function Link({ to, children, className, ...rest }: LinkProps) {
+export function Link({ to, children, className, style, onClick, ...rest }: LinkProps) {
   const { navigate } = useRouter();
   const normalized = to.startsWith('/') ? to : `/${to}`;
   return (
     <a
       href={`#${normalized}`}
       className={className}
+      style={style}
       onClick={(e) => {
+        onClick?.(e);
+        if (e.defaultPrevented) return;
         // Let modified clicks (new tab) behave normally.
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();

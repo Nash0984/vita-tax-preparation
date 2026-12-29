@@ -152,6 +152,11 @@ describe('Stage 7 seasonal retention on restricted PostgreSQL', () => {
       VALUES
         ('ans-a', 'tenant-a', 'ret-a', 'taxpayer', 'u-a', '{"ct":"1","tag":"2","kid":"k"}'::jsonb, '2026-02-15T12:00:00Z', '2026-08-31T23:59:59Z'),
         ('ans-b', 'tenant-b', 'ret-b', 'taxpayer', 'u-b', '{"ct":"1","tag":"2","kid":"k"}'::jsonb, '2026-02-15T12:00:00Z', '2026-08-31T23:59:59Z');
+      INSERT INTO jawn_vita_efile_diy.pa_tax_returns
+        (id, tenant_id, federal_return_id, tax_year, status, pa_input, pa_result, created_by, retain_until)
+      VALUES
+        ('pa-a', 'tenant-a', 'ret-a', 2025, 'draft', '{}'::jsonb, '{}'::jsonb, 'coord-a', '2026-08-31T23:59:59Z'),
+        ('pa-b', 'tenant-b', 'ret-b', 2025, 'draft', '{}'::jsonb, '{}'::jsonb, 'coord-b', '2026-08-31T23:59:59Z');
     `);
 
     const purged = await withTenantDatabaseContext('tenant-a', () =>
@@ -163,12 +168,14 @@ describe('Stage 7 seasonal retention on restricted PostgreSQL', () => {
       carryforwardIndexes: 1,
       carryforwardLookups: 0,
       clientAnswers: 1,
+      paTaxReturns: 1,
     });
 
     // Cross-tenant rows remain completely intact under Force RLS.
     expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.form8879_ceremonies WHERE tenant_id = 'tenant-b'`)).toBe('1');
     expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.form8879_signature_requests WHERE tenant_id = 'tenant-b'`)).toBe('1');
     expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.return_client_answers WHERE tenant_id = 'tenant-b'`)).toBe('1');
+    expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.pa_tax_returns WHERE tenant_id = 'tenant-b'`)).toBe('1');
 
     // Audit row recorded with tenant-a and VITA_SEASONAL_PURGE_COMPLETED.
     expect(sql(`SELECT count(*) FROM jawn_vita_efile_diy.audit_logs WHERE tenant_id = 'tenant-a' AND action = 'VITA_SEASONAL_PURGE_COMPLETED'`)).toBe('1');

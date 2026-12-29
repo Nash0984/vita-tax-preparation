@@ -194,6 +194,9 @@ export class FakeDb {
         lim = n;
         return builder;
       },
+      for(_mode?: string) {
+        return builder;
+      },
       then(resolve: (v: Row[]) => any, reject?: (e: any) => any) {
         try {
           return Promise.resolve(run()).then(resolve, reject);

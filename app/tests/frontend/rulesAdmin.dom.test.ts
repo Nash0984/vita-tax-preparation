@@ -20,9 +20,10 @@ vi.mock('../../source/lib/api', () => ({
   ApiError: FakeApiError,
   errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'x'),
 }));
+const hasRoleMock = vi.hoisted(() => vi.fn(() => true));
 vi.mock('../../source/lib/auth', () => ({
   useAuth: () => ({ user: { role: 'vita_site_coordinator', roles: ['vita_site_coordinator'] }, loading: false }),
-  hasRole: () => true,
+  hasRole: () => hasRoleMock(),
 }));
 vi.mock('react-helmet-async', () => ({ Helmet: () => null }));
 
@@ -33,6 +34,7 @@ let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
   get.mockReset();
+  hasRoleMock.mockReturnValue(true);
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -80,5 +82,14 @@ describe('VitaRulesAdmin when loading fails for another reason', () => {
     expect(text()).toContain('Tax rules could not be loaded');
     expect(text()).toContain('The rules service is down');
     expect(text()).not.toContain('No VITA drafts are waiting for review');
+  });
+});
+
+describe('VitaRulesAdmin when the user is not an administrator', () => {
+  it('shows the access required message without spinning or calling the API', async () => {
+    hasRoleMock.mockReturnValue(false);
+    await render();
+    expect(text()).toContain('Administrator access required');
+    expect(get).not.toHaveBeenCalled();
   });
 });

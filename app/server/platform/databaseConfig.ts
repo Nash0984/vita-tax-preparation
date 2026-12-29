@@ -14,6 +14,19 @@ export interface VitaDatabaseEnvironment {
   JAWN_VITA_EFILE_DIY_DB_USER?: string;
   JAWN_VITA_EFILE_DIY_DB_PASSWORD?: string;
   JAWN_VITA_EFILE_DIY_DB_SSL_MODE?: string;
+  JAWN_VITA_EFILE_DIY_DB_POOL_MAX?: string;
+}
+
+function poolMax(environment: VitaDatabaseEnvironment): number {
+  const raw = environment.JAWN_VITA_EFILE_DIY_DB_POOL_MAX?.trim();
+  if (!raw) return 20;
+  if (!/^\d+$/u.test(raw)) {
+    throw new Error(
+      '[jawn_vita_efile_diy] JAWN_VITA_EFILE_DIY_DB_POOL_MAX must be an integer between 2 and 100.',
+    );
+  }
+  const parsed = Number(raw);
+  return Math.min(100, Math.max(2, parsed));
 }
 
 function requiredSetting(
@@ -85,7 +98,7 @@ function runtimeSsl(
   const mode =
     environment.JAWN_VITA_EFILE_DIY_DB_SSL_MODE ??
     (isLocalHost(host) ? 'disable' : privateNetwork ? 'require' : 'verify-full');
-  if (mode === 'verify-full' && !privateNetwork) return { rejectUnauthorized: true };
+  if (mode === 'verify-full') return { rejectUnauthorized: true };
   // Render and Railway private networks: encrypted, certificate not verified. Only for those hosts.
   if (mode === 'require' && privateNetwork) return { rejectUnauthorized: false };
   if (mode === 'disable' && isLocalHost(host)) return false;
@@ -125,7 +138,12 @@ export function createVitaPoolConfig(
     password,
     ssl: runtimeSsl(environment, host),
     options: `-c search_path=${VITA_DATABASE_NAME},pg_catalog`,
+    max: poolMax(environment),
     connectionTimeoutMillis: 8_000,
     idleTimeoutMillis: 30_000,
+    statement_timeout: 30_000,
+    lock_timeout: 10_000,
+    idle_in_transaction_session_timeout: 30_000,
+    application_name: 'jawn-vita-runtime',
   };
 }

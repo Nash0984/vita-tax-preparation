@@ -151,7 +151,8 @@ router.patch('/cases/:id', async(req,res,next)=>{try{
       filing_deadline:['filed_by_deadline','extension_confirmed','referred_out'],
       other:['resolved','referred_out'],
     };
-    if (!input.resolutionCode || !valid[item.category]?.includes(input.resolutionCode)) fail(400, 'Invalid resolution code for category');
+    const effectiveCode = input.resolutionCode ?? item.resolutionCode;
+    if (!effectiveCode || !valid[item.category]?.includes(effectiveCode)) fail(400, 'Invalid resolution code for category');
   }
   if(status==='closed') patch.closedAt=new Date();
   const row=(await db.update(postFilingCases).set(patch).where(and(eq(postFilingCases.id,item.id),eq(postFilingCases.tenantId,tenant(req)))).returning())[0];

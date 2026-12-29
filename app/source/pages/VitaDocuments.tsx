@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
@@ -50,6 +50,9 @@ export default function VitaDocuments() {
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [uploadPhase, setUploadPhase] = useState<string | null>(null);
   const [requestId, setRequestId] = useState('');
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const activeXhrRef = useRef<XMLHttpRequest | null>(null);
+  const mountedRef = useRef(true);
 
   const load = useCallback(async () => {
     setError(null);
@@ -58,9 +61,11 @@ export default function VitaDocuments() {
         api.get<{ documents?: DocumentRecord[] }>('/api/tax/documents'),
         api.get<{ requests?: DocumentRequest[] }>('/api/tax/document-requests'),
       ]);
+      if (!mountedRef.current) return;
       setDocuments(documentResult.documents ?? []);
       setRequests(requestResult.requests ?? []);
     } catch (reason) {
+      if (!mountedRef.current) return;
       setError(errorMessage(reason));
       setDocuments([]);
       setRequests([]);
@@ -68,7 +73,13 @@ export default function VitaDocuments() {
   }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     void load();
+    return () => {
+      mountedRef.current = false;
+      activeXhrRef.current?.abort();
+      activeXhrRef.current = null;
+    };
   }, [load]);
 
   function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -100,7 +111,7 @@ export default function VitaDocuments() {
       );
       setUploadPhase('Uploading securely…');
       await putFile(signed.uploadURL, selectedFile, (progress) => {
-        setUploadProgress(progress);
+        if (mountedRef.current) setUploadProgress(progress);
       });
       setUploadPhase('Registering document…');
        await api.post('/api/tax/documents', {
@@ -112,18 +123,19 @@ export default function VitaDocuments() {
         objectPath: signed.objectPath,
         uploadCapability: signed.uploadCapability,
       });
+      if (!mountedRef.current) return;
       setSelectedFile(null);
-      const input = document.getElementById('upload-file') as HTMLInputElement | null;
-      if (input) input.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = '';
       setRequestId('');
       setUploadProgress(null);
       setUploadPhase('Upload complete.');
       await load();
     } catch (reason) {
+      if (!mountedRef.current) return;
       setUploadError(errorMessage(reason));
       setUploadPhase(null);
     } finally {
-      setUploading(false);
+      if (mountedRef.current) setUploading(false);
     }
   }
 
@@ -134,6 +146,7 @@ export default function VitaDocuments() {
   ): Promise<void> {
     return new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
+      activeXhrRef.current = request;
       request.open('PUT', uploadURL);
       request.setRequestHeader(
         'Content-Type',
@@ -145,11 +158,18 @@ export default function VitaDocuments() {
         }
       };
       request.onload = () => {
+        activeXhrRef.current = null;
         if (request.status >= 200 && request.status < 300) resolve();
         else reject(new Error(`Secure upload failed (${request.status}).`));
       };
-      request.onerror = () => reject(new Error('Secure upload could not reach storage.'));
-      request.onabort = () => reject(new Error('Secure upload was cancelled.'));
+      request.onerror = () => {
+        activeXhrRef.current = null;
+        reject(new Error('Secure upload could not reach storage.'));
+      };
+      request.onabort = () => {
+        activeXhrRef.current = null;
+        reject(new Error('Secure upload was cancelled.'));
+      };
       request.send(file);
     });
   }
@@ -182,6 +202,7 @@ export default function VitaDocuments() {
 
         <Card title="Add a document">
           <Input
+            ref={fileInputRef}
             label="Choose a file"
             type="file"
             id="upload-file"

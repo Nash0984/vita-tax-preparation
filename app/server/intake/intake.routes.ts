@@ -3,7 +3,7 @@ import { and, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../platform/db';
 import { federalTaxReturns, users, vitaIntakeSessions } from '@shared/schema';
-import { getVolunteerCertifications, volunteerQualifiesForDuty } from '../tax/certificationAuthority.service';
+import { getVolunteerCertifications, getCertificationsForVolunteers, volunteerQualifiesForDuty } from '../tax/certificationAuthority.service';
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { defaultTaxYear } from '@shared/taxYears';
@@ -245,15 +245,19 @@ router.get('/volunteers', requireRole(...ASSIGN_ROLES), async (req, res, next) =
       .from(users)
       .where(and(eq(users.tenantId, ctx.tenantId), eq(users.role, 'vita_preparer'), eq(users.active, true)))
       .orderBy(users.username);
-    const volunteers = [];
-    for (const preparer of preparers) {
-      const certifications = await getVolunteerCertifications(preparer.id, ctx.tenantId);
-      volunteers.push({
-        id: preparer.id,
-        username: preparer.username,
-        qualified: volunteerQualifiesForDuty(preparer, 'vita_preparer', certifications),
-      });
-    }
+    const certificationsByVolunteer = await getCertificationsForVolunteers(
+      preparers.map((preparer) => preparer.id),
+      ctx.tenantId,
+    );
+    const volunteers = preparers.map((preparer) => ({
+      id: preparer.id,
+      username: preparer.username,
+      qualified: volunteerQualifiesForDuty(
+        preparer,
+        'vita_preparer',
+        certificationsByVolunteer.get(preparer.id) ?? [],
+      ),
+    }));
     res.json({ volunteers });
   } catch (err) {
     next(err);

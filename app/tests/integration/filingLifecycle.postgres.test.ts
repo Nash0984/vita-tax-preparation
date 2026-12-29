@@ -296,7 +296,7 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     delete env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL; // The web process refuses to start with the owner address.
     expect(sql('SELECT migration_id FROM jawn_vita_efile_diy._migration_runner_history ORDER BY migration_id')).toBe(ledger);
 
-    const hash = hashPassword(password);
+    const hash = await hashPassword(password);
     sql(`INSERT INTO jawn_vita_efile_diy.users (id, username, password_hash, role, tenant_id)
       VALUES ('payer', 'payer', '${hash}', 'taxpayer', 'smoke'),
         ('preparer', 'preparer', '${hash}', 'vita_preparer', 'smoke'),

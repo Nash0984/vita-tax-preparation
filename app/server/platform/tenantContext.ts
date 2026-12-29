@@ -5,12 +5,15 @@
 
 import type { Request, Response, NextFunction } from 'express';
 import { beginTenantDatabaseContext } from './db';
+import { createLogger } from './logger.service';
 import {
   requestTransactionFailed,
   runAfterRollbackTasks,
 } from './requestTransactionState';
 
 export { requestTransactionFailed } from './requestTransactionState';
+
+const log = createLogger('tenantContext');
 
 export function requireProductTenantId(
   tenantId: string | null | undefined,
@@ -56,7 +59,10 @@ export async function tenantContext(
             if (failed) await runAfterRollbackTasks(req);
             if (!disconnected && !res.destroyed) callOriginalEnd(...args);
           } catch (error) {
-            console.error('Failed to finalize tenant database transaction', error);
+            log.error('Failed to finalize tenant database transaction', {
+              requestId: req.requestId,
+              error,
+            });
             if (!disconnected && !res.destroyed && !res.headersSent) {
               res.statusCode = 503;
               res.removeHeader('Content-Length');
@@ -84,10 +90,10 @@ export async function tenantContext(
         if (res.writableEnded || ending) return;
         ending = true;
         void context.finalize('rollback').catch((error: unknown) => {
-          console.error(
-            'Failed to roll back disconnected tenant transaction',
+          log.error('Failed to roll back disconnected tenant transaction', {
+            requestId: req.requestId,
             error,
-          );
+          });
         });
       });
       context.run(next);

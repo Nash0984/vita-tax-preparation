@@ -217,7 +217,7 @@ export default function Form8879Sign({ returnId }: { returnId: string }) {
 
       {canAttest ? (
         <Card title="ERO attestation">
-          <p>Both signatures are in. Choose a 5-digit PIN. It is stored encrypted and is not shown again.</p>
+          <p>{status.spouseRequired ? 'Both signatures are in.' : 'Your signature is in.'} Choose a 5-digit PIN. It is stored encrypted and is not shown again.</p>
           <Input
             label="ERO PIN (5 digits)"
             type="password"

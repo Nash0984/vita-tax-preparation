@@ -26,6 +26,10 @@ vi.mock('../../server/platform/db', () => ({
   getPool: () => ({}),
   closeDatabase: async () => {},
   getCurrentTenantId: () => 'agency-test-1',
+  withTenantDatabaseContext: async (
+    _tenantId: string,
+    fn: () => Promise<unknown>,
+  ) => fn(),
 }));
 
 import {

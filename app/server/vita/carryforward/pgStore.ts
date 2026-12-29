@@ -4,11 +4,21 @@
  * Call inside `withTenantDatabaseContext`: row-level security then limits every
  * statement to that tenant. Tables: migration 0009_ssn_blind_index.sql.
  */
+import crypto from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import { db } from '../../platform/db';
 import type { CarryforwardStore } from './carryforward.service';
 
 type Row = Record<string, unknown>;
+
+function lookupLockKey(tenantId: string, actorId: string): string {
+  return crypto
+    .createHash('sha256')
+    .update(`jawn_vita_efile_diy:carryforward:${tenantId}:${actorId}`, 'utf8')
+    .digest()
+    .readBigInt64BE(0)
+    .toString();
+}
 
 async function rows(query: ReturnType<typeof sql>): Promise<Row[]> {
   const result = (await db.execute(query)) as unknown as { rows: Row[] };
@@ -43,6 +53,8 @@ export function createPgCarryforwardStore(): CarryforwardStore {
     },
 
     async countLookups({ tenantId, actorId, since }) {
+      const lockKey = lookupLockKey(tenantId, actorId);
+      await db.execute(sql`SELECT pg_advisory_xact_lock(${lockKey}::bigint)`);
       const found = await rows(sql`
         SELECT count(*)::int AS n FROM jawn_vita_efile_diy.vita_carryforward_lookups
          WHERE tenant_id = ${tenantId} AND actor_user_id = ${actorId} AND looked_up_at > ${since}`);

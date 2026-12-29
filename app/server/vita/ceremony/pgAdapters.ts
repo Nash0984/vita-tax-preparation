@@ -123,12 +123,29 @@ export function createPgForm8879Store(options: PgStoreOptions): Form8879Store {
     },
 
     async updateAttestationIfStatus(returnId, expected, patch) {
-      const updated = await rows(sql`
-        UPDATE jawn_vita_efile_diy.form8879_ceremonies SET ${setClause(patch)}
-         WHERE federal_return_id = ${returnId}
-           AND status IN (${sql.join(expected.map((status) => sql`${status}`), sql`, `)})
-        RETURNING id`);
-      return updated.length > 0;
+      const inTenantTx =
+        (db as unknown as Record<symbol, unknown>)[
+          Symbol.for('jawn.vita.tenantDatabaseActive')
+        ] === true;
+      const runUpdate = () =>
+        rows(sql`
+          UPDATE jawn_vita_efile_diy.form8879_ceremonies SET ${setClause(patch)}
+           WHERE federal_return_id = ${returnId}
+             AND status IN (${sql.join(expected.map((status) => sql`${status}`), sql`, `)})
+          RETURNING id`);
+      if (!inTenantTx) {
+        return (await runUpdate()).length > 0;
+      }
+      await db.execute(sql`SAVEPOINT form8879_status_sync`);
+      try {
+        const updated = await runUpdate();
+        await db.execute(sql`RELEASE SAVEPOINT form8879_status_sync`);
+        return updated.length > 0;
+      } catch (error) {
+        await db.execute(sql`ROLLBACK TO SAVEPOINT form8879_status_sync`);
+        await db.execute(sql`RELEASE SAVEPOINT form8879_status_sync`);
+        throw error;
+      }
     },
   };
 }

@@ -45,6 +45,22 @@ export async function deliverBenefitScreeningReferral(
       { code: 'INTEGRATION_NOT_CONFIGURED', statusCode: 503 },
     );
   }
+  let parsedEndpoint: URL;
+  try {
+    parsedEndpoint = new URL(endpoint);
+  } catch {
+    throw Object.assign(new Error('VITA-to-IEE referral endpoint URL is invalid'), {
+      code: 'INTEGRATION_INVALID_URL',
+      statusCode: 503,
+    });
+  }
+  const isLocalhost = ['localhost', '127.0.0.1', '::1'].includes(parsedEndpoint.hostname.toLowerCase());
+  if (parsedEndpoint.protocol !== 'https:' && !(parsedEndpoint.protocol === 'http:' && isLocalhost)) {
+    throw Object.assign(new Error('VITA-to-IEE referral endpoint must use HTTPS outside localhost'), {
+      code: 'INTEGRATION_INSECURE_URL',
+      statusCode: 503,
+    });
+  }
   const body = JSON.stringify({ referral });
   const timestamp = String(Date.now());
   const nonce = randomUUID();
@@ -60,6 +76,8 @@ export async function deliverBenefitScreeningReferral(
       'x-jawn-nonce': nonce,
       'x-jawn-signature': signature,
     },
+    redirect: 'manual',
+    signal: AbortSignal.timeout(10_000),
     body,
   });
   const responseBody = await response.json().catch(() => ({}));

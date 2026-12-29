@@ -1,4 +1,9 @@
-import { createDemoSignInLimiter, createLoginLimiter } from './authRateLimit';
+import {
+  createAuthorityLimiter,
+  createDemoSignInLimiter,
+  createLoginLimiter,
+  createMfaLimiter,
+} from './authRateLimit';
 import { Router, type Request, type Response } from 'express';
 import {
   constantTimeSecretMatches,
@@ -13,6 +18,7 @@ import {
   regenerateSession,
   logoutHandler,
   meHandler,
+  PENDING_MFA_TTL_MS,
   requireAuth,
 } from '../identity/auth';
 import { requireRole, roleRequiresPasskey } from './rbac';
@@ -32,6 +38,9 @@ import {createPasswordPolicyHandlers} from './passwordPolicy.handlers';
 import demoRoutes from './demoMode';
 
 const router = Router();
+const authorityAppointmentLimiter = createAuthorityLimiter();
+const authorityActivationLimiter = createAuthorityLimiter();
+const mfaLimiter = createMfaLimiter();
 // The former public first-user endpoint is intentionally retired. Authority
 // begins with an operator ceremony, not possession of a setup token.
 router.all('/initial-admin', (_req, res) => {
@@ -59,7 +68,7 @@ const appointmentSchema = z.object({
   appointedBy: z.string().trim().min(3).max(255),
 });
 
-router.post('/authority/appointments', async (req, res, next) => {
+router.post('/authority/appointments', authorityAppointmentLimiter, async (req, res, next) => {
   try {
     if (
       !constantTimeSecretMatches(
@@ -94,7 +103,7 @@ router.post('/authority/appointments', async (req, res, next) => {
   }
 });
 
-router.post('/authority/invitations/activate', async (req, res, next) => {
+router.post('/authority/invitations/activate', authorityActivationLimiter, async (req, res, next) => {
   try {
     const parsed = z
       .object({
@@ -113,6 +122,7 @@ router.post('/authority/invitations/activate', async (req, res, next) => {
     // The new administrator is not signed in until the passkey is bound.
     await regenerateSession(req);
     req.session.pendingMfaUserId = user.id;
+    req.session.pendingMfaExpiresAt = Date.now() + PENDING_MFA_TTL_MS;
     req.session.productId = VITA_PRODUCT_ID;
     req.session.mfaVerified = false;
     const registrationOptions = await beginWebAuthnRegistration(user.id, user.tenantId);
@@ -140,12 +150,22 @@ interface PasskeyRegistrant {
   readonly user?: { readonly id: string; readonly sessionVersion: number };
 }
 
+function isPendingMfaActive(req: Request): boolean {
+  const expiresAt = req.session?.pendingMfaExpiresAt;
+  if (typeof expiresAt === 'number' && expiresAt <= Date.now()) {
+    req.session.pendingMfaUserId = undefined;
+    req.session.pendingMfaExpiresAt = undefined;
+    return false;
+  }
+  return true;
+}
+
 async function passkeyRegistrant(req: Request): Promise<PasskeyRegistrant | null> {
   if (req.user && req.session?.mfaVerified === true && roleRequiresPasskey(req.user.role)) {
     return { id: req.user.id, tenantId: req.user.tenantId, pending: false };
   }
   const pendingId = req.session?.pendingMfaUserId;
-  if (!pendingId) return null;
+  if (!pendingId || !isPendingMfaActive(req)) return null;
   const user = await storage.getAuthenticationUserById(pendingId);
   if (!user || !user.active || !roleRequiresPasskey(user.role) || user.mfaEnrolledAt) return null;
   return { id: user.id, tenantId: user.tenantId, pending: true, user };
@@ -153,7 +173,7 @@ async function passkeyRegistrant(req: Request): Promise<PasskeyRegistrant | null
 
 async function pendingPasskeyUser(req: Request) {
   const userId = req.session?.pendingMfaUserId;
-  if (!userId) return { error: 'MFA_LOGIN_REQUIRED' as const };
+  if (!userId || !isPendingMfaActive(req)) return { error: 'MFA_LOGIN_REQUIRED' as const };
   const user = await storage.getAuthenticationUserById(userId);
   if (!user || !user.active || !roleRequiresPasskey(user.role)) {
     return { error: 'INVALID_CREDENTIALS' as const };
@@ -178,10 +198,11 @@ async function signInWithPasskey(
   req.session.userSessionVersion = user.sessionVersion;
   req.session.productId = VITA_PRODUCT_ID;
   req.session.pendingMfaUserId = undefined;
+  req.session.pendingMfaExpiresAt = undefined;
   req.session.mfaVerified = true;
 }
 
-router.get('/mfa/registration/options', async (req, res, next) => {
+router.get('/mfa/registration/options', mfaLimiter, async (req, res, next) => {
   try {
     const registrant = await passkeyRegistrant(req);
     if (!registrant) {
@@ -193,7 +214,7 @@ router.get('/mfa/registration/options', async (req, res, next) => {
     next(error);
   }
 });
-router.post('/mfa/registration/verify', async (req, res, next) => {
+router.post('/mfa/registration/verify', mfaLimiter, async (req, res, next) => {
   try {
     const registrant = await passkeyRegistrant(req);
     if (!registrant) {
@@ -207,7 +228,7 @@ router.post('/mfa/registration/verify', async (req, res, next) => {
     next(error);
   }
 });
-router.get('/mfa/authentication/options', async (req, res, next) => {
+router.get('/mfa/authentication/options', mfaLimiter, async (req, res, next) => {
   try {
     const pending = await pendingPasskeyUser(req);
     if (!pending.user) {
@@ -219,7 +240,7 @@ router.get('/mfa/authentication/options', async (req, res, next) => {
     next(error);
   }
 });
-router.post('/mfa/authentication/verify', async (req, res, next) => {
+router.post('/mfa/authentication/verify', mfaLimiter, async (req, res, next) => {
   try {
     const pending = await pendingPasskeyUser(req);
     if (!pending.user) {

@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../identity/auth';
 import {
@@ -17,7 +17,7 @@ export const TaxScreenerQuerySchema = z.object({
 
 router.use(requireAuth);
 
-router.get('/screener-params', async (req: Request, res: Response) => {
+router.get('/screener-params', async (req: Request, res: Response, next: NextFunction) => {
   const parsed = TaxScreenerQuerySchema.safeParse(req.query);
   if (!parsed.success) {
     return res.status(422).json({
@@ -55,7 +55,7 @@ router.get('/screener-params', async (req: Request, res: Response) => {
         error: { code: error.code, message: error.message, requestId: req.requestId },
       });
     }
-    throw error;
+    return next(error);
   }
 });
 

@@ -145,4 +145,21 @@ describe('demo data reset on sign-in', () => {
     expect((await signIn(app)).status).toBeGreaterThanOrEqual(500);
     expect(deps.startSession).not.toHaveBeenCalled();
   });
+
+  it('coalesces concurrent sign-ins behind one in-flight reset', async () => {
+    const { app, deps } = build(ON);
+    let releaseReset!: () => void;
+    (deps.resetData as ReturnType<typeof vi.fn>).mockImplementation(
+      () => new Promise<void>((resolve) => { releaseReset = resolve; }),
+    );
+    const first = signIn(app).then((res) => res);
+    const second = signIn(app).then((res) => res);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    expect(deps.resetData).toHaveBeenCalledTimes(1);
+    releaseReset();
+    const [r1, r2] = await Promise.all([first, second]);
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(deps.resetData).toHaveBeenCalledTimes(1);
+  });
 });

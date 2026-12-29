@@ -15,7 +15,7 @@
 type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 const SENSITIVE_KEY_RE =
-  /ssn|social|ein|itin|dob|dateofbirth|bankaccount|routing|address|firstname|lastname|wages|agi|income/i;
+  /ssn|social|ein|itin|dob|date_?of_?birth|birth_?date|bank_?account|account_?number|depositor_?account|routing|address|first_?name|last_?name|typed_?name|email|phone|wages|agi|income|password|passphrase|secret|token|cookie|authorization|ero_?pin|(^|_)pin($|_)|signature|form1040_?xml|(^|_)xml($|_)/i;
 
 // Social Security number: 9 digits, or 3-2-4 groups split by dash, space or dot.
 // Same pattern as jawn-iee's PiiMaskingUtils SSN_PATTERN.
@@ -103,6 +103,7 @@ export function redact(
   if (value === null || typeof value !== 'object') return redactScalar(value);
   if (value instanceof Date) return value.toISOString();
   if (value instanceof Error) return redactError(value);
+  if (Buffer.isBuffer(value) || ArrayBuffer.isView(value)) return '[REDACTED-BINARY]';
   return redactObject(value, seen);
 }
 
