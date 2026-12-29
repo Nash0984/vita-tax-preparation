@@ -81,39 +81,35 @@ export default function PracticeBanner({
 
   return (
     <div className="practice-banner" role="note">
-      <div>
-        <strong>Practice site.</strong> Do not enter real information. Every household here is made up, and nothing is sent to the IRS.
-      </div>
-      {showSwitcher ? (
-        <div
-          className="row"
-          role="group"
-          aria-label="Switch practice role"
-          style={{
-            justifyContent: 'center',
-            gap: '0.5rem',
-            marginTop: '0.5rem',
-            flexWrap: 'wrap',
-          }}
-        >
-          <span style={{ fontWeight: 600 }}>Switch role:</span>
-          {personas.map((persona) => {
-            const active = currentUsername === `demo.${persona.key}`;
-            return (
-              <Button
-                key={persona.key}
-                variant={active ? 'primary' : 'secondary'}
-                disabled={active || (busyKey !== null && busyKey !== persona.key)}
-                loading={busyKey === persona.key}
-                aria-current={active ? 'true' : undefined}
-                onClick={() => void handleSwitch(persona)}
-              >
-                {persona.label.replace(/^Demo\s+/i, '')}
-              </Button>
-            );
-          })}
+      <div className="practice-banner-inner">
+        <div className="practice-banner-copy">
+          <strong>Practice site.</strong> Do not enter real information. Every household here is made up, and nothing is sent to the IRS.
         </div>
-      ) : null}
+        {showSwitcher ? (
+          <div
+            className="practice-switcher"
+            role="group"
+            aria-label="Switch practice role"
+          >
+            <span className="practice-switcher-label">Switch role:</span>
+            {personas.map((persona) => {
+              const active = currentUsername === `demo.${persona.key}`;
+              return (
+                <Button
+                  key={persona.key}
+                  variant={active ? 'primary' : 'secondary'}
+                  disabled={active || (busyKey !== null && busyKey !== persona.key)}
+                  loading={busyKey === persona.key}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={() => void handleSwitch(persona)}
+                >
+                  {persona.label.replace(/^Demo\s+/i, '')}
+                </Button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

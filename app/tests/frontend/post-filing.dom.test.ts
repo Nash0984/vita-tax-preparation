@@ -6,6 +6,8 @@ import { act } from 'react';
 import PostFilingDashboard from '../../source/pages/post-filing/Dashboard';
 import PostFilingCaseDetail from '../../source/pages/post-filing/CaseDetail';
 
+vi.mock('react-helmet-async', () => ({ Helmet: () => null }));
+
 vi.mock('../../source/lib/auth', () => ({
   useAuth: vi.fn(() => ({ user: { id: 'u1', role: 'taxpayer' } })),
   hasRole: vi.fn((user, roles) => roles.includes(user?.role)),

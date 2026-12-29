@@ -4,6 +4,7 @@ import { hasRole, useAuth } from './lib/auth';
 import { Spinner, Alert, Button } from './components/ui-lite';
 import { Link } from './lib/router';
 import Layout from './components/Layout';
+import ErrorBoundary from './components/ErrorBoundary';
 import Login from './pages/Login';
 import InitialAdminSetup from './pages/InitialAdminSetup';
 import TaxpayerDashboard from './pages/TaxpayerDashboard';
@@ -212,15 +213,14 @@ function PathWithIdRoutes({ path }: { path: string }) {
   return <NotFound />;
 }
 
-function Routes() {
-  const { path } = useRouter();
+function Routes({ pathname }: { pathname: string }) {
   const { user, loading } = useAuth();
 
-  const publicPage = PUBLIC_PAGES[path];
+  const publicPage = PUBLIC_PAGES[pathname];
   if (publicPage) return <>{publicPage()}</>;
 
   // Landing: send signed-in users to their role's home workspace, others to sign in.
-  if (path === '/' || path === '') {
+  if (pathname === '/' || pathname === '') {
     if (loading) return <Spinner label="Loading" />;
     if (!user) return <Login />;
     if (hasRole(user, ['vita_site_coordinator', 'admin'])) return <SignedInPage page={() => <VitaSiteAdmin />} />;
@@ -229,17 +229,21 @@ function Routes() {
     return <SignedInPage page={() => <TaxpayerDashboard />} />;
   }
 
-  const signedIn = SIGNED_IN_PAGES[path];
+  const signedIn = SIGNED_IN_PAGES[pathname];
   if (signedIn) return <SignedInPage {...signedIn} />;
   // The key starts the page afresh for each id. Without it, going from one household's address
   // straight to another's keeps the first one's return, and a save would overwrite it.
-  return <PathWithIdRoutes key={path} path={path} />;
+  return <PathWithIdRoutes key={pathname} path={pathname} />;
 }
 
 export default function App() {
+  const { path } = useRouter();
+  const pathname = path.split('?')[0] || '/';
   return (
     <Layout>
-      <Routes />
+      <ErrorBoundary key={pathname}>
+        <Routes pathname={pathname} />
+      </ErrorBoundary>
     </Layout>
   );
 }

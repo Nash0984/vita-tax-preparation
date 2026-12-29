@@ -48,6 +48,7 @@ export default function EitcInteractiveAtlas() {
   const [joint, setJoint] = useState(false);
   const [result, setResult] = useState<Scenario | null>(null);
   const [scenarioError, setScenarioError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +67,8 @@ export default function EitcInteractiveAtlas() {
 
   async function onCompute(e: FormEvent) {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
     setScenarioError(null);
     setResult(null);
     const earned = Number(scenario.earnedIncome || 0);
@@ -82,6 +85,8 @@ export default function EitcInteractiveAtlas() {
       );
     } catch (err) {
       setScenarioError(err instanceof ApiError ? err.message : errorMessage(err));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -173,7 +178,7 @@ export default function EitcInteractiveAtlas() {
         </>
       ) : null}
 
-      <form onSubmit={onCompute} aria-label="Try an earned income credit scenario">
+      <form onSubmit={onCompute} noValidate aria-label="Try an earned income credit scenario">
         <Card title="Try a scenario (practice numbers only)">
           <div className="row">
             <Select
@@ -187,7 +192,7 @@ export default function EitcInteractiveAtlas() {
             <Input label="Investment income" type="number" min="0" value={scenario.investmentIncome} onChange={(e) => setScenario((s) => ({ ...s, investmentIncome: e.target.value }))} />
           </div>
           <Checkbox label="Married filing jointly" checked={joint} onChange={(e) => setJoint(e.target.checked)} />
-          <Button type="submit" disabled={!scenario.earnedIncome}>
+          <Button type="submit" loading={busy} disabled={!scenario.earnedIncome || busy}>
             Find the credit
           </Button>
           {scenarioError ? (
@@ -195,14 +200,16 @@ export default function EitcInteractiveAtlas() {
               <p>{scenarioError}</p>
             </Alert>
           ) : null}
-          {result ? (
-            <div aria-live="polite">
-              <p>
-                <strong>{usd(result.credit)}</strong> - {REASONS[result.reason]}
-              </p>
-              <p className="muted">{result.notice}</p>
-            </div>
-          ) : null}
+          <div aria-live="polite" aria-atomic="true">
+            {result ? (
+              <div>
+                <p>
+                  <strong className="tabular-nums">{usd(result.credit)}</strong> - {REASONS[result.reason]}
+                </p>
+                <p className="muted">{result.notice}</p>
+              </div>
+            ) : null}
+          </div>
         </Card>
       </form>
     </>

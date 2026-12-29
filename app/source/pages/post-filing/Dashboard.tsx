@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { useAuth, hasRole } from '../../lib/auth';
 import {
   getCases,
@@ -47,14 +48,11 @@ export default function PostFilingDashboard() {
   ]);
   const isCoordOrAdmin = hasRole(user, ['vita_site_coordinator', 'admin']);
 
-  const [dashboardLang, setDashboardLang] = useState<string>('en');
-
-  useEffect(() => {
-    if (typeof navigator !== 'undefined') {
-      const isEs = navigator.language.toLowerCase().startsWith('es');
-      setDashboardLang(isEs ? 'es' : 'en');
-    }
-  }, []);
+  const [dashboardLang, setDashboardLang] = useState<string>(() =>
+    typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es')
+      ? 'es'
+      : 'en',
+  );
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -98,14 +96,20 @@ export default function PostFilingDashboard() {
 
   if (loading && !data) {
     return (
-      <div className="pf-wrapper">
+      <div className="pf-wrapper" lang={dashboardLang}>
+        <Helmet>
+          <title>{ui.dashboardTitle} - VITA Tax Filing</title>
+        </Helmet>
         <Spinner label={ui?.loadingCases || 'Loading cases...'} />
       </div>
     );
   }
 
   return (
-    <div className="pf-wrapper">
+    <div className="pf-wrapper" lang={dashboardLang}>
+      <Helmet>
+        <title>{ui.dashboardTitle} - VITA Tax Filing</title>
+      </Helmet>
       <div className="pf-header">
         <div
           style={{
@@ -169,11 +173,12 @@ export default function PostFilingDashboard() {
                 </div>
               </div>
               <table className="pf-data-table">
+                <caption className="visually-hidden">Staff readiness gates</caption>
                 <tbody>
                   {readiness.gates &&
                     Object.entries(readiness.gates).map(([k, v]) => (
                       <tr key={k}>
-                        <th>{k.replace(/_/g, ' ').toUpperCase()}</th>
+                        <th scope="row">{k.replace(/_/g, ' ').toUpperCase()}</th>
                         <td>{String(v)}</td>
                       </tr>
                     ))}
@@ -194,16 +199,17 @@ export default function PostFilingDashboard() {
               </div>
               {report.byCategory && (
                 <table className="pf-data-table">
+                  <caption className="visually-hidden">Cases by category</caption>
                   <thead>
                     <tr>
-                      <th>CATEGORY</th>
-                      <th>COUNT</th>
+                      <th scope="col">CATEGORY</th>
+                      <th scope="col">COUNT</th>
                     </tr>
                   </thead>
                   <tbody>
                     {Object.entries(report.byCategory).map(([k, v]) => (
                       <tr key={k}>
-                        <td>{k}</td>
+                        <th scope="row">{k}</th>
                         <td>{String(v)}</td>
                       </tr>
                     ))}
@@ -326,6 +332,14 @@ function CreateCaseModal({
     e.preventDefault();
     setError('');
 
+    if (!category) {
+      setError(
+        languageCode === 'es'
+          ? 'Por favor seleccione una categoría.'
+          : 'Please choose a category.',
+      );
+      return;
+    }
     if (needsReturnId && !returnId.trim()) {
       setError(
         languageCode === 'es'
@@ -371,7 +385,7 @@ function CreateCaseModal({
 
   return (
     <Modal open={open} onClose={onClose} title={ui.openNewCase}>
-      <form id="create-case-form" onSubmit={handleSubmit}>
+      <form id="create-case-form" onSubmit={handleSubmit} noValidate>
         <div aria-live="assertive">
           {error && <Alert tone="danger">{error}</Alert>}
         </div>
@@ -398,6 +412,7 @@ function CreateCaseModal({
         <Select
           label={ui.categoryLabel}
           required
+          placeholder={languageCode === 'es' ? 'Seleccione una categoría' : 'Select a category'}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           options={Object.entries(labels).map(([val, label]) => ({

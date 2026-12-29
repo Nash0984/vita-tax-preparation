@@ -15,11 +15,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import {
-  startAuthentication,
-  startRegistration,
-  type PublicKeyCredentialCreationOptionsJSON,
-  type PublicKeyCredentialRequestOptionsJSON,
+import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
 } from '@simplewebauthn/browser';
 import { api, ApiError } from './api';
 
@@ -112,6 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const optionsJSON = await api.get<PublicKeyCredentialRequestOptionsJSON>(
             '/api/auth/mfa/authentication/options',
           );
+          const { startAuthentication } = await import('@simplewebauthn/browser');
           const assertion = await startAuthentication({ optionsJSON });
           data = await api.post<MeResponse>(
             '/api/auth/mfa/authentication/verify',
@@ -122,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             await api.get<PublicKeyCredentialCreationOptionsJSON>(
               '/api/auth/mfa/registration/options',
             );
+          const { startRegistration } = await import('@simplewebauthn/browser');
           const attestation = await startRegistration({ optionsJSON });
           await api.post('/api/auth/mfa/registration/verify', attestation);
           data = null;

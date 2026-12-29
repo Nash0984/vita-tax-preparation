@@ -127,21 +127,21 @@ export function SitesTab({ data, refresh }: { data: OperationsData; refresh: () 
             placeholder="Select a sponsor"
           />
           <Input label="Site Name" name="name" defaultValue={editing?.name} required />
-          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-             <Input label="Address Line 1" name="addressLine1" defaultValue={editing?.addressLine1 || ''} required />
-            <Input label="Address Line 2" name="addressLine2" defaultValue={editing?.addressLine2 || ''} />
+          <div className="ui-form-grid">
+            <Input label="Address Line 1" name="addressLine1" autoComplete="address-line1" defaultValue={editing?.addressLine1 || ''} required />
+            <Input label="Address Line 2" name="addressLine2" autoComplete="address-line2" defaultValue={editing?.addressLine2 || ''} />
           </div>
-          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr' }}>
-             <Input label="City" name="city" defaultValue={editing?.city || ''} required />
-             <Input label="State" name="state" maxLength={2} defaultValue={editing?.state || ''} required />
-             <Input label="ZIP" name="postalCode" defaultValue={editing?.postalCode || ''} required />
+          <div className="ui-form-grid">
+            <Input label="City" name="city" autoComplete="address-level2" defaultValue={editing?.city || ''} required />
+            <Input label="State" name="state" autoComplete="address-level1" maxLength={2} defaultValue={editing?.state || ''} required />
+            <Input label="ZIP" name="postalCode" autoComplete="postal-code" defaultValue={editing?.postalCode || ''} required />
           </div>
-          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
-            <Input label="Contact Name" name="contactName" defaultValue={editing?.contactName || ''} />
-            <Input label="Contact Phone" name="contactPhone" defaultValue={editing?.contactPhone || ''} />
+          <div className="ui-form-grid">
+            <Input label="Contact Name" name="contactName" autoComplete="name" defaultValue={editing?.contactName || ''} />
+            <Input label="Contact Phone" name="contactPhone" autoComplete="tel" defaultValue={editing?.contactPhone || ''} />
           </div>
-          <Input label="Contact Email" name="contactEmail" type="email" defaultValue={editing?.contactEmail || ''} />
-          <div className="row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
+          <Input label="Contact Email" name="contactEmail" type="email" autoComplete="email" defaultValue={editing?.contactEmail || ''} />
+          <div className="ui-form-grid">
             <Input label="Appointment Capacity" name="appointmentCapacity" type="number" min={0} defaultValue={editing?.appointmentCapacity ?? 0} required />
             <Input label="Concurrent Capacity" name="concurrentCapacity" type="number" min={0} defaultValue={editing?.concurrentCapacity ?? 1} required />
           </div>
