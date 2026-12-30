@@ -550,7 +550,7 @@ describe('crash reports (GlitchTip via Sentry SDK)', () => {
       await request(app).get('/bad').expect(400);
       await request(app).get('/dup').expect(409);
       await Sentry.flush(500);
-      expect(sent).toHaveLength(0);
+      expect(sent).toEqual([]);
 
       await request(app).get('/boom').expect(500);
       expect(await Sentry.flush(2000)).toBe(true);
