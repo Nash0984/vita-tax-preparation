@@ -255,7 +255,7 @@ export default function VitaSiteAdmin() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
             <h1 style={{ fontSize: '28px', fontWeight: 'bold', margin: '0 0 4px 0' }}>Site coordinator dashboard</h1>
-            <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>Monitor throughput, quality review workload, and active roster.</p>
+            <p style={{ color: 'var(--color-text-muted)', margin: 0 }}>Track returns, review work, and active staff.</p>
           </div>
           <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <Button variant="secondary" onClick={fetchData} disabled={loading}>

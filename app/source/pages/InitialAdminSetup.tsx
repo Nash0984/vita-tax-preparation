@@ -44,7 +44,7 @@ export default function InitialAdminSetup() {
   return (
     <>
       <Helmet>
-        <title>Activate appointed administrator - VITA Tax Filing</title>
+        <title>Set up admin account - VITA Tax Filing</title>
       </Helmet>
       <div className="narrow">
         <h1 className="page-title">Activate appointed administrator</h1>

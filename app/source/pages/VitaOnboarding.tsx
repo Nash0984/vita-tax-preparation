@@ -42,7 +42,7 @@ export default function VitaOnboarding() {
   return (
     <>
       <Helmet>
-        <title>Volunteer onboarding - VITA Tax Filing</title>
+        <title>New volunteer guide - VITA Tax Filing</title>
       </Helmet>
       <h1 className="page-title">Volunteer onboarding</h1>
       <p className="muted">

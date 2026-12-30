@@ -209,7 +209,10 @@ export default function ReviewReturn({ returnId }: { returnId: string }) {
           <li>Taxable income: {money(detail.taxableIncome)}</li>
           <li>Total federal tax: {money(detail.totalTax)}</li>
           <li>Refund: {figures2026 && detail.refundAmount === null ? 'Not settled. See the form lines below.' : money(detail.refundAmount)}</li>
-          <li>Dependents: {Array.isArray(data.dependents) ? data.dependents.length : 0}</li>
+          <li>
+            Dependents:{' '}
+            {Array.isArray(data.dependents) ? data.dependents.length : 0}
+          </li>
         </ul>
         <Button variant="secondary" onClick={() => setReveal((shown) => !shown)}>
           {reveal ? 'Hide the SSNs' : 'Show the SSNs to check them'}

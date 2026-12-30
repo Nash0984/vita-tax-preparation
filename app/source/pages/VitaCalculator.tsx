@@ -254,7 +254,9 @@ export default function VitaCalculator() {
                   </tr>
                 ))}
                 <tr>
-                  <th scope="row">{result.federal.refundOrOwed >= 0 ? 'Estimated refund' : 'Estimated amount owed'}</th>
+                  <th scope="row">
+                    {result.federal.refundOrOwed >= 0 ? 'Estimated refund' : 'Estimated amount owed'}
+                  </th>
                   <td>
                     <strong>{money(Math.abs(result.federal.refundOrOwed))}</strong>
                   </td>
