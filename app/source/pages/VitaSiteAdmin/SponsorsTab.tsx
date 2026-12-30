@@ -64,22 +64,21 @@ export function SponsorsTab({ data, refresh }: { data: OperationsData; refresh: 
         {data.sponsors.length === 0 ? (
           <p className="muted">No sponsors found.</p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Sponsors table">
             <table className="ui-table">
+              <caption className="visually-hidden">VITA sponsors</caption>
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Contact</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Contact</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {data.sponsors.map(sponsor => (
                   <tr key={sponsor.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{sponsor.name}</div>
-                    </td>
+                    <th scope="row" style={{ fontWeight: 600 }}>{sponsor.name}</th>
                     <td>
                       <div>{sponsor.contactName || '—'}</div>
                       <div style={{ fontSize: '0.85rem' }} className="muted">{sponsor.contactEmail}</div>
@@ -90,8 +89,8 @@ export function SponsorsTab({ data, refresh }: { data: OperationsData; refresh: 
                       </Badge>
                     </td>
                     <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Button variant="secondary" onClick={() => setEditing(sponsor)} style={{ marginRight: '8px', padding: '0.25rem 0.75rem', minHeight: '32px' }}>Edit</Button>
-                      <Button variant="danger" onClick={() => setDeletingId(sponsor.id)} style={{ padding: '0.25rem 0.75rem', minHeight: '32px' }}>Delete</Button>
+                      <Button variant="secondary" aria-label={`Edit ${sponsor.name}`} onClick={() => setEditing(sponsor)} style={{ marginRight: '8px', padding: '0.25rem 0.75rem', minHeight: '32px' }}>Edit</Button>
+                      <Button variant="danger" aria-label={`Delete ${sponsor.name}`} onClick={() => setDeletingId(sponsor.id)} style={{ padding: '0.25rem 0.75rem', minHeight: '32px' }}>Delete</Button>
                     </td>
                   </tr>
                 ))}

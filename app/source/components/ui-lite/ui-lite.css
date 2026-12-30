@@ -10,30 +10,30 @@
   --ui-bg: #ffffff;
   --ui-surface: #ffffff;
   --ui-surface-muted: #f3f3ef;
-  --ui-navy: #162e51;
+  --ui-navy: #162e51; /* blue-warm-80v */
   --ui-navy-hover: #0f223d;
   --ui-navy-surface: #1e3b66;
   --ui-border: #d6d7d9;
-  --ui-border-strong: #5c636a;
-  --ui-text: #1b1b1b;
+  --ui-border-strong: #5c5c5c; /* gray-60 */
+  --ui-text: #1b1b1b; /* gray-90 */
   --ui-text-muted: #4a5056;
-  --ui-primary: #005ea2;
+  --ui-primary: #005ea2; /* blue-60v */
   --ui-primary-hover: #1a4480;
   --ui-primary-contrast: #ffffff;
-  --ui-accent-gold: #ffbe2e;
+  --ui-accent-gold: #ffbe2e; /* gold-20v */
   --ui-accent-gold-strong: #c98a00;
-  --ui-danger: #b50909;
-  --ui-danger-hover: #8b0a03;
-  --ui-danger-bg: #f9eeee;
+  --ui-danger: #b50909; /* red-60v */
+  --ui-danger-hover: #8b0a03; /* red-70v */
+  --ui-danger-bg: #f9eeee; /* red-5 */
   --ui-danger-border: #e5b3b3;
-  --ui-success: #007124;
+  --ui-success: #216e1f; /* green-cool-60v */
   --ui-success-bg: #ecf6ed;
   --ui-success-border: #9fd1a8;
   --ui-warning: #7a4b00;
   --ui-warning-bg: #fef5e0;
-  --ui-warning-border: #e5a000;
-  --ui-info: #005ea2;
-  --ui-info-bg: #e7f2f8;
+  --ui-warning-border: #e5a000; /* gold-30v */
+  --ui-info: #005ea2; /* blue-60v */
+  --ui-info-bg: #e1f3f8; /* blue-cool-5v */
   --ui-info-border: #99c6e4;
   --ui-focus: #005ea2;
   --ui-focus-light: #ffbe2e;
@@ -277,10 +277,22 @@ a.ui-btn-danger:visited {
 /* Primary Navigation */
 .app-nav {
   display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.app-nav-list {
+  display: flex;
   gap: 0.2rem;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.app-nav-list li {
+  display: flex;
+  align-items: center;
 }
 .app-nav a {
   text-decoration: none;
@@ -354,25 +366,31 @@ a.ui-btn-danger:visited {
   margin: 0.2rem 0;
 }
 
-/* Mobile-First Responsive Header & Drawer */
-@media (max-width: 860px) {
+/* Mobile-First Responsive Header & Drawer (USWDS desktop breakpoint = 64em / 1024px) */
+@media (max-width: 64em) {
   .app-menu-toggle {
     display: inline-flex;
   }
   .app-nav {
     display: none;
     width: 100%;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.2);
+  }
+  .app-nav.is-open {
+    display: block;
+  }
+  .app-nav-list {
     flex-direction: column;
     align-items: stretch;
     justify-content: flex-start;
-    padding-top: 0.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
     gap: 0.2rem;
   }
-  .app-nav.is-open {
-    display: flex;
+  .app-nav-list li {
+    display: block;
   }
   .app-nav a {
+    width: 100%;
     min-height: 44px;
     padding: 0.6rem 0.75rem;
     border-bottom: none;

@@ -66,36 +66,38 @@ export function CertificationsTab({ data, refresh }: { data: OperationsData; ref
         {data.certifications.length === 0 ? (
           <p className="muted">No certifications found.</p>
         ) : (
-          <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Volunteer certifications table">
             <table className="ui-table">
+              <caption className="visually-hidden">Volunteer certifications</caption>
               <thead>
                 <tr>
-                  <th>Volunteer</th>
-                  <th>Level</th>
-                  <th>Cert #</th>
-                  <th>Status</th>
-                  <th style={{ textAlign: 'right' }}>Actions</th>
+                  <th scope="col">Volunteer</th>
+                  <th scope="col">Level</th>
+                  <th scope="col">Cert #</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {data.certifications.map(cert => (
-                  <tr key={cert.id}>
-                    <td>
-                      <div style={{ fontWeight: 600 }}>{data.volunteers.find((volunteer) => volunteer.id === cert.volunteerUserId)?.username ?? `${cert.volunteerUserId.substring(0, 8)}...`}</div>
-                    </td>
-                    <td style={{ textTransform: 'capitalize' }}>{cert.level}</td>
-                    <td>{cert.certificationNumber || '—'}</td>
-                    <td>
-                      <Badge tone={cert.verificationStatus === 'verified' ? 'success' : cert.verificationStatus === 'rejected' ? 'danger' : 'warning'}>
-                        {cert.verificationStatus}
-                      </Badge>
-                    </td>
-                    <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Button variant="secondary" onClick={() => setEditing(cert)} style={{ marginRight: '8px', padding: '0.25rem 0.75rem', minHeight: '32px' }}>Edit</Button>
-                      <Button variant="danger" onClick={() => setDeletingId(cert.id)} style={{ padding: '0.25rem 0.75rem', minHeight: '32px' }}>Delete</Button>
-                    </td>
-                  </tr>
-                ))}
+                {data.certifications.map(cert => {
+                  const volunteerLabel = data.volunteers.find((volunteer) => volunteer.id === cert.volunteerUserId)?.username ?? `${cert.volunteerUserId.substring(0, 8)}...`;
+                  return (
+                    <tr key={cert.id}>
+                      <th scope="row" style={{ fontWeight: 600 }}>{volunteerLabel}</th>
+                      <td style={{ textTransform: 'capitalize' }}>{cert.level}</td>
+                      <td>{cert.certificationNumber || '—'}</td>
+                      <td>
+                        <Badge tone={cert.verificationStatus === 'verified' ? 'success' : cert.verificationStatus === 'rejected' ? 'danger' : 'warning'}>
+                          {cert.verificationStatus}
+                        </Badge>
+                      </td>
+                      <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                        <Button variant="secondary" aria-label={`Edit certification for ${volunteerLabel}`} onClick={() => setEditing(cert)} style={{ marginRight: '8px', padding: '0.25rem 0.75rem', minHeight: '32px' }}>Edit</Button>
+                        <Button variant="danger" aria-label={`Delete certification for ${volunteerLabel}`} onClick={() => setDeletingId(cert.id)} style={{ padding: '0.25rem 0.75rem', minHeight: '32px' }}>Delete</Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

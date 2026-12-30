@@ -169,57 +169,65 @@ export default function Layout({ children }: { children: ReactNode }) {
             className={`app-nav${menuOpen ? ' is-open' : ''}`}
             aria-label="Main navigation"
           >
-            {user ? (
-              <>
-                <NavLink to="/dashboard" onNavigate={closeMenu}>My taxes</NavLink>
-                <NavLink to="/intake" onNavigate={closeMenu}>Start return</NavLink>
-                {isStaff ? <NavLink to="/prepare" onNavigate={closeMenu}>Prepare returns</NavLink> : null}
-                {hasRole(user, ['vita_preparer', 'vita_site_coordinator', 'admin']) ? (
-                  <NavLink to="/carryforward" onNavigate={closeMenu}>Returning clients</NavLink>
-                ) : null}
-                {isStaff ? (
-                  <NavLink to="/quality-review" onNavigate={closeMenu}>
-                    Quality review
-                  </NavLink>
-                ) : null}
-                <NavLink to="/documents" onNavigate={closeMenu}>Documents</NavLink>
-                {hasRole(user, ['taxpayer']) ? (
-                  <>
-                    <NavLink to="/consent-to-use" onNavigate={closeMenu}>Consent to use</NavLink>
-                    <NavLink to="/consent-to-disclose" onNavigate={closeMenu}>
-                      Consent to share
-                    </NavLink>
-                  </>
-                ) : null}
-                {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
-                  <NavLink to="/site-admin" onNavigate={closeMenu}>Site admin</NavLink>
-                ) : null}
-                {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
-                  <NavLink to="/admin/rules" onNavigate={closeMenu}>Tax rules</NavLink>
-                ) : null}
-                <NavLink to="/post-filing" onNavigate={closeMenu}>Post-filing</NavLink>
-                <NavLink to="/help" onNavigate={closeMenu}>Help</NavLink>
-                <NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink>
-                <Button
-                  variant="secondary"
-                  onClick={async () => {
-                    closeMenu();
-                    await logout();
-                    navigate('/login');
-                  }}
-                >
-                  Sign out
-                </Button>
-              </>
-            ) : (
-              <>
-                <NavLink to="/help" onNavigate={closeMenu}>Help</NavLink>
-                <NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink>
-                {pathname === '/login' || pathname === '/' || pathname === '' ? null : (
-                  <NavLink to="/login" onNavigate={closeMenu}>Sign in</NavLink>
-                )}
-              </>
-            )}
+            <ul className="app-nav-list">
+              {user ? (
+                <>
+                  <li><NavLink to="/dashboard" onNavigate={closeMenu}>My taxes</NavLink></li>
+                  <li><NavLink to="/intake" onNavigate={closeMenu}>Start return</NavLink></li>
+                  {isStaff ? <li><NavLink to="/prepare" onNavigate={closeMenu}>Prepare returns</NavLink></li> : null}
+                  {hasRole(user, ['vita_preparer', 'vita_site_coordinator', 'admin']) ? (
+                    <li><NavLink to="/carryforward" onNavigate={closeMenu}>Returning clients</NavLink></li>
+                  ) : null}
+                  {isStaff ? (
+                    <li>
+                      <NavLink to="/quality-review" onNavigate={closeMenu}>
+                        Quality review
+                      </NavLink>
+                    </li>
+                  ) : null}
+                  <li><NavLink to="/documents" onNavigate={closeMenu}>Documents</NavLink></li>
+                  {hasRole(user, ['taxpayer']) ? (
+                    <>
+                      <li><NavLink to="/consent-to-use" onNavigate={closeMenu}>Consent to use</NavLink></li>
+                      <li>
+                        <NavLink to="/consent-to-disclose" onNavigate={closeMenu}>
+                          Consent to share
+                        </NavLink>
+                      </li>
+                    </>
+                  ) : null}
+                  {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
+                    <li><NavLink to="/site-admin" onNavigate={closeMenu}>Site admin</NavLink></li>
+                  ) : null}
+                  {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
+                    <li><NavLink to="/admin/rules" onNavigate={closeMenu}>Tax rules</NavLink></li>
+                  ) : null}
+                  <li><NavLink to="/post-filing" onNavigate={closeMenu}>Post-filing</NavLink></li>
+                  <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
+                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
+                  <li>
+                    <Button
+                      variant="secondary"
+                      onClick={async () => {
+                        closeMenu();
+                        await logout();
+                        navigate('/login');
+                      }}
+                    >
+                      Sign out
+                    </Button>
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
+                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
+                  {pathname === '/login' || pathname === '/' || pathname === '' ? null : (
+                    <li><NavLink to="/login" onNavigate={closeMenu}>Sign in</NavLink></li>
+                  )}
+                </>
+              )}
+            </ul>
           </nav>
         </div>
       </header>

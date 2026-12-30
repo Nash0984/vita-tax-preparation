@@ -80,7 +80,7 @@ export default function PracticeBanner({
   }
 
   return (
-    <div className="practice-banner" role="note">
+    <div className="practice-banner" role="region" aria-label="Practice site notice">
       <div className="practice-banner-inner">
         <div className="practice-banner-copy">
           <strong>Practice site.</strong> Do not enter real information. Every household here is made up, and nothing is sent to the IRS.
