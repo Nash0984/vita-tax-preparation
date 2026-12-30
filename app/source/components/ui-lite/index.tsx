@@ -344,6 +344,13 @@ export function Checkbox({ label, error, id, ...rest }: CheckboxProps) {
 
 type AlertTone = 'info' | 'success' | 'warning' | 'danger';
 
+const ALERT_FALLBACK_LABELS: Record<AlertTone, string> = {
+  info: 'Information',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Error',
+};
+
 export function Alert({
   tone = 'info',
   title,
@@ -353,12 +360,22 @@ export function Alert({
   title?: ReactNode;
   children?: ReactNode;
 }) {
+  const titleId = useId();
+  const role =
+    tone === 'danger' ? 'alert' : tone === 'success' ? 'status' : 'region';
+  const regionLabelProps =
+    role === 'region'
+      ? title
+        ? { 'aria-labelledby': titleId }
+        : { 'aria-label': ALERT_FALLBACK_LABELS[tone] }
+      : undefined;
   return (
-    <div
-      className={`ui-alert ui-alert-${tone}`}
-      role={tone === 'danger' || tone === 'warning' ? 'alert' : 'status'}
-    >
-      {title ? <p className="ui-alert-title">{title}</p> : null}
+    <div className={`ui-alert ui-alert-${tone}`} role={role} {...regionLabelProps}>
+      {title ? (
+        <p className="ui-alert-title" id={titleId}>
+          {title}
+        </p>
+      ) : null}
       {children ? <div>{children}</div> : null}
     </div>
   );
