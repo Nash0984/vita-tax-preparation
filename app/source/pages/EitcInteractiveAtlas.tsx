@@ -124,7 +124,7 @@ export default function EitcInteractiveAtlas() {
           <Card title={`Federal parameters for ${atlas.taxYear}`}>
             <div style={{ overflowX: 'auto' }}>
               <table className="ui-table">
-                <caption className="visually-hidden">Federal earned income credit parameters by number of qualifying children</caption>
+                <caption className="visually-hidden">Federal earned income credit amounts by number of children</caption>
                 <thead>
                   <tr>
                     <th scope="col">Children</th>

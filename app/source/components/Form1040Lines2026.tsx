@@ -22,7 +22,10 @@ export default function Form1040Lines2026({ figures }: { figures: StoredForm1040
           </p>
           <ul>
             <li>If that part is paid out: {outcome(refundOrOwed.creditsPaidOut)}</li>
-            <li>If it is not paid out: {outcome(refundOrOwed.creditsNotPaidOut)}</li>
+            <li>
+              If it is not paid out:{' '}
+              {outcome(refundOrOwed.creditsNotPaidOut)}
+            </li>
           </ul>
         </>
       ) : null}

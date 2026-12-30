@@ -13,7 +13,7 @@ export default function VitaCounselorAssistant() {
   return (
     <>
       <Helmet>
-        <title>Counselor assistant - VITA Tax Filing</title>
+        <title>Helper guide - VITA Tax Filing</title>
       </Helmet>
       <h1 className="page-title">Counselor assistant</h1>
       <p className="muted">

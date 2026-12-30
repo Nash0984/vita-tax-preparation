@@ -172,7 +172,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
   return (
     <>
       <Helmet>
-        <title>Pennsylvania tax estimate - VITA Tax Filing</title>
+        <title>PA tax estimate - VITA Tax Filing</title>
         <meta name="description" content="A whole-dollar Pennsylvania tax estimate for practice and screening." />
       </Helmet>
       {returnId ? (
@@ -220,7 +220,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
           ) : null}
         </Card>
 
-        <Card title="Pennsylvania income by class (whole dollars)">
+        <Card title="PA income by type (whole dollars)">
           <p className="muted">
             PA keeps the classes apart. A loss counts only inside its own class and never reduces another class. Enter a loss as a negative number on the three lines that allow one (net business profit, net gain from property, rents and royalties).
           </p>
@@ -374,7 +374,9 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
                   </tr>
                 ))}
                 <tr>
-                  <th scope="row">{result.pennsylvania.refund >= 0 ? 'Estimated refund' : 'Estimated amount owed'}</th>
+                  <th scope="row">
+                    {result.pennsylvania.refund >= 0 ? 'Estimated refund' : 'Estimated amount owed'}
+                  </th>
                   <td>
                     <strong>{money(Math.abs(result.pennsylvania.refund))}</strong>
                   </td>
