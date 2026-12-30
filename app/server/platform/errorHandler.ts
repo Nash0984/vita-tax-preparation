@@ -323,11 +323,13 @@ export function startErrorReporting(
 }
 
 /**
- * Add the SDK's Express error middleware when crash reporting is running.
- * Call after all routes and before `notFoundHandler` / `errorHandler`.
+ * In Sentry Node SDK v11+, `expressIntegration({ shouldHandleError })`
+ * registered in `startErrorReporting` captures Express errors automatically
+ * with our `statusFor` filter (excluding 4xx and PostgreSQL 23505 conflicts).
+ * Calling deprecated `Sentry.setupExpressErrorHandler(app)` bypasses that
+ * filter and treats errors without `.status`/`.statusCode` as 500.
+ * Kept exported so existing app wiring remains unchanged.
  */
-export function attachErrorReporting(app: Express): void {
-  if (Sentry.isInitialized()) {
-    Sentry.setupExpressErrorHandler(app);
-  }
+export function attachErrorReporting(_app: Express): void {
+  // Handled by Sentry.expressIntegration({ shouldHandleError }) in startErrorReporting.
 }
