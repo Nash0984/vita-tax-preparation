@@ -235,7 +235,7 @@ export function scrubErrorEvent<T extends Sentry.Event>(event: T): T {
  *
  * - Every SDK v11 `dataCollection` personal-data category is off.
  * - Tracing stays off: no `tracesSampleRate`.
- * - Request sessions are off: GlitchTip does not support sessions.
+ * - Request and process sessions are off: GlitchTip does not support sessions.
  * - The transport posts with `globalThis.fetch` at send time. `index.ts`
  *   installs the outbound-integration allowlist over that `fetch`, and
  *   `integrationGuard.ts` adds the SENTRY_DSN host to the allowlist, so any
@@ -273,7 +273,13 @@ export function startErrorReporting(
       queues: false,
       stackFrameVariables: false,
     },
-    integrations: [
+    integrations: (defaults) => [
+      ...defaults.filter(
+        (integration) =>
+          integration.name !== 'ProcessSession' &&
+          integration.name !== 'Http' &&
+          integration.name !== 'Express',
+      ),
       Sentry.httpIntegration({ sessions: false }),
       Sentry.expressIntegration({
         shouldHandleError: (err) => statusFor(err as HttpError).status >= 500,

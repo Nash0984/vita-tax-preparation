@@ -415,6 +415,9 @@ describe('crash reports (GlitchTip via Sentry SDK)', () => {
       expect(options?.beforeSend).toBe(scrubErrorEvent);
       expect(options?.tracesSampleRate).toBeUndefined();
       expect(options?.sendClientReports).toBe(false);
+      expect(
+        options?.integrations.map((integration) => integration.name),
+      ).not.toContain('ProcessSession');
       expect(options?.dataCollection).toMatchObject({
         userInfo: false,
         cookies: false,
