@@ -4,7 +4,7 @@ A standalone tool for volunteer tax preparation sites: taxpayer intake, preparer
 
 ## Status
 
-Through PR #102 and the post-onboarding updates (`2026-12-27`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony (Rev. December 2026 declaration) and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and XML download screen, returning-client carryforward blind index API and `/carryforward` screen, Stage 7 site season-end retention purge scheduling (`vita_sites.season_ends_at`, `ops:seasonal-purge`, `POST /api/admin/seasonal-purge`), tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), 15 plain-language IRS/PA/MD-sourced help-center answers, resolved PA/MD statutory citations (`C1`–`C4`), verified policy parameters with primary-source SHA-256 hashes, CI checks (including an optional non-blocking `mef-xsd` job), and live Railway hosting at `https://vita.appliedpolicysystems.com`. Note: `render.yaml` defines the optional Render demo configuration alongside live Railway production hosting at `https://vita.appliedpolicysystems.com`.
+Through PR #140 (`2026-12-30`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony (Rev. December 2026 declaration) and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and XML download screen, returning-client carryforward blind index API and `/carryforward` screen, Stage 7 site season-end retention purge scheduling (`vita_sites.season_ends_at`, `ops:seasonal-purge`, `POST /api/admin/seasonal-purge`), tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), 15 plain-language IRS/PA/MD-sourced help-center answers, resolved PA/MD statutory citations (`C1`–`C4`), verified policy parameters with primary-source SHA-256 hashes, CI checks (including an optional non-blocking `mef-xsd` job), and live Railway hosting at `https://vita.appliedpolicysystems.com`. `render.yaml` defines an optional Render demo.
 
 | Check | Verified on main |
 | --- | --- |
@@ -14,9 +14,9 @@ Through PR #102 and the post-onboarding updates (`2026-12-27`), this standalone 
 | `lib/policy-parameters` tests | 93 of 93 pass (all 19 previously unverified records verified with SHA-256 hashes) |
 | `lib/document-security` tests | 3 of 3 pass |
 | `app` node tests (`tsx --test`) | 23 of 23 pass |
-| `app` vitest | 149 files / 2,070+ pass, 0 fail, 2 skipped (2 IRS TY2025 MeF XSD skips without local SOR bundle) |
-| `pnpm run test:scripts` | 12 of 12 pass |
-| `pnpm run check:test-discovery` | 163 test files (162 run by a test script, 1 allowlisted Playwright spec) |
+| `app` vitest | 151 files, 2,109 pass, 0 fail, 2 skipped (2 IRS TY2025 MeF XSD skips without local SOR bundle) |
+| `pnpm run test:scripts` | 15 of 15 pass |
+| `pnpm run check:test-discovery` | 166 test files (165 run by a test script, 1 allowlisted Playwright spec) |
 | `pnpm run check:audit-exceptions` & `pnpm audit --audit-level=high` | 0 ignored advisories, 0 vulnerabilities |
 
 ## Layout
