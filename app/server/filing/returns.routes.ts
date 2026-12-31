@@ -1,4 +1,5 @@
 import { isUsStateCode } from '@shared/usStates';
+import { sealDirectDepositInForm1040Data } from './directDepositCrypto';
 import { toReturnDetail, toReturnSummary } from '../vita/tools/returnSummary';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -249,7 +250,7 @@ const editableReturnFields = z
 function withoutFiguredLines<T extends { form1040Data?: Record<string, unknown> | null }>(content: T): T {
   if (!content.form1040Data) return content;
   const { form1040For2025: _figured2025, form1040For2026: _figured2026, ...entered } = content.form1040Data;
-  return { ...content, form1040Data: entered };
+  return { ...content, form1040Data: sealDirectDepositInForm1040Data(entered) ?? entered };
 }
 
 function refuseReturnFields(

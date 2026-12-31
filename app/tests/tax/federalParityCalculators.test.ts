@@ -87,6 +87,7 @@ describe('Schedule 1 adjustments', () => {
       hsaContributionsDollars: 2_000,
       selfEmploymentTaxDeductionDollars: 700,
       traditionalIraContributionsDollars: 8_000,
+      taxpayerCoveredByWorkplacePlan: false,
       studentLoanInterestPaidDollars: 3_000,
     });
     expect(res.educatorExpenses).toBe(300);

@@ -551,8 +551,7 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
           filingStatus: input.filingStatus,
           agiDollars: Math.max(0, line11a),
           qualifyingExpensesDollars: careExpensesDollars,
-          qualifyingPersonsCount:
-            input.childCareQualifyingPersons ?? Math.max(1, ctcChildren || input.dependents.length || 1),
+          qualifyingPersonsCount: input.childCareQualifyingPersons ?? 0,
           taxpayerEarnedIncomeDollars: Math.max(0, earnedIncome),
           spouseEarnedIncomeDollars:
             input.spouseEarnedIncome === undefined ? undefined : dollars(input.spouseEarnedIncome),

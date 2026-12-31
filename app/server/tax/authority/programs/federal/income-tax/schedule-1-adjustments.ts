@@ -27,6 +27,8 @@ export interface Schedule1AdjustmentsInput {
   modifiedAgiBeforeStudentLoanDollars: number;
   /** Schedule 1 line 11 educator expenses paid (whole dollars). */
   educatorExpensesDollars?: number;
+  /** Number of qualifying educators (1 or 2 on MFJ). Defaults to 1. */
+  educatorCount?: 0 | 1 | 2;
   /** Schedule 1 line 13 HSA inputs (Form 8889). */
   hsaCoverageType?: HsaCoverageType;
   hsaContributionsDollars?: number;
@@ -35,6 +37,9 @@ export interface Schedule1AdjustmentsInput {
   selfEmploymentTaxDeductionDollars: number;
   /** Schedule 1 line 20 Traditional IRA contributions (whole dollars). */
   traditionalIraContributionsDollars?: number;
+  /** Whether taxpayer (or spouse on MFJ) is covered by a workplace retirement plan. */
+  taxpayerCoveredByWorkplacePlan?: boolean;
+  spouseCoveredByWorkplacePlan?: boolean;
   /** Schedule 1 line 21 Student loan interest paid (whole dollars). */
   studentLoanInterestPaidDollars?: number;
 }
@@ -66,6 +71,13 @@ const IRA_CATCH_UP_LIMIT: Readonly<Record<2025 | 2026, number>> = {
 
 const IRA_CATCH_UP_AGE = 50;
 
+const IRA_COVERED_PHASEOUT: Readonly<
+  Record<2025 | 2026, { joint: [number, number]; other: [number, number] }>
+> = {
+  2025: { joint: [126_000, 146_000], other: [79_000, 89_000] },
+  2026: { joint: [129_000, 149_000], other: [81_000, 91_000] },
+};
+
 /** 26 U.S.C. § 221 statutory cap on student loan interest deduction. */
 const STUDENT_LOAN_INTEREST_MAX_DOLLARS = 2_500;
 const STUDENT_LOAN_PHASEOUT: Readonly<
@@ -83,7 +95,8 @@ export function calculateSchedule1Adjustments(
 ): Schedule1AdjustmentsResult {
   const checks: string[] = [];
   const joint = input.filingStatus === 'married_joint';
-  const maxEducators = joint ? 2 : 1;
+  const maxEducators =
+    input.educatorCount === 0 ? 0 : joint && input.educatorCount === 2 ? 2 : 1;
   const educatorExpenses = Math.min(
     Math.max(0, Math.floor(input.educatorExpensesDollars ?? 0)),
     EDUCATOR_LIMIT_PER_PERSON[input.taxYear] * maxEducators,
@@ -110,19 +123,47 @@ export function calculateSchedule1Adjustments(
   const rawIra = Math.max(0, Math.floor(input.traditionalIraContributionsDollars ?? 0));
   let iraDeduction = 0;
   if (rawIra > 0) {
-    const base = IRA_BASE_LIMIT[input.taxYear];
-    const catchUp = IRA_CATCH_UP_LIMIT[input.taxYear];
-    const taxpayerCap = base + (input.taxpayerAge >= IRA_CATCH_UP_AGE ? catchUp : 0);
-    const spouseCap =
-      joint && input.spouseAge !== undefined
-        ? base + (input.spouseAge >= IRA_CATCH_UP_AGE ? catchUp : 0)
-        : 0;
-    const annualCap = taxpayerCap + spouseCap;
-    const earnedCap = Math.max(0, Math.floor(input.earnedIncomeDollars));
-    iraDeduction = Math.min(rawIra, annualCap, earnedCap);
-    checks.push(
-      'Traditional IRA deduction: verify whether either filer was covered by a workplace retirement plan, because MAGI phaseouts apply.',
-    );
+    if (
+      input.taxpayerCoveredByWorkplacePlan === undefined ||
+      (joint && input.spouseCoveredByWorkplacePlan === undefined)
+    ) {
+      checks.push(
+        'Traditional IRA deduction: workplace retirement plan coverage is required before this deduction can be claimed.',
+      );
+    } else {
+      const base = IRA_BASE_LIMIT[input.taxYear];
+      const catchUp = IRA_CATCH_UP_LIMIT[input.taxYear];
+      const taxpayerCap = base + (input.taxpayerAge >= IRA_CATCH_UP_AGE ? catchUp : 0);
+      const spouseCap =
+        joint && input.spouseAge !== undefined
+          ? base + (input.spouseAge >= IRA_CATCH_UP_AGE ? catchUp : 0)
+          : 0;
+      const annualCap = taxpayerCap + spouseCap;
+      const earnedCap = Math.max(0, Math.floor(input.earnedIncomeDollars));
+      let allowedIra = Math.min(rawIra, annualCap, earnedCap);
+      const anyCovered =
+        input.taxpayerCoveredByWorkplacePlan ||
+        (joint && Boolean(input.spouseCoveredByWorkplacePlan));
+      if (anyCovered && allowedIra > 0) {
+        if (input.filingStatus === 'married_separate') {
+          const magi = Math.max(0, input.modifiedAgiBeforeStudentLoanDollars - educatorExpenses - hsa.hsaDeductionDollars);
+          if (magi >= 10_000) allowedIra = 0;
+          else if (magi > 0) {
+            allowedIra = Math.max(0, allowedIra - roundDollars((allowedIra * magi) / 10_000));
+          }
+        } else {
+          const [pStart, pEnd] = IRA_COVERED_PHASEOUT[input.taxYear][joint ? 'joint' : 'other'];
+          const magi = Math.max(0, input.modifiedAgiBeforeStudentLoanDollars - educatorExpenses - hsa.hsaDeductionDollars);
+          if (magi >= pEnd) {
+            allowedIra = 0;
+          } else if (magi > pStart) {
+            const reduction = roundDollars((allowedIra * (magi - pStart)) / (pEnd - pStart));
+            allowedIra = Math.max(0, allowedIra - reduction);
+          }
+        }
+      }
+      iraDeduction = allowedIra;
+    }
   }
 
   const rawStudentLoan = Math.min(

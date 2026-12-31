@@ -35,6 +35,9 @@ export interface StoredForm1040For2025 {
   lines: Record<Form1040LineKey2025, number>;
   /** Things the preparer checks by hand because the app does not ask. */
   checks: string[];
+  /** Line 6b taxable Social Security and net premium tax credit (Form 8962 line 31), whole dollars. */
+  taxableSocialSecurity?: number;
+  premiumTaxCredit?: number;
 }
 
 /** The stored 2025 figures of a return, or null when it has none. */

@@ -3,6 +3,10 @@ import { PDFDocument } from 'pdf-lib';
 import { isValidAbaRoutingNumber } from '../../source/lib/returnForm';
 import { Form1040XmlGenerator } from '../../server/tax/form1040XmlGenerator';
 import { Form1040Generator, type Form1040PersonalInfo } from '../../server/tax/form1040Generator';
+import {
+  sealDirectDepositInForm1040Data,
+  unsealDirectDepositFromForm1040Data,
+} from '../../server/filing/directDepositCrypto';
 import type { TaxCalculationResult, TaxHouseholdInput } from '../../server/tax/policyEngineTaxCalculation';
 
 const basePersonalInfo: Form1040PersonalInfo = {
@@ -52,6 +56,8 @@ const baseResult: TaxCalculationResult = {
   marginalTaxRate: 0.12,
   effectiveTaxRate: 0.0666,
 };
+
+process.env.AUDIT_HMAC_KEY ??= 'test-audit-hmac-key-0123456789abcdef0123456789';
 
 describe('Direct Deposit, Form 8888 split refund, and PDF packet', () => {
   it('validates ABA routing numbers using the check-digit rule', () => {
@@ -135,5 +141,22 @@ describe('Direct Deposit, Form 8888 split refund, and PDF packet', () => {
     const rawText = pdfBuffer.toString('latin1');
     expect(rawText).not.toContain('900-70-0001');
     expect(rawText).not.toContain('1234567890');
+  });
+
+  it('encrypts direct deposit routing/account numbers at rest and unseals them for filing', () => {
+    const original = {
+      directDeposit: {
+        mode: 'single',
+        routingNumber: '011000015',
+        accountType: 'checking',
+        accountNumber: '1234567890',
+      },
+    };
+    const sealed = sealDirectDepositInForm1040Data(original);
+    expect(sealed?.directDepositEncrypted).toBeTruthy();
+    expect(JSON.stringify(sealed?.directDeposit)).not.toContain('1234567890');
+    expect(JSON.stringify(sealed?.directDeposit)).not.toContain('011000015');
+    const unsealed = unsealDirectDepositFromForm1040Data(sealed);
+    expect(unsealed).toEqual(original.directDeposit);
   });
 });

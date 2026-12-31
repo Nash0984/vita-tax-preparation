@@ -14,6 +14,7 @@
  *   POST /returns/:id/submit              queue DIY return for e-file after readiness passes
  */
 import { Router, type Request, type Response } from 'express';
+import { sealDirectDepositInForm1040Data } from './directDepositCrypto';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { diySelfSelectPins, federalTaxReturns } from '@shared/schema';
@@ -85,7 +86,8 @@ const selfSelectPinSchema = z
 function stripFiguredLines(data: Record<string, unknown> | undefined): Record<string, unknown> {
   if (!data) return {};
   const { form1040For2025: _f25, form1040For2026: _f26, ...rest } = data;
-  return { ...rest, filingMode: 'diy' };
+  const sealed = { ...rest, filingMode: 'diy' };
+  return sealDirectDepositInForm1040Data(sealed) ?? sealed;
 }
 
 function sendError(req: Request, res: Response, status: number, code: string, message: string): void {

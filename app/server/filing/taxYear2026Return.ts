@@ -22,7 +22,7 @@ const CENTS = 100;
 
 /** The form lines to keep with the return, and the four stored money columns in cents. */
 export function figuresToStoreFor2026(result: Form1040Result2026) {
-  const { lines, schedule3A, refundOrOwed, checks } = result;
+  const { lines, schedule3A, refundOrOwed, checks, socialSecurity, premiumTaxCredit } = result;
   const stored: StoredForm1040For2026 = {
     taxYear: TAX_YEAR_2026,
     lines: Object.fromEntries(
@@ -36,6 +36,8 @@ export function figuresToStoreFor2026(result: Form1040Result2026) {
     },
     refundOrOwed,
     checks,
+    taxableSocialSecurity: socialSecurity?.taxableBenefits ?? 0,
+    premiumTaxCredit: premiumTaxCredit?.netPtcDollars ?? 0,
   };
   return {
     stored,

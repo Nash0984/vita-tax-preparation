@@ -783,8 +783,11 @@ class VITATaxRulesEngine {
         ? [{age: input.spouseAge, blind: input.spouseIsBlind}]
         : []),
     ];
+    const taxableSocialSecurityCents = federal.form1040
+      ? Math.max(0, (federal.form1040.socialSecurity?.taxableBenefits ?? 0) * 100)
+      : 0;
     const taxable = calculateMarylandTaxableIncome({
-      federalAgiCents: federal.adjustedGrossIncome,
+      federalAgiCents: Math.max(0, federal.adjustedGrossIncome - taxableSocialSecurityCents),
       filingStatus: input.filingStatus,
       dependents: input.dependents,
       // The 2024 calculation does not ask for ages, so neither count applies there.
