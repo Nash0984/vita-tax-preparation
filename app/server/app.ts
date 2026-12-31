@@ -273,7 +273,7 @@ export function createApp(
 
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
-  // Demo sites only (no effect otherwise): keep out of search results, refuse real-looking SSNs.
+  // Keep demo sites out of search results. Refuse real-looking SSNs until live data is approved.
   app.use(demoNoIndex());
   app.use(refuseRealIdentifiers());
 

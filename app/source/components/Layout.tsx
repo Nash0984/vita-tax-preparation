@@ -239,7 +239,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <p>
             {demo.enabled
               ? 'VITA Tax Filing running in practice mode. Practice data only; do not enter real taxpayer information, and nothing is sent to the IRS.'
-              : 'VITA Tax Filing is a free service. Your information is protected and is never stored on this device.'}
+              : 'VITA Tax Filing cannot send returns to the IRS or a state yet. Do not enter real taxpayer information.'}
           </p>
           <p>
             <a href="https://appliedpolicysystems.com/tools" target="_blank" rel="noopener noreferrer">

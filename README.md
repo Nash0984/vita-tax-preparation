@@ -104,5 +104,6 @@ T.D. 10064 changes who receives the refunded part of four credits on 2026 return
 ## Boundaries
 
 - Practice data only. No real taxpayer information.
+- A deployed server outside demo mode refuses real-looking SSNs unless `VITA_LIVE_DATA=approved` is set.
 - No IRS transmission. The transmission code in this app is incomplete: it has no SOAP envelope, WS-Security or client certificate.
 - Return data is deleted when a site's filing season ends.

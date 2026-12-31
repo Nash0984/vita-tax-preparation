@@ -1,6 +1,6 @@
 /**
- * Guards for a public demo site: keep it out of search results, and refuse
- * identifiers that look like a real person's. Both do nothing unless demo mode is on.
+ * Keep a demo site out of search results, and refuse identifiers that look like a
+ * real person's on demo sites and unapproved production servers.
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import { demoModeStatus } from './demoMode';
@@ -47,17 +47,27 @@ export function demoNoIndex(env: () => NodeJS.ProcessEnv = () => process.env): R
   };
 }
 
-/** Writes that carry an SSN-shaped value outside the practice range are refused with 422. */
+/**
+ * Writes that carry an SSN-shaped value outside the practice range are refused with 422,
+ * in demo mode and on any server other than a test or development run, until VITA_LIVE_DATA=approved.
+ */
 export function refuseRealIdentifiers(env: () => NodeJS.ProcessEnv = () => process.env): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
-    if (!demoModeStatus(env()).enabled) return next();
+    const current = env();
+    const demo = demoModeStatus(current).enabled;
+    // Closed unless the server says it is a test or development run: a host may set no NODE_ENV.
+    const local = current.NODE_ENV === 'test' || current.NODE_ENV === 'development';
+    const unapproved = !local && current.VITA_LIVE_DATA !== 'approved';
+    if (!demo && !unapproved) return next();
     if (!['POST', 'PUT', 'PATCH'].includes(req.method)) return next();
     const field = findRealIdentifier(req.body);
     if (!field) return next();
     res.status(422).json({
       error: {
-        code: 'DEMO_REAL_INFORMATION',
-        message: 'This is a practice site. Use a made-up number that starts with 900-70, not a real one.',
+        code: demo ? 'DEMO_REAL_INFORMATION' : 'LIVE_DATA_NOT_APPROVED',
+        message: demo
+          ? 'This is a practice site. Use a made-up number that starts with 900-70, not a real one.'
+          : 'This site is not approved for real taxpayer information. Use a made-up number that starts with 900-70.',
         field,
         requestId: req.requestId,
       },
