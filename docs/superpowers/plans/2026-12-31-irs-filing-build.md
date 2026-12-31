@@ -21,6 +21,22 @@
 | Maryland XML | No schema validation. Marked prototype. | `server/tax/form502XmlGenerator.ts` |
 | Real taxpayer data | Refused only in demo mode. | `server/identity/demoGuards.ts` |
 
+## What already exists elsewhere (searched 2026-12-31)
+
+Searched: code search across the owner's repositories, a partial Google Drive full-text search, and IRS Direct File.
+
+| Source | What it has | Use it for |
+| --- | --- | --- |
+| [IRS Direct File](https://github.com/IRS-Public/direct-file) (public domain, CC0) | Java `submit` and `status` services on the IRS MeF SDK (`gov.irs.mef`), submission packaging, acknowledgement polling, a fact dictionary of tax rules. No `.xsd` files. | Design of the IRS A2A client. MeF field patterns. |
+| `jawnarch`, `artifacts/jawn-vita-efile-diy` | Earlier copy of this app. The 1040 and 502 generators are identical. Queue and transmission files here differ. | Nothing to copy. |
+| `jawnarch`, `research/sources/S3-publication-4164-rev-12-2025-.md` | Text of Pub 4164. | Reference, after checking the current revision. |
+| `JAWNmono1`, `programs/vita/modernizedEFile*.ts` | Session pool, circuit breaker, credential expiry check, hand-written SOAP. Its `SubmitReturnReq` messages differ from the SDK's `SendSubmissions`. | Ideas for retry and expiry checks only. |
+| `JAWNmono1`, `integrations/state/schema/xsd/` | Federal, Maryland and PA schemas written in-house. `NOTICE.md` says element names were checked against public IRS stylesheets. | Not official. The stylesheets can help with element names. |
+| `JAWNmono1`, `programs/vita/eFileQueue.service.ts` | A Maryland "iFile API" sender. Not checked against any Comptroller specification. | Do not copy. |
+| `partner-change-reporting`, `mef-xml.js` | 1040 and 502 preview XML that claims no schema validation. | Nothing to copy. |
+
+**Effect on Phase 2:** Plan the IRS A2A client as a small Java service built on the IRS MeF SDK, behind the `MefTransport` interface from Task 3. Do not hand-write the SOAP and signing layer in TypeScript. The SDK comes from the IRS after registration.
+
 ## Global Constraints
 
 - Test data uses SSNs in the `900-70-xxxx` range only.
@@ -169,7 +185,7 @@ Each row becomes its own plan when its input arrives.
 | Workstream | Input needed | How to get it | Build |
 | --- | --- | --- | --- |
 | TY2026 federal XML | TY2026 Form 1040 schemas and business rules | e-Services mailbox, after listing as Software Developer | Generator, schedules, schema tests, open `eFileIsOpenFor(2026)` |
-| IRS A2A client | Pub 4164, MeF web service definitions, certificate, system ID | Pub 4164 is public. The rest comes through e-Services. | SOAP envelope, signing, submission package, acknowledgements |
+| IRS A2A client | Pub 4164, IRS MeF SDK, certificate, system ID | Pub 4164 is public. The rest comes through e-Services. | Java service on the SDK: submission package, sending, acknowledgements |
 | Pennsylvania | Official PA MeF schemas | Signed letter of intent to the Department of Revenue | Replace the repo's envelope schema |
 | Maryland | Official Form 502 MeF schemas | Letter of intent to the Comptroller | Rebuild `form502XmlGenerator.ts` to the schema |
 | Security | Pub 1345 and Pub 4557 requirements | Public | Written security plan, review, retention and incident steps |
