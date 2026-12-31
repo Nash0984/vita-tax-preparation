@@ -34,10 +34,12 @@ import {
   setPasswordMinimumLength,
 } from './passwordPolicy.service';
 import {createPasswordPolicyHandlers} from './passwordPolicy.handlers';
+import { activateAccountInvitation, createAccountInvitation } from './accountInvitations';
 
 const router = Router();
 const authorityAppointmentLimiter = createAuthorityLimiter();
 const authorityActivationLimiter = createAuthorityLimiter();
+const accountActivationLimiter = createAuthorityLimiter();
 const mfaLimiter = createMfaLimiter();
 // The former public first-user endpoint is intentionally retired. Authority
 // begins with an operator ceremony, not possession of a setup token.
@@ -252,6 +254,37 @@ router.post('/mfa/authentication/verify', mfaLimiter, async (req, res, next) => 
   } catch (error) {
     next(error);
   }
+});
+
+router.post('/authority/account-invitations', requireAuth, requireRole('admin'), async (req, res, next) => {
+  try {
+    const parsed = z
+      .object({
+        username: z.string().trim().min(3).max(64).regex(/^[a-zA-Z0-9._-]+$/),
+        role: z.enum(['taxpayer', 'vita_preparer', 'vita_quality_reviewer', 'vita_site_coordinator']),
+      })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'A username and a volunteer or taxpayer role are required' } });
+      return;
+    }
+    const invitation = await createAccountInvitation({ tenantId: req.user!.tenantId, actorId: req.user!.id, ...parsed.data });
+    // Shown once to the administrator. Only its digest is stored.
+    res.status(201).json({ invitation });
+  } catch (error) { next(error); }
+});
+
+router.post('/account-invitations/activate', accountActivationLimiter, async (req, res, next) => {
+  try {
+    const parsed = z
+      .object({ invitation: z.string().min(20).max(256), password: z.string().min(1).max(PASSWORD_MAXIMUM_LENGTH) })
+      .safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: { code: 'INVALID_INPUT', message: 'invitation and password required' } });
+      return;
+    }
+    res.status(201).json(await activateAccountInvitation(parsed.data));
+  } catch (error) { next(error); }
 });
 
 router.get('/authority/users', requireAuth, requireRole('admin'), async (req, res, next) => {

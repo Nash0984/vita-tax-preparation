@@ -162,6 +162,8 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/login', role: 'taxpayer' },
   { path: '/initial-admin', role: 'taxpayer' },
+  { path: '/join', role: 'taxpayer' },
+  { path: '/invite', role: 'admin' },
   { path: '/accessibility', role: 'taxpayer' },
   { path: '/help', role: 'taxpayer' },
   { path: '/dashboard', role: 'taxpayer' },

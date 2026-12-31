@@ -114,6 +114,25 @@ export const vitaAuthorityInvitations = vitaSchema.table(
   }),
 );
 
+export const vitaAccountInvitations = vitaSchema.table(
+  'vita_account_invitations',
+  {
+    id: id(),
+    tenantId: varchar('tenant_id', { length: 128 }).notNull(),
+    username: varchar('username', { length: 255 }).notNull(),
+    role: varchar('role', { length: 40 }).notNull(),
+    tokenDigest: varchar('token_digest', { length: 128 }).notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    invitedBy: text('invited_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tenantUsernameIdx: index('vita_account_invitations_tenant_username_idx').on(t.tenantId, t.username),
+  }),
+);
+
 export const vitaWebauthnCredentials = vitaSchema.table(
   'vita_webauthn_credentials',
   {

@@ -4,6 +4,7 @@ import { Button, Card, Input, Alert } from '../components/ui-lite';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { errorMessage } from '../lib/api';
+import { Link } from '../lib/router';
 
 export default function Login() {
   const { login } = useAuth();
@@ -77,6 +78,9 @@ export default function Login() {
         </Card>
         <p className="muted" style={{ marginTop: '1rem' }}>
           Need help signing in? Ask a VITA volunteer at your site.
+        </p>
+        <p className="muted">
+          Have an invitation? <Link to="/join">Set up your account</Link>.
         </p>
       </div>
     </>

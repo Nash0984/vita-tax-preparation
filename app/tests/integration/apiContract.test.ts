@@ -633,6 +633,7 @@ describe('security negative cases', () => {
       { method: 'GET', path: '/api/auth/initial-admin/status' },
       { method: 'POST', path: '/api/auth/authority/appointments' },
       { method: 'POST', path: '/api/auth/authority/invitations/activate' },
+      { method: 'POST', path: '/api/auth/account-invitations/activate' },
       { method: 'POST', path: '/api/auth/login' },
       {method: 'GET', path: '/api/auth/password-policy'},
     ];

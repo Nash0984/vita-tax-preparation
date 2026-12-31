@@ -543,6 +543,7 @@ export async function assertTenantRlsCoverage(): Promise<void> {
     ['taxpayer_document_requests', 'vita_tenant_isolation'],
     ['vita_authority_appointments', 'vita_tenant_isolation'],
     ['vita_authority_invitations', 'vita_tenant_isolation'],
+    ['vita_account_invitations', 'vita_tenant_isolation'],
     ['vita_webauthn_credentials', 'vita_tenant_isolation'],
     ['vita_webauthn_challenges', 'vita_tenant_isolation'],
     ['post_filing_cases', 'post_filing_tenant'],
