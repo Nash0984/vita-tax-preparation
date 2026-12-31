@@ -4,7 +4,7 @@ Guidance for AI coding agents working in `vita-tax-preparation`.
 
 ## Scope & Safety Boundaries
 
-- **Practice data only / no IRS transmission:** Never wire real taxpayer SSNs, ITINs, credentials, or live IRS MeF transmission endpoints. Keep demo/practice-mode banners, `demoGuards.ts`, and `integrationGuard.ts` fail-closed.
+- **Filing boundary:** Agents may build IRS and state transmission code and test it against local mocks. Never use real taxpayer SSNs or ITINs, never commit credentials or certificates, and never contact a live or test agency endpoint without the owner's explicit instruction. Keep `demoGuards.ts`, `integrationGuard.ts` and the live-data gate fail-closed.
 - **Authorization invariants:** Keep tenant isolation, owner-only taxpayer artifacts (IRC 7216 consents, signatures, 2026 client answers), separation of duties (`reviewer !== preparer`), and fail-closed audit persistence intact.
 - **Unassigned intake policy (owner decision):** `app/server/intake/intakeAccess.ts` currently permits same-tenant staff (`vita_preparer`, `vita_quality_reviewer`, `vita_site_coordinator`, `admin`) to read unassigned intakes (asserted by `app/tests/integration/intakeAccess.test.ts`). Do not change this policy without explicit owner sign-off.
 - **Accessibility statement claim:** Do not alter the WCAG 2.1 AA conformance wording in `app/source/pages/legal/AccessibilityStatement.tsx`.
