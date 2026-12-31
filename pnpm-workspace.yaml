@@ -21,3 +21,6 @@ onlyBuiltDependencies:
 # Advisories accepted for now. Each one needs a reason and an expiry date in
 # scripts/audit-exceptions.json. CI fails after the date. Any other high or critical advisory fails CI.
 # None accepted today.
+
+overrides:
+  "minimatch@^11": "^11.0.25"
