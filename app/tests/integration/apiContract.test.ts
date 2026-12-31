@@ -630,6 +630,7 @@ describe('security negative cases', () => {
       { method: 'GET', path: '/api/health/ready' },
       { method: 'GET', path: '/api/vita/search' },
       { method: 'ALL', path: '/api/auth/initial-admin' },
+      { method: 'GET', path: '/api/auth/bootstrap/status' },
       { method: 'GET', path: '/api/auth/initial-admin/status' },
       { method: 'POST', path: '/api/auth/authority/appointments' },
       { method: 'POST', path: '/api/auth/authority/invitations/activate' },

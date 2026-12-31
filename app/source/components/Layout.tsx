@@ -182,6 +182,7 @@ export default function Layout({ children }: { children: ReactNode }) {
                     <li><NavLink to="/invite" onNavigate={closeMenu}>Invite people</NavLink></li>
                   ) : null}
                   <li><NavLink to="/post-filing" onNavigate={closeMenu}>Post-filing</NavLink></li>
+                  <li><NavLink to="/knowledge" onNavigate={closeMenu}>Rule search</NavLink></li>
                   <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
                   <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
                   <li>

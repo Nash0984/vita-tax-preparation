@@ -23,6 +23,7 @@ import {
   index,
   uniqueIndex,
   foreignKey,
+  customType,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
@@ -803,6 +804,61 @@ export const documentChunks = vitaSchema.table(
   }),
 );
 
+const pgVector1536 = customType<{ data: string; driverData: string }>({
+  dataType() {
+    return 'pgvector_ext.vector(1536)';
+  },
+});
+
+const pgTsvector = customType<{ data: string; driverData: string }>({
+  dataType() {
+    return 'tsvector';
+  },
+});
+
+export const vitaKnowledgeChunks = vitaSchema.table(
+  'vita_knowledge_chunks',
+  {
+    id: id(),
+    tenantId: varchar('tenant_id', { length: 128 }).notNull(),
+    sourceKey: text('source_key').notNull(),
+    corpusKind: varchar('corpus_kind', { length: 40 }).notNull(),
+    jurisdiction: varchar('jurisdiction', { length: 16 }).notNull(),
+    taxYear: integer('tax_year'),
+    approvalStatus: varchar('approval_status', { length: 40 }).notNull(),
+    pubCode: varchar('pub_code', { length: 64 }).notNull().default(''),
+    title: text('title').notNull(),
+    sectionHeading: text('section_heading').notNull().default(''),
+    citation: text('citation').notNull(),
+    ruleId: text('rule_id'),
+    pageNumber: integer('page_number'),
+    chunkIndex: integer('chunk_index').notNull().default(0),
+    content: text('content').notNull(),
+    contentSha256: varchar('content_sha256', { length: 64 }).notNull(),
+    sourceUrl: text('source_url'),
+    effectiveFrom: varchar('effective_from', { length: 10 }),
+    verifiedAt: varchar('verified_at', { length: 10 }),
+    embedding: pgVector1536('embedding'),
+    embeddingModel: text('embedding_model'),
+    embeddedAt: timestamp('embedded_at', { withTimezone: true }),
+    contentTsv: pgTsvector('content_tsv'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({
+    tenantSourceUnique: uniqueIndex('vita_knowledge_chunks_tenant_source_unique').on(
+      t.tenantId,
+      t.sourceKey,
+    ),
+    tenantFiltersIdx: index('vita_knowledge_chunks_tenant_filters_idx').on(
+      t.tenantId,
+      t.jurisdiction,
+      t.approvalStatus,
+      t.taxYear,
+    ),
+  }),
+);
+
 export const taxpayerTaxDocuments = vitaSchema.table(
   'taxpayer_tax_documents',
   {
@@ -1038,6 +1094,8 @@ export type BenefitProgram = typeof benefitPrograms.$inferSelect;
 
 export type Document = typeof documents.$inferSelect;
 export type DocumentChunk = typeof documentChunks.$inferSelect;
+export type VitaKnowledgeChunk = typeof vitaKnowledgeChunks.$inferSelect;
+export type NewVitaKnowledgeChunk = typeof vitaKnowledgeChunks.$inferInsert;
 
 export type TaxpayerTaxDocument = typeof taxpayerTaxDocuments.$inferSelect;
 export type PostFilingCase = typeof postFilingCases.$inferSelect;

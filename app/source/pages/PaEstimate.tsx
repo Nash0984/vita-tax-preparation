@@ -446,7 +446,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
             </Card>
           ) : null}
           <Card title="Authority">
-            {result.citations.some((c) => c.approvalStatus !== 'verified') ? (
+            {result.citations.some((c) => c.approvalStatus !== 'approved') ? (
               <p className="muted">These references have not been checked against the official text yet.</p>
             ) : null}
             <ul>
@@ -460,7 +460,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
                     c.citation
                   )}{' '}
                   - {c.title}
-                  {c.approvalStatus !== 'verified' ? <> <Badge tone="warning">Not yet checked</Badge></> : null}
+                  {c.approvalStatus !== 'approved' ? <> <Badge tone="warning">Not yet checked</Badge></> : null}
                 </li>
               ))}
             </ul>

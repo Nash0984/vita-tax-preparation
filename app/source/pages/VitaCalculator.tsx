@@ -276,7 +276,7 @@ export default function VitaCalculator() {
             <p className="muted">{result.notice}</p>
           </Card>
           <Card title="Authority">
-            {result.citations.some((c) => c.approvalStatus !== 'verified') ? (
+            {result.citations.some((c) => c.approvalStatus !== 'approved') ? (
               <p className="muted">
                 These references have not been checked against the official text yet.
               </p>
@@ -292,7 +292,7 @@ export default function VitaCalculator() {
                     c.citation
                   )}{' '}
                   - {c.title}
-                  {c.approvalStatus !== 'verified' ? <> <Badge tone="warning">Not yet checked</Badge></> : null}
+                  {c.approvalStatus !== 'approved' ? <> <Badge tone="warning">Not yet checked</Badge></> : null}
                 </li>
               ))}
             </ul>

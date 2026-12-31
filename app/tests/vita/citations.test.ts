@@ -74,10 +74,23 @@ describe('citationsFor', () => {
     expect(list.every((c) => c.jurisdictionCode === 'US')).toBe(true);
   });
 
-  it('marks every citation as verified', () => {
-    expect(CITATION_APPROVAL_STATUS).toBe('verified');
-    for (const rule of RULE_IDS.filter((r) => r !== 'state_tax_forgiveness')) {
-      for (const c of citationsFor(rule, 'MD')) expect(c.approvalStatus).toBe('verified');
+  it('marks verified MD and PA statutory citations approved and keeps pending citations unapproved', () => {
+    expect(CITATION_APPROVAL_STATUS).toBe('unapproved_reference_candidate');
+    const approvedIds = new Set(['md-17', 'md-18', 'md-19', 'md-20', 'md-21', 'md-22', 'pa-23', 'pa-24', 'pa-25']);
+    for (const rule of RULE_IDS) {
+      const jurisdictions = rule === 'state_tax_forgiveness' ? (['PA'] as const) : (['US', 'MD', 'PA'] as const);
+      for (const j of jurisdictions) {
+        if (j === 'US' && rule === 'state_tax_forgiveness') continue;
+        if (j === 'PA' && rule !== 'income_tax' && rule !== 'state_tax_forgiveness') continue;
+        for (const c of citationsFor(rule, j)) {
+          if (approvedIds.has(c.id)) {
+            expect(c.approvalStatus, `${c.id} should be approved`).toBe('approved');
+            expect(c.approvalRef).toMatch(/^C[1-4]$/);
+          } else {
+            expect(c.approvalStatus, `${c.id} should remain unapproved_reference_candidate`).toBe('unapproved_reference_candidate');
+          }
+        }
+      }
     }
   });
 

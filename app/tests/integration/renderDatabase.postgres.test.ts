@@ -51,6 +51,8 @@ describe('db:provision against a Render-style database', () => {
     port = await freePort();
     execFileSync(path.join(pgBin, 'pg_ctl'), ['-D', data, '-l', path.join(root, 'postgres.log'), '-o', `-F -p ${port} -k ${socket} -c listen_addresses=127.0.0.1`, '-w', 'start'], { stdio: 'ignore' });
     started = true;
+    // Stand-in for managed Postgres where pgvector is available to non-superuser DB owners.
+    psql('postgres', 'template1', 'CREATE SCHEMA IF NOT EXISTS pgvector_ext; CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA pgvector_ext; GRANT USAGE ON SCHEMA pgvector_ext TO PUBLIC;');
     // The default user of a Render database, as far as the docs say: it owns its database.
     psql('postgres', 'postgres', 'CREATE ROLE render_user LOGIN CREATEROLE CREATEDB NOSUPERUSER');
     psql('postgres', 'postgres', 'CREATE DATABASE jawn_vita_efile_diy_a1b2 OWNER render_user');

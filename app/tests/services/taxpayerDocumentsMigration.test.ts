@@ -33,6 +33,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0015_site_season_end.sql',
       '0016_postgres_rls_perf_grants_and_indexes.sql',
       '0017_account_invitations.sql',
+      '0018_vita_knowledge_chunks_pgvector.sql',
     ]);
     expect(
       migration.indexOf(

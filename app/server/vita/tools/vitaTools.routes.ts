@@ -20,6 +20,7 @@ import {
 import { requireRole } from '../../identity/rbac';
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
+import { createKnowledgeRouter } from '../knowledge/knowledge.routes';
 import { buildEitcAtlas, computeFederalEitc, usesEicTable } from './eitc';
 import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from './estimate';
 import { estimatePennsylvania, paEstimateRequestSchema } from './paEstimate';
@@ -164,6 +165,8 @@ export function createVitaToolsRouter(): Router {
       irsTransmissionConfigured: Boolean(process.env.jawn_vita_efile_diy_mef_endpoint),
     });
   });
+
+  router.use('/knowledge', createKnowledgeRouter());
 
   return router;
 }

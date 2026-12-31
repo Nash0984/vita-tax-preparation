@@ -125,6 +125,34 @@ describe('integration guard allowlist', () => {
   it('includes the SENTRY_DSN host (self-hosted GlitchTip)', () => {
     expect(getAllowlistForTest()).toContain(GLITCHTIP_HOST);
   });
+
+  it('allowlists Gemini only when GEMINI_API_KEY is set, and always allowlists configured RULES_JAWN_API_URL', () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    const prevBase = process.env.GEMINI_BASE_URL;
+    const prevRules = process.env.RULES_JAWN_API_URL;
+    try {
+      delete process.env.GEMINI_API_KEY;
+      process.env.GEMINI_BASE_URL = 'https://gemini-proxy.internal.example.gov';
+      process.env.RULES_JAWN_API_URL = 'https://rules-jawn.internal.example.gov';
+      const withoutKey = getAllowlistForTest();
+      expect(withoutKey).not.toContain('generativelanguage.googleapis.com');
+      expect(withoutKey).not.toContain('gemini-proxy.internal.example.gov');
+      expect(withoutKey).toContain('rules-jawn.internal.example.gov');
+
+      process.env.GEMINI_API_KEY = 'synthetic-gemini-fixture-key';
+      const withKey = getAllowlistForTest();
+      expect(withKey).toContain('generativelanguage.googleapis.com');
+      expect(withKey).toContain('gemini-proxy.internal.example.gov');
+      expect(withKey).toContain('rules-jawn.internal.example.gov');
+    } finally {
+      if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+      else process.env.GEMINI_API_KEY = prevKey;
+      if (prevBase === undefined) delete process.env.GEMINI_BASE_URL;
+      else process.env.GEMINI_BASE_URL = prevBase;
+      if (prevRules === undefined) delete process.env.RULES_JAWN_API_URL;
+      else process.env.RULES_JAWN_API_URL = prevRules;
+    }
+  });
 });
 
 describe('crash reports go through the allowlist', () => {

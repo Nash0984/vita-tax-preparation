@@ -538,6 +538,7 @@ export async function assertTenantRlsCoverage(): Promise<void> {
     ['fti_access_logs', 'vita_tenant_isolation'],
     ['documents', 'vita_tenant_isolation'],
     ['document_chunks', 'vita_tenant_isolation'],
+    ['vita_knowledge_chunks', 'vita_tenant_isolation'],
     ['issued_upload_capabilities', 'vita_tenant_isolation'],
     ['taxpayer_tax_documents', 'vita_tenant_isolation'],
     ['taxpayer_document_requests', 'vita_tenant_isolation'],
