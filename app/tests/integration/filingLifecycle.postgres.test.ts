@@ -374,7 +374,7 @@ describe.each(['mismatched', 'accepted', 'rejected', 'transient'] as const)(
     const created = await preparer.post('/api/returns').send({
       intakeSessionId: intakeId, taxYear: 2025, filingStatus: 'single',
       form1040Data: {
-        taxpayerInfo: { firstName: 'Synthetic', lastName: 'Filer', ssn: '900-00-5678', age: 35 },
+        taxpayerInfo: { firstName: 'Synthetic', lastName: 'Filer', ssn: '900-70-5678', age: 35 },
         address: { street: '2 Test Way', city: 'Baltimore', state: 'MD', zipCode: '21202', county: 'baltimore_city' },
         income: { w2Income: 4500000 },
       },

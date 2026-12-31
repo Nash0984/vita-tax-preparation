@@ -43,8 +43,8 @@ import { rejectClockFields } from './rejectClock';
 import {
   createMefSubmissionId,
   isMefSubmissionId,
-  MEF_SUBMISSION_ID_HEADER,
 } from './mefSubmissionId';
+import { bridgeTransport } from './mefTransport';
 
 const logger = createLogger('mefTransmission');
 
@@ -255,18 +255,7 @@ class MefTransmissionService {
     let networkError: Error | null = null;
 
     try {
-      const resp = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/xml',
-          [MEF_SUBMISSION_ID_HEADER]: submissionId,
-        },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(15_000),
-        body: xml,
-      });
-      httpStatus = resp.status;
-      bodyText = await readBoundedText(resp, 2 * 1024 * 1024).catch(() => '');
+      ({ httpStatus, body: bodyText } = await bridgeTransport(endpoint).send({ submissionId, xml }));
     } catch (err) {
       networkError = err instanceof Error ? err : new Error(String(err));
     }
@@ -617,27 +606,6 @@ class MefTransmissionService {
   }
 }
 
-async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
-  if (!response.body) return response.text();
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error(`MeF response exceeded ${maxBytes} bytes`);
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks.map((c) => Buffer.from(c))).toString('utf8');
-}
 
 export const mefTransmissionService = new MefTransmissionService();
 

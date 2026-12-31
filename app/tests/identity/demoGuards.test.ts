@@ -64,8 +64,8 @@ describe('demo guards', () => {
     expect((await request(build(ON)).post('/api/echo').send({ taxpayer: { ssn: '900-70-0101' } })).status).toBe(200);
   });
 
-  it('does nothing when demo mode is off', async () => {
-    const app = build({});
+  it('does nothing in tests and development when demo mode is off', async () => {
+    const app = build({ NODE_ENV: 'development' });
     const res = await request(app).post('/api/echo').send({ taxpayer: { ssn: '123-45-6789' } });
     expect(res.status).toBe(200);
     expect(res.headers['x-robots-tag']).toBeUndefined();
@@ -73,5 +73,33 @@ describe('demo guards', () => {
 
   it('does not check reads', async () => {
     expect((await request(build(ON)).get('/api/ping?ssn=123-45-6789')).status).toBe(200);
+  });
+});
+
+describe('live-data gate', () => {
+  const PRODUCTION = { NODE_ENV: 'production' } as NodeJS.ProcessEnv;
+  const post = (env: NodeJS.ProcessEnv, ssn: string) => request(build(env)).post('/api/echo').send({ taxpayer: { ssn } });
+
+  it('refuses a real-looking SSN in production until live data is approved', async () => {
+    for (const env of [PRODUCTION, { ...PRODUCTION, VITA_LIVE_DATA: 'yes' }]) {
+      const res = await post(env, '123-45-6789');
+      expect(res.status).toBe(422);
+      expect(res.body.error.code).toBe('LIVE_DATA_NOT_APPROVED');
+      expect(JSON.stringify(res.body)).not.toContain('123-45-6789');
+    }
+  });
+
+  it('stays closed when NODE_ENV is not set at all', async () => {
+    expect((await post({}, '123-45-6789')).status).toBe(422);
+  });
+
+  it('lets practice numbers through, and everything once approved', async () => {
+    expect((await post(PRODUCTION, '900-70-0601')).status).toBe(200);
+    expect((await post({ ...PRODUCTION, VITA_LIVE_DATA: 'approved' }, '123-45-6789')).status).toBe(200);
+  });
+
+  it('keeps the demo refusal even when live data is approved', async () => {
+    const res = await post({ ...PRODUCTION, ...ON, VITA_LIVE_DATA: 'approved' }, '123-45-6789');
+    expect(res.body.error.code).toBe('DEMO_REAL_INFORMATION');
   });
 });
