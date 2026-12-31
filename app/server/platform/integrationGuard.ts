@@ -32,6 +32,10 @@ function buildAllowlist(): Set<string> {
       'JAWN_API_RULES_CONTRACT_URL',
       process.env.JAWN_API_RULES_CONTRACT_URL,
     ],
+    [
+      'RULES_JAWN_API_URL',
+      process.env.RULES_JAWN_API_URL,
+    ],
     ['SENTRY_DSN', process.env.SENTRY_DSN],
   ] as const;
   for (const [name, endpoint] of configuredEndpoints) {
@@ -40,6 +44,17 @@ function buildAllowlist(): Set<string> {
       hosts.add(new URL(endpoint).hostname.toLowerCase());
     } catch {
       log.warn(`${name} is not a valid URL; not added to allowlist`);
+    }
+  }
+  if (process.env.GEMINI_API_KEY?.trim()) {
+    hosts.add('generativelanguage.googleapis.com');
+    const geminiBaseUrl = process.env.GEMINI_BASE_URL?.trim();
+    if (geminiBaseUrl) {
+      try {
+        hosts.add(new URL(geminiBaseUrl).hostname.toLowerCase());
+      } catch {
+        log.warn('GEMINI_BASE_URL is not a valid URL; not added to allowlist');
+      }
     }
   }
   return hosts;

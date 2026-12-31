@@ -58,6 +58,8 @@ describe('deploy provisioning on a limited owner role', () => {
       '-o', `-F -p ${port} -k ${socket} -c listen_addresses=127.0.0.1`, '-w', 'start',
     ], { stdio: 'ignore' });
     started = true;
+    // Stand-in for managed Postgres (e.g., Neon) where pgvector is available to non-superuser DB owners.
+    psql('postgres', 'template1', 'CREATE SCHEMA IF NOT EXISTS pgvector_ext; CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA pgvector_ext; GRANT USAGE ON SCHEMA pgvector_ext TO PUBLIC;');
     // Stand-in for neondb_owner: creates roles and databases, is no superuser.
     psql('postgres', 'postgres', 'CREATE ROLE neondb_owner LOGIN CREATEROLE CREATEDB NOSUPERUSER');
     psql('neondb_owner', 'postgres', 'CREATE DATABASE jawn_vita_efile_diy');

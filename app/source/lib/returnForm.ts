@@ -196,6 +196,43 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
     isBlind: Boolean(savedFiler.isBlind ?? fallback.isBlind),
   });
   const hasSaved = Boolean(saved && Object.keys(saved).length > 0);
+  const wages = hasSaved ? centsToDollars(incomeSaved.w2Income) : text(row.income.wages || '');
+  const federalWithholding = centsToDollars(incomeSaved.federalWithholding);
+  const interest = hasSaved ? centsToDollars(incomeSaved.interest) : text(row.income.interest || '');
+  const otherIncome = hasSaved ? centsToDollars(incomeSaved.otherIncome) : text(row.income.otherIncome || '');
+
+  const savedDocs =
+    saved?.sourceDocuments && typeof saved.sourceDocuments === 'object'
+      ? (saved.sourceDocuments as Record<string, unknown>)
+      : null;
+  const savedW2s = savedDocs && Array.isArray(savedDocs.w2s) && savedDocs.w2s.length > 0
+    ? (savedDocs.w2s as Array<Record<string, unknown>>)
+    : null;
+  const sourceDocuments: SourceDocumentsForm | undefined = savedDocs && savedW2s
+    ? {
+        w2s: savedW2s.map((w) => ({
+          employerName: text(w.employerName),
+          wages: text(w.wages),
+          federalWithholding: text(w.federalWithholding),
+          stateCode: text(w.stateCode),
+          stateWages: text(w.stateWages),
+          stateWithholding: text(w.stateWithholding),
+          localWages: text(w.localWages),
+          localWithholding: text(w.localWithholding),
+        })),
+        interest1099Int: text(savedDocs.interest1099Int),
+        dividends1099Div: text(savedDocs.dividends1099Div),
+        retirement1099R: text(savedDocs.retirement1099R),
+        ssa1099: text(savedDocs.ssa1099),
+        unemployment1099G: text(savedDocs.unemployment1099G),
+        nec1099Nec: text(savedDocs.nec1099Nec),
+        tuition1098T: text(savedDocs.tuition1098T),
+        childCare2441: text(savedDocs.childCare2441),
+        iraDeduction: text(savedDocs.iraDeduction),
+        studentLoanInterest: text(savedDocs.studentLoanInterest),
+      }
+    : undefined;
+
   return {
     taxpayer: filer(taxpayerSaved, {
       firstName: row.primaryFirstName ?? '',
@@ -212,10 +249,11 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
       zipCode: text(addressSaved.zipCode ?? prefill.address?.zipCode),
       county: text(addressSaved.county ?? prefill.address?.county),
     },
-    wages: hasSaved ? centsToDollars(incomeSaved.w2Income) : text(row.income.wages || ''),
-    federalWithholding: centsToDollars(incomeSaved.federalWithholding),
-    interest: hasSaved ? centsToDollars(incomeSaved.interest) : text(row.income.interest || ''),
-    otherIncome: hasSaved ? centsToDollars(incomeSaved.otherIncome) : text(row.income.otherIncome || ''),
+    wages,
+    federalWithholding,
+    interest,
+    otherIncome,
+    sourceDocuments,
     dependents: (dependentsSaved ?? prefill.dependents ?? []).map((d) => ({
       firstName: text(d.firstName),
       lastName: text(d.lastName),
@@ -287,6 +325,7 @@ export function toForm1040Data(form: ReturnForm, filingStatus: string | null): R
       interest: dollarsToCents(form.interest),
       otherIncome: dollarsToCents(form.otherIncome),
     },
+    ...(form.sourceDocuments ? { sourceDocuments: form.sourceDocuments } : {}),
     dependents: form.dependents.map((d) => ({
       ...person(d),
       relationship: d.relationship.trim() || 'child',

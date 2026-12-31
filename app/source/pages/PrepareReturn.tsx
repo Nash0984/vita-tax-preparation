@@ -286,10 +286,16 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
 
         <Card title="Source documents and income (dollars)">
           {(() => {
-            const docs = form.sourceDocuments ?? emptySourceDocuments();
+            const fallbackDocs = (): SourceDocumentsForm => ({
+              ...emptySourceDocuments(),
+              w2s: [{ ...emptyW2Entry(), wages: form.wages, federalWithholding: form.federalWithholding }],
+              interest1099Int: form.interest,
+              retirement1099R: form.otherIncome,
+            });
+            const docs = form.sourceDocuments ?? fallbackDocs();
             const updateDocs = (fn: (d: SourceDocumentsForm) => SourceDocumentsForm) =>
               update((f) => {
-                const nextDocs = fn(f.sourceDocuments ?? emptySourceDocuments());
+                const nextDocs = fn(f.sourceDocuments ?? fallbackDocs());
                 return { ...f, sourceDocuments: nextDocs, ...rollUpSourceDocuments(nextDocs) };
               });
             return (
@@ -297,12 +303,12 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                 <details open>
                   <summary><strong>Forms W-2 ({docs.w2s.length})</strong></summary>
                   {docs.w2s.map((w2, idx) => (
-                    <fieldset key={idx} style={{ marginTop: '0.75rem' }}>
-                      <legend>W-2 #{idx + 1}</legend>
+                    <div key={idx} style={{ marginTop: '0.75rem', paddingTop: '0.5rem', borderTop: idx > 0 ? '1px solid #d9e2ec' : undefined }}>
+                      <p><strong>W-2 #{idx + 1}</strong></p>
                       <div className="row">
                         <Input label="Employer" value={w2.employerName} onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, employerName: e.target.value } : item)) }))} />
-                        <Input label="Box 1 Wages" value={w2.wages} error={idx === 0 ? errors.wages : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, wages: e.target.value } : item)) }))} />
-                        <Input label="Box 2 Federal withheld" value={w2.federalWithholding} error={idx === 0 ? errors.federalWithholding : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, federalWithholding: e.target.value } : item)) }))} />
+                        <Input label={idx === 0 ? 'Wages from W-2' : 'Box 1 Wages'} hint="Box 1" value={w2.wages} error={idx === 0 ? errors.wages : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, wages: e.target.value } : item)) }))} />
+                        <Input label={idx === 0 ? 'Federal income tax withheld' : 'Box 2 Federal withheld'} hint="Box 2" value={w2.federalWithholding} error={idx === 0 ? errors.federalWithholding : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, federalWithholding: e.target.value } : item)) }))} />
                         <Input label="Box 15 State" maxLength={2} value={w2.stateCode} onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateCode: e.target.value.toUpperCase() } : item)) }))} />
                         <Input label="Box 16 State wages" value={w2.stateWages} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateWages: e.target.value } : item)) }))} />
                         <Input label="Box 17 State tax" value={w2.stateWithholding} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateWithholding: e.target.value } : item)) }))} />
@@ -314,7 +320,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                           Remove W-2
                         </Button>
                       ) : null}
-                    </fieldset>
+                    </div>
                   ))}
                   <div style={{ marginTop: '0.5rem' }}>
                     <Button type="button" variant="secondary" onClick={() => updateDocs((d) => ({ ...d, w2s: [...d.w2s, emptyW2Entry()] }))}>
@@ -326,7 +332,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                 <details>
                   <summary><strong>1099-INT and 1099-DIV</strong></summary>
                   <div className="row" style={{ marginTop: '0.5rem' }}>
-                    <Input label="1099-INT Interest" value={docs.interest1099Int} error={errors.interest} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, interest1099Int: e.target.value }))} />
+                    <Input label="Interest" hint="Form 1099-INT" value={docs.interest1099Int} error={errors.interest} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, interest1099Int: e.target.value }))} />
                     <Input label="1099-DIV Ordinary dividends" value={docs.dividends1099Div} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, dividends1099Div: e.target.value }))} />
                   </div>
                 </details>

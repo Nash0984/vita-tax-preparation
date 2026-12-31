@@ -22,6 +22,7 @@ import ConsentToUse from './pages/ConsentToUse';
 import ConsentToDisclose from './pages/ConsentToDisclose';
 import ReviewQueue from './pages/ReviewQueue';
 import VitaKnowledgeBase from './pages/VitaKnowledgeBase';
+import VitaKnowledgeAssistant from './pages/VitaKnowledgeAssistant';
 import VitaRulesAdmin from './pages/VitaRulesAdmin';
 import VitaDocuments from './pages/VitaDocuments';
 import VitaCalculator from './pages/VitaCalculator';
@@ -131,6 +132,7 @@ const SIGNED_IN_PAGES: Record<
   '/efile': { page: () => <EFileDashboard />, roles: STAFF_ROLES },
   '/counselor': { page: () => <VitaCounselorAssistant /> },
   '/chat': { page: () => <VitaChat /> },
+  '/knowledge': { page: () => <VitaKnowledgeAssistant /> },
   '/eitc-reference': { page: () => <EitcInteractiveAtlas /> },
   '/post-filing': { page: () => <PostFilingDashboard /> },
   '/admin/rules': { page: () => <VitaRulesAdmin /> },

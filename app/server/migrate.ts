@@ -255,6 +255,15 @@ async function run(): Promise<void> {
         applied = new Set();
       }
 
+      const extCheck = await client.query("SELECT 1 FROM pg_extension WHERE extname = 'vector'");
+      if (extCheck.rows.length === 0) {
+        await client.query(`
+          CREATE SCHEMA IF NOT EXISTS pgvector_ext;
+          CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA pgvector_ext;
+          GRANT USAGE ON SCHEMA pgvector_ext TO PUBLIC;
+        `);
+      }
+
       for (const migration of migrations) {
         if (applied.has(migration.id)) continue;
 

@@ -1016,6 +1016,24 @@
         }
       }
     },
+    "/api/auth/bootstrap/status": {
+      "get": {
+        "operationId": "getAuthBootstrapStatus",
+        "summary": "GET /api/auth/bootstrap/status",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Public, read-only, fail-closed bootstrap status."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/auth/initial-admin/status": {
       "get": {
         "operationId": "getAuthInitialAdminStatus",
@@ -3148,6 +3166,105 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/knowledge/ask": {
+      "post": {
+        "operationId": "postVitaKnowledgeAsk",
+        "summary": "POST /api/vita/knowledge/ask",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Verified grounded answer or source-only evidence fallback with optional symbolic verification."
+          },
+          "400": {
+            "description": "Invalid input or personal details refused."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "422": {
+            "description": "Symbolic rules engine not configured or manual review required."
+          },
+          "429": {
+            "description": "Rate limit exceeded."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/knowledge/search": {
+      "get": {
+        "operationId": "getVitaKnowledgeSearch",
+        "summary": "GET /api/vita/knowledge/search",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Hybrid PostgreSQL FTS, pgvector, and optional rules-jawn search results."
+          },
+          "400": {
+            "description": "Invalid query or personal details refused."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/knowledge/status": {
+      "get": {
+        "operationId": "getVitaKnowledgeStatus",
+        "summary": "GET /api/vita/knowledge/status",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Knowledge corpus chunk counts and embedding/rules-jawn configuration status."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/vita/knowledge/sync": {
+      "post": {
+        "operationId": "postVitaKnowledgeSync",
+        "summary": "POST /api/vita/knowledge/sync",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Corpus sync summary with upserted chunks and reused/generated embedding counts."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "description": "Requires vita_site_coordinator or admin role."
           },
           "503": {
             "$ref": "#/components/responses/DatabaseUnavailable"

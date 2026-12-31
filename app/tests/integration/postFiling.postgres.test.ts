@@ -36,7 +36,10 @@ describe('post-filing aggregate on restricted disposable PostgreSQL', () => {
     // the cluster superuser stands in for the database administrator. The
     // product's own runner then applies every migration as the migration login.
     execFileSync(psql,[url,'-v','ON_ERROR_STOP=1','-c',
-      `CREATE ROLE jawn_vita_efile_diy_runtime LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE;
+      `CREATE SCHEMA IF NOT EXISTS pgvector_ext;
+       CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA pgvector_ext;
+       GRANT USAGE ON SCHEMA pgvector_ext TO PUBLIC;
+       CREATE ROLE jawn_vita_efile_diy_runtime LOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT NOCREATEDB NOCREATEROLE;
        CREATE ROLE jawn_vita_efile_diy_migrations NOLOGIN NOSUPERUSER NOBYPASSRLS NOINHERIT;
        CREATE ROLE jawn_vita_efile_diy_migration_login LOGIN NOSUPERUSER NOBYPASSRLS IN ROLE jawn_vita_efile_diy_migrations;
        GRANT CREATE ON DATABASE jawn_vita_efile_diy TO jawn_vita_efile_diy_migrations;`],{stdio:'ignore'});

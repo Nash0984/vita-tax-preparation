@@ -83,14 +83,26 @@ describe('POST /api/vita/estimate', () => {
   });
 
   it('estimates 2026 and says what Schedule 3-A changes', async () => {
-    const res = await request(app).post('/api/vita/estimate').send({
+    const body = {
       taxYear: 2026, filingStatus: 'head_of_household', taxpayerAge: 30, wages: 31000, federalWithholding: 500,
       dependents: [{ age: 6, relationship: 'child' }],
-    });
-    expect(res.status).toBe(200);
-    expect(res.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: false });
-    expect(res.body.refundedCredits.refundOrOwedIfNotPaidOut).toBe(500);
-    expect(res.body.federal.refundOrOwed).toBe(res.body.refundedCredits.refundOrOwedIfPaidOut);
+    };
+    const paused = await request(app).post('/api/vita/estimate').send(body);
+    expect(paused.status).toBe(200);
+    expect(paused.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: false });
+    expect(paused.body.refundedCredits.refundOrOwedIfNotPaidOut).toBe(5299);
+    expect(paused.body.federal.refundOrOwed).toBe(paused.body.refundedCredits.refundOrOwedIfPaidOut);
+
+    vi.stubEnv('VITA_REFUNDED_CREDIT_RULE', 'in_force');
+    try {
+      const active = await request(app).post('/api/vita/estimate').send(body);
+      expect(active.status).toBe(200);
+      expect(active.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: true });
+      expect(active.body.refundedCredits.refundOrOwedIfNotPaidOut).toBe(500);
+      expect(active.body.federal.refundOrOwed).toBe(active.body.refundedCredits.refundOrOwedIfPaidOut);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

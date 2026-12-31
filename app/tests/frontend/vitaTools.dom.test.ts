@@ -142,11 +142,11 @@ describe('VitaCalculator page', () => {
     expect(container.textContent).toContain('This is an estimate.');
   });
 
-  it('hides the unapproved warning and badge when citations are verified', async () => {
+  it('hides the unapproved warning and badge when citations are approved', async () => {
     post.mockResolvedValue({
       taxYear: 2025,
       federal: { totalIncome: 30000, adjustedGrossIncome: 30000, standardDeduction: 15750, taxableIncome: 14250, incomeTaxBeforeCredits: 1450, earnedIncomeCredit: 0, childTaxCredit: 0, totalFederalTax: 1450, federalWithholding: 2000, refundOrOwed: 550 },
-      citations: [{ id: 'us-04', citation: '26 U.S.C. § 63', title: 'Standard deduction', sourceUrl: 'https://example.test/63', approvalStatus: 'verified' }],
+      citations: [{ id: 'us-04', citation: '26 U.S.C. § 63', title: 'Standard deduction', sourceUrl: 'https://example.test/63', approvalStatus: 'approved' }],
       warnings: [],
       notice: 'This is an estimate.',
     });
