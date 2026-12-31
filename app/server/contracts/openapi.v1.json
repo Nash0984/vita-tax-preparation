@@ -768,6 +768,42 @@
         }
       }
     },
+    "/api/auth/authority/account-invitations": {
+      "post": {
+        "operationId": "postAuthAuthorityAccountInvitations",
+        "summary": "POST /api/auth/authority/account-invitations",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
+    "/api/auth/account-invitations/activate": {
+      "post": {
+        "operationId": "postAuthAccountInvitationsActivate",
+        "summary": "POST /api/auth/account-invitations/activate",
+        "tags": [
+          "auth"
+        ],
+        "x-guard": "route",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/auth/authority/users": {
       "get": {
         "operationId": "getAuthAuthorityUsers",

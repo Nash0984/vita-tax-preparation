@@ -7,6 +7,8 @@ import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import Login from './pages/Login';
 import InitialAdminSetup from './pages/InitialAdminSetup';
+import JoinWithInvitation from './pages/JoinWithInvitation';
+import InviteAccounts from './pages/InviteAccounts';
 import TaxpayerDashboard from './pages/TaxpayerDashboard';
 import VitaIntake from './pages/VitaIntake';
 import ConsentSignature from './pages/ConsentSignature';
@@ -95,6 +97,7 @@ const COORDINATOR_ROLES = ['vita_site_coordinator', 'admin'];
 const PUBLIC_PAGES: Record<string, () => ReactNode> = {
   '/login': () => <Login />,
   '/initial-admin': () => <InitialAdminSetup />,
+  '/join': () => <JoinWithInvitation />,
   '/accessibility': () => <AccessibilityStatement />,
   '/help': () => <VitaKnowledgeBase />,
 };
@@ -131,6 +134,7 @@ const SIGNED_IN_PAGES: Record<
   '/eitc-reference': { page: () => <EitcInteractiveAtlas /> },
   '/post-filing': { page: () => <PostFilingDashboard /> },
   '/admin/rules': { page: () => <VitaRulesAdmin /> },
+  '/invite': { page: () => <InviteAccounts />, roles: ['admin'] },
 };
 
 function SignedInPage({

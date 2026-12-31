@@ -178,6 +178,9 @@ export default function Layout({ children }: { children: ReactNode }) {
                   {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
                     <li><NavLink to="/admin/rules" onNavigate={closeMenu}>Tax rules</NavLink></li>
                   ) : null}
+                  {hasRole(user, ['admin']) ? (
+                    <li><NavLink to="/invite" onNavigate={closeMenu}>Invite people</NavLink></li>
+                  ) : null}
                   <li><NavLink to="/post-filing" onNavigate={closeMenu}>Post-filing</NavLink></li>
                   <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
                   <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
