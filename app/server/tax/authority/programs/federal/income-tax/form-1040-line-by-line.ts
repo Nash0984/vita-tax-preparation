@@ -36,6 +36,14 @@ import {
   type RefundedCreditAnswer,
   type Schedule3AResult,
 } from './schedule-3-a';
+import { calculateTaxableSocialSecurity } from './social-security-worksheet';
+import {
+  calculateSchedule1Adjustments,
+  type Schedule1AdjustmentsResult,
+} from './schedule-1-adjustments';
+import { calculateForm2441Credit, type Form2441Result } from './form-2441-cdcc';
+import { calculateForm8962Ptc, type Form8962Result } from './form-8962-ptc';
+import type { HsaCoverageType } from './form-8889-hsa';
 
 /** The tax years figured here. Earlier years use the older calculation in tax-rules-engine.ts. */
 export type Form1040LineYear = 2025 | 2026;
@@ -76,6 +84,34 @@ export interface Form1040Input {
   federalWithholding?: number;
   qualifiedEducationExpenses?: number;
   numberOfStudents?: number;
+  /** Form SSA-1099 Box 5 gross Social Security benefits, in cents. */
+  socialSecurityBenefits?: number;
+  /** Form 1040 line 2a tax-exempt interest, in cents (affects § 86 SS taxability). */
+  taxExemptInterest?: number;
+  /** True when MFS spouses lived apart all year (affects § 86 SS base amount). */
+  livedApartAllYear?: boolean;
+  /** Schedule 1 line 11 educator expenses, in cents. */
+  educatorExpenses?: number;
+  /** Form 8889 HSA coverage type and contributions, in cents. */
+  hsaCoverageType?: HsaCoverageType;
+  hsaContributions?: number;
+  employerHsaContributions?: number;
+  /** Schedule 1 line 20 Traditional IRA contributions, in cents. */
+  traditionalIraContributions?: number;
+  /** Schedule 1 line 21 Student loan interest paid, in cents. */
+  studentLoanInterestPaid?: number;
+  /** Form 2441 qualifying child and dependent care expenses, in cents. */
+  childCareExpenses?: number;
+  childCareQualifyingPersons?: number;
+  spouseEarnedIncome?: number;
+  employerDependentCareBenefits?: number;
+  /** Form 1095-A / Form 8962 ACA Premium Tax Credit inputs, in cents. */
+  aca1095A?: {
+    enrollmentPremium: number;
+    slcspPremium: number;
+    advancePtc: number;
+    stateCode?: string;
+  };
 }
 
 export interface Form1040Input2026 extends Form1040Input {
@@ -101,7 +137,7 @@ export interface Form1040Totals {
   earnedIncomeCredit: number;
   /** Line 28. */
   additionalChildTaxCredit: number;
-  /** Lines 27a, 28 and 29 together. */
+  /** Lines 27a, 28 and 29 together (plus Form 8962 net PTC when present). */
   refundableCredits: number;
 }
 
@@ -176,6 +212,14 @@ interface Form1040Details {
   selfEmploymentTax: { netEarnings: number; tax: number; deductiblePart: number };
   education: { total: number; nonrefundableBeforeLimit: number; refundable: number };
   children: { childTaxCredit: number; earnedIncomeCredit: number; otherDependents: number };
+  /** Populated only when SSA-1099 gross benefits were entered. */
+  socialSecurity?: { grossBenefits: number; taxableBenefits: number };
+  /** Populated only when Schedule 1 adjustments beyond SE tax were entered. */
+  schedule1Adjustments?: Omit<Schedule1AdjustmentsResult, 'checks'>;
+  /** Populated only when Form 2441 expenses were entered. */
+  childCareCredit?: Omit<Form2441Result, 'checks'>;
+  /** Populated only when Form 1095-A amounts were entered. */
+  premiumTaxCredit?: Omit<Form8962Result, 'checks'>;
   /** The earned income credit without the minimum age of 25. Maryland's credit starts from it. */
   earnedIncomeCreditAtAnyYoungerAge: number;
   /** Things the preparer has to check by hand because the app does not ask. */
@@ -235,6 +279,19 @@ function assertInput(input: Form1040Input): void {
     input.socialSecurityAndMedicareWithheld,
     input.federalWithholding,
     input.qualifiedEducationExpenses,
+    input.socialSecurityBenefits,
+    input.taxExemptInterest,
+    input.educatorExpenses,
+    input.hsaContributions,
+    input.employerHsaContributions,
+    input.traditionalIraContributions,
+    input.studentLoanInterestPaid,
+    input.childCareExpenses,
+    input.spouseEarnedIncome,
+    input.employerDependentCareBenefits,
+    input.aca1095A?.enrollmentPremium,
+    input.aca1095A?.slcspPremium,
+    input.aca1095A?.advancePtc,
   ];
   if (money.some(value => value !== undefined && (!Number.isSafeInteger(value) || value < 0))) {
     throw new RangeError('Tax amounts must be whole cents, zero or more.');
@@ -417,11 +474,53 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
   const expenses = dollars(input.businessExpenses);
   const netProfit = gross - expenses;
   const line1z = dollars(input.wages);
-  const lines2bTo7a = dollars(input.investmentIncome) + dollars(input.otherIncome);
+  const baseOtherIncome = dollars(input.investmentIncome) + dollars(input.otherIncome);
   const line8 = netProfit;
-  const line9 = line1z + lines2bTo7a + line8;
   const selfEmploymentTax = selfEmployment(taxYear, netProfit, line1z);
-  const line10 = selfEmploymentTax.deductiblePart;
+  const earnedIncome = line1z + netProfit - selfEmploymentTax.deductiblePart;
+
+  const grossSsDollars = dollars(input.socialSecurityBenefits);
+  const hasOtherAdjustments = Boolean(
+    dollars(input.educatorExpenses) > 0 ||
+      (input.hsaCoverageType && input.hsaCoverageType !== 'none') ||
+      dollars(input.traditionalIraContributions) > 0 ||
+      dollars(input.studentLoanInterestPaid) > 0,
+  );
+  const ssResult =
+    grossSsDollars > 0
+      ? calculateTaxableSocialSecurity({
+          filingStatus: input.filingStatus,
+          grossBenefitsDollars: grossSsDollars,
+          otherIncomeBeforeSocialSecurityDollars: line1z + baseOtherIncome + line8,
+          taxExemptInterestDollars: dollars(input.taxExemptInterest),
+          adjustmentsBeforeSocialSecurityDollars:
+            selfEmploymentTax.deductiblePart +
+            dollars(input.educatorExpenses) +
+            dollars(input.traditionalIraContributions),
+          livedApartAllYear: input.livedApartAllYear,
+        })
+      : null;
+  const lines2bTo7a = baseOtherIncome + (ssResult?.taxableBenefitsDollars ?? 0);
+  const line9 = line1z + lines2bTo7a + line8;
+
+  const sched1Result = hasOtherAdjustments
+    ? calculateSchedule1Adjustments({
+        taxYear,
+        filingStatus: input.filingStatus,
+        taxpayerAge: input.taxpayer.age,
+        spouseAge: input.spouse?.age,
+        earnedIncomeDollars: Math.max(0, earnedIncome),
+        modifiedAgiBeforeStudentLoanDollars: Math.max(0, line9 - selfEmploymentTax.deductiblePart),
+        educatorExpensesDollars: dollars(input.educatorExpenses),
+        hsaCoverageType: input.hsaCoverageType,
+        hsaContributionsDollars: dollars(input.hsaContributions),
+        employerHsaContributionsDollars: dollars(input.employerHsaContributions),
+        selfEmploymentTaxDeductionDollars: selfEmploymentTax.deductiblePart,
+        traditionalIraContributionsDollars: dollars(input.traditionalIraContributions),
+        studentLoanInterestPaidDollars: dollars(input.studentLoanInterestPaid),
+      })
+    : null;
+  const line10 = sched1Result ? sched1Result.totalAdjustments : selfEmploymentTax.deductiblePart;
   const line11a = line9 - line10;
 
   const line12e = standardDeduction(taxYear, input, filers);
@@ -444,10 +543,40 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
   const eicChildren = input.dependents.filter(isEicChild).length;
   const otherDependents = input.dependents.length - ctcChildren;
 
-  // Earned income for both credits: wages plus net profit less half of self-employment tax.
-  const earnedIncome = line1z + netProfit - selfEmploymentTax.deductiblePart;
   const education = educationCredits(taxYear, input, line11a);
-  const line20 = Math.min(education.nonrefundableBeforeLimit, line18);
+  const careExpensesDollars = dollars(input.childCareExpenses);
+  const cdccResult =
+    careExpensesDollars > 0
+      ? calculateForm2441Credit({
+          filingStatus: input.filingStatus,
+          agiDollars: Math.max(0, line11a),
+          qualifyingExpensesDollars: careExpensesDollars,
+          qualifyingPersonsCount:
+            input.childCareQualifyingPersons ?? Math.max(1, ctcChildren || input.dependents.length || 1),
+          taxpayerEarnedIncomeDollars: Math.max(0, earnedIncome),
+          spouseEarnedIncomeDollars:
+            input.spouseEarnedIncome === undefined ? undefined : dollars(input.spouseEarnedIncome),
+          employerDependentCareBenefitsDollars: dollars(input.employerDependentCareBenefits),
+        })
+      : null;
+
+  const acaResult = input.aca1095A
+    ? calculateForm8962Ptc({
+        taxYear,
+        filingStatus: input.filingStatus,
+        householdSize: filers.length + input.dependents.length,
+        householdIncomeDollars: Math.max(0, line11a),
+        stateCode: input.aca1095A.stateCode,
+        enrollmentPremiumDollars: dollars(input.aca1095A.enrollmentPremium),
+        slcspPremiumDollars: dollars(input.aca1095A.slcspPremium),
+        advancePtcDollars: dollars(input.aca1095A.advancePtc),
+      })
+    : null;
+
+  const line20 = Math.min(
+    education.nonrefundableBeforeLimit + (cdccResult?.nonrefundableCreditBeforeLimitDollars ?? 0),
+    line18,
+  );
   const line27a = earnedIncomeCredit(taxYear, input, filers, eicChildren, earnedIncome, line11a);
   const child = childTaxCredits(taxYear, {
     joint,
@@ -465,12 +594,17 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
   });
   const line19 = child.line19;
   const line22 = Math.max(0, line18 - line19 - line20);
-  const line23 = selfEmploymentTax.tax;
+  const line23 = selfEmploymentTax.tax + (acaResult?.excessAptcRepaymentDollars ?? 0);
   const line24a = line22 + line23;
   const line25d = dollars(input.federalWithholding);
   const line28 = child.line28;
   const line29 = education.refundable;
-  const line32a = line27a + line28 + line29;
+  const netPtc = acaResult?.netPtcDollars ?? 0;
+  const line32a = line27a + line28 + line29 + netPtc;
+
+  if (sched1Result) checks.push(...sched1Result.checks);
+  if (cdccResult) checks.push(...cdccResult.checks);
+  if (acaResult) checks.push(...acaResult.checks);
 
   if (joint === false && input.filingStatus === 'married_separate') {
     checks.push(
@@ -534,6 +668,49 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
     selfEmploymentTax,
     education,
     children: { childTaxCredit: ctcChildren, earnedIncomeCredit: eicChildren, otherDependents },
+    ...(ssResult
+      ? {
+          socialSecurity: {
+            grossBenefits: ssResult.grossBenefitsDollars,
+            taxableBenefits: ssResult.taxableBenefitsDollars,
+          },
+        }
+      : {}),
+    ...(sched1Result
+      ? {
+          schedule1Adjustments: {
+            educatorExpenses: sched1Result.educatorExpenses,
+            hsaDeduction: sched1Result.hsaDeduction,
+            selfEmploymentTaxDeduction: sched1Result.selfEmploymentTaxDeduction,
+            iraDeduction: sched1Result.iraDeduction,
+            studentLoanInterestDeduction: sched1Result.studentLoanInterestDeduction,
+            totalAdjustments: sched1Result.totalAdjustments,
+          },
+        }
+      : {}),
+    ...(cdccResult
+      ? {
+          childCareCredit: {
+            cappedExpensesDollars: cdccResult.cappedExpensesDollars,
+            creditRatePercent: cdccResult.creditRatePercent,
+            nonrefundableCreditBeforeLimitDollars: cdccResult.nonrefundableCreditBeforeLimitDollars,
+          },
+        }
+      : {}),
+    ...(acaResult
+      ? {
+          premiumTaxCredit: {
+            fplDollars: acaResult.fplDollars,
+            percentOfFpl: acaResult.percentOfFpl,
+            applicableFigurePercent: acaResult.applicableFigurePercent,
+            annualContributionDollars: acaResult.annualContributionDollars,
+            totalPtcDollars: acaResult.totalPtcDollars,
+            advancePtcDollars: acaResult.advancePtcDollars,
+            netPtcDollars: acaResult.netPtcDollars,
+            excessAptcRepaymentDollars: acaResult.excessAptcRepaymentDollars,
+          },
+        }
+      : {}),
     earnedIncomeCreditAtAnyYoungerAge: earnedIncomeCredit(taxYear, input, filers, eicChildren, earnedIncome, line11a, 0),
     checks,
   };
@@ -593,7 +770,7 @@ export function calculateForm1040For2026(input: Form1040Input2026): Form1040Resu
   const { line24a, line25d, line32a } = lines;
   const schedule3A = calculateSchedule3A({
     line32a,
-    line31: 0,
+    line31: details.premiumTaxCredit?.netPtcDollars ?? 0,
     line24a,
     schedule2Line20: 0,
     ruleInForce: input.refundedCreditRuleInForce,

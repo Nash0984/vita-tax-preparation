@@ -42,7 +42,35 @@ export function form1040ReturnFacts(
   const joint = ret.filingStatus === 'married_joint';
   const dependents = Array.isArray(data.dependents) ? data.dependents.map(record) : [];
   const amount = (value: unknown) => Number(value ?? 0);
+  const dollarsToCentsSafe = (value: unknown): number => {
+    if (typeof value === 'number') return Number.isFinite(value) && value > 0 ? Math.round(value * 100) : 0;
+    const text = String(value ?? '').trim();
+    if (!text) return 0;
+    const num = Number(text);
+    return Number.isFinite(num) && num > 0 ? Math.round(num * 100) : 0;
+  };
+  const sourceDocs = record(data.sourceDocuments);
+  const address = record(data.address);
+  const hasSourceDocs = Object.keys(sourceDocs).length > 0;
   const investmentIncome = amount(income.interest) + amount(income.dividends);
+  const ssaBenefitsCents = hasSourceDocs
+    ? dollarsToCentsSafe(sourceDocs.ssa1099)
+    : amount(income.socialSecurityBenefits);
+  const educatorExpensesCents = dollarsToCentsSafe(sourceDocs.educatorExpenses);
+  const hsaCoverageRaw = String(sourceDocs.hsaCoverageType ?? 'none');
+  const hsaCoverageType =
+    hsaCoverageRaw === 'self_only' || hsaCoverageRaw === 'family' ? hsaCoverageRaw : undefined;
+  const hsaContributionsCents = dollarsToCentsSafe(sourceDocs.hsaContributions);
+  const employerHsaContributionsCents = dollarsToCentsSafe(sourceDocs.employerHsaContributions);
+  const iraDeductionCents = dollarsToCentsSafe(sourceDocs.iraDeduction);
+  const studentLoanCents = dollarsToCentsSafe(sourceDocs.studentLoanInterest);
+  const childCareCents = dollarsToCentsSafe(sourceDocs.childCare2441);
+  const acaEnrollmentCents = dollarsToCentsSafe(sourceDocs.acaEnrollmentPremium);
+  const acaSlcspCents = dollarsToCentsSafe(sourceDocs.acaSlcspPremium);
+  const acaAdvanceCents = dollarsToCentsSafe(sourceDocs.acaAdvancePtc);
+  const hasAca = acaEnrollmentCents > 0 || acaSlcspCents > 0 || acaAdvanceCents > 0;
+  const tuitionCents = hasSourceDocs ? dollarsToCentsSafe(sourceDocs.tuition1098T) : amount(income.qualifiedEducationExpenses);
+
   return {
     filingStatus: (ret.filingStatus ?? 'single') as FederalInput['filingStatus'],
     taxYear,
@@ -64,5 +92,22 @@ export function form1040ReturnFacts(
       permanentlyDisabled: Boolean(dependent.permanentlyDisabled),
     })),
     federalWithholding: amount(income.federalWithholding),
+    ...(tuitionCents > 0 ? { qualifiedEducationExpenses: tuitionCents } : {}),
+    ...(ssaBenefitsCents > 0 ? { socialSecurityBenefits: ssaBenefitsCents } : {}),
+    ...(educatorExpensesCents > 0 ? { educatorExpenses: educatorExpensesCents } : {}),
+    ...(hsaCoverageType ? { hsaCoverageType, hsaContributions: hsaContributionsCents, employerHsaContributions: employerHsaContributionsCents } : {}),
+    ...(iraDeductionCents > 0 ? { traditionalIraContributions: iraDeductionCents } : {}),
+    ...(studentLoanCents > 0 ? { studentLoanInterestPaid: studentLoanCents } : {}),
+    ...(childCareCents > 0 ? { childCareExpenses: childCareCents } : {}),
+    ...(hasAca
+      ? {
+          aca1095A: {
+            enrollmentPremium: acaEnrollmentCents,
+            slcspPremium: acaSlcspCents,
+            advancePtc: acaAdvanceCents,
+            stateCode: address.state ? String(address.state).toUpperCase() : undefined,
+          },
+        }
+      : {}),
   };
 }

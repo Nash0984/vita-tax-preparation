@@ -26,6 +26,7 @@ import ClientQuestionsCard from '../components/ClientQuestionsCard';
 import TaxYearNotice from '../components/TaxYearNotice';
 import Form1040Lines2025 from '../components/Form1040Lines2025';
 import Form1040Lines2026 from '../components/Form1040Lines2026';
+import DirectDepositSection from '../components/DirectDepositSection';
 import { storedForm1040For2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026 } from '@shared/form1040For2026';
 
@@ -98,6 +99,10 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [spouseUsername, setSpouseUsername] = useState('');
+  const [notifyTemplate, setNotifyTemplate] = useState('ready_to_sign');
+  const [notifyChannel, setNotifyChannel] = useState('in_app');
+  const [notifyLocale, setNotifyLocale] = useState('en');
+  const [notifyStatus, setNotifyStatus] = useState<string | null>(null);
 
   const loadReturn = useCallback(async (returnId: string) => {
     const [response, ready] = await Promise.all([
@@ -364,8 +369,41 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                 <details>
                   <summary><strong>Schedule 1 adjustments</strong></summary>
                   <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="Educator expenses" value={docs.educatorExpenses ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, educatorExpenses: e.target.value }))} />
                     <Input label="Traditional IRA deduction" value={docs.iraDeduction} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, iraDeduction: e.target.value }))} />
                     <Input label="Student loan interest" value={docs.studentLoanInterest} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, studentLoanInterest: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>Form 8889 (HSA)</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Select
+                      label="HSA plan type"
+                      value={docs.hsaCoverageType ?? 'none'}
+                      onChange={(e) =>
+                        updateDocs((d) => ({
+                          ...d,
+                          hsaCoverageType: e.target.value as 'none' | 'self_only' | 'family',
+                        }))
+                      }
+                      options={[
+                        { value: 'none', label: 'No HSA' },
+                        { value: 'self_only', label: 'Self only' },
+                        { value: 'family', label: 'Family' },
+                      ]}
+                    />
+                    <Input label="Personal HSA contributions" value={docs.hsaContributions ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, hsaContributions: e.target.value }))} />
+                    <Input label="Employer HSA (Code W)" value={docs.employerHsaContributions ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, employerHsaContributions: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>Form 1095-A (Marketplace health plan)</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="Enrollment premiums" hint="Column A total" value={docs.acaEnrollmentPremium ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, acaEnrollmentPremium: e.target.value }))} />
+                    <Input label="SLCSP benchmark premium" hint="Column B total" value={docs.acaSlcspPremium ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, acaSlcspPremium: e.target.value }))} />
+                    <Input label="Advance PTC paid" hint="Column C total" value={docs.acaAdvancePtc ?? ''} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, acaAdvancePtc: e.target.value }))} />
                   </div>
                 </details>
               </div>
@@ -404,6 +442,13 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
             Add a dependent
           </Button>
         </Card>
+
+        <DirectDepositSection
+          value={form.directDeposit}
+          errors={errors}
+          disabled={locked}
+          onChange={(next) => update((f) => ({ ...f, directDeposit: next }))}
+        />
 
         <div className="row" style={{ margin: '1rem 0' }}>
           <Button variant="secondary" onClick={onSave} loading={busy} disabled={locked}>
@@ -456,11 +501,12 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                   (sum, w) => sum + (w.stateCode === 'PA' ? dollarsToCents(w.stateWithholding) : 0),
                   0,
                 );
+                const paWithheldText = formatCurrency(paWithheldCents);
                 return (
                   <>
                     <ul>
-                      <li>PA-40 flat rate (3.07%) estimated tax: {formatCurrency(paTaxCents)}</li>
-                      <li>W-2 Box 17 PA tax withheld: {formatCurrency(paWithheldCents)}</li>
+                      <li>PA tax at 3.07%: {formatCurrency(paTaxCents)}</li>
+                      <li>PA tax withheld: {paWithheldText}</li>
                     </ul>
                     <p>
                       <Link to={`/pa-return/${detail.id}`}>Open the Pennsylvania PA-40 record for this return</Link>
@@ -519,6 +565,82 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
                 ))}
               </ul>
             )}
+          </Card>
+
+          <Card title="Notify client">
+            <p className="ui-hint" style={{ marginTop: 0 }}>
+              Send a short status update using a safe preset message.
+            </p>
+            <div className="row">
+              <Select
+                label="Message"
+                value={notifyTemplate}
+                onChange={(e) => setNotifyTemplate(e.target.value)}
+                options={[
+                  { value: 'intake_received', label: 'Intake received' },
+                  { value: 'documents_requested', label: 'Documents needed' },
+                  { value: 'ready_for_review', label: 'Ready for quality review' },
+                  { value: 'ready_to_sign', label: 'Ready to sign' },
+                  { value: 'return_queued', label: 'Return queued' },
+                  { value: 'return_accepted', label: 'Return accepted' },
+                  { value: 'return_rejected_action_needed', label: 'Action needed (rejected)' },
+                  { value: 'benefits_referral_ready', label: 'Benefits check ready' },
+                ]}
+              />
+              <Select
+                label="Channel"
+                value={notifyChannel}
+                onChange={(e) => setNotifyChannel(e.target.value)}
+                options={[
+                  { value: 'in_app', label: 'In-app inbox' },
+                  { value: 'email_webhook', label: 'Email webhook' },
+                  { value: 'sms_webhook', label: 'SMS webhook' },
+                ]}
+              />
+              <Select
+                label="Language"
+                value={notifyLocale}
+                onChange={(e) => setNotifyLocale(e.target.value)}
+                options={[
+                  { value: 'en', label: 'English' },
+                  { value: 'es', label: 'Spanish' },
+                ]}
+              />
+            </div>
+            <div style={{ marginTop: '0.75rem' }}>
+              <Button
+                variant="secondary"
+                loading={busy}
+                onClick={() =>
+                  run(async () => {
+                    setNotifyStatus(null);
+                    const res = await api.post<{ notification?: { deliveryStatus?: string } }>(
+                      '/api/notifications',
+                      {
+                        intakeSessionId: intake.id,
+                        returnId: detail.id,
+                        templateKey: notifyTemplate,
+                        channel: notifyChannel,
+                        locale: notifyLocale,
+                      },
+                    );
+                    const status = res?.notification?.deliveryStatus ?? 'recorded';
+                    setNotifyStatus(
+                      status === 'skipped_unconfigured'
+                        ? 'Saved in inbox. Webhook sending is off.'
+                        : `Update sent (${status}).`,
+                    );
+                  })
+                }
+              >
+                Send status update
+              </Button>
+            </div>
+            {notifyStatus ? (
+              <p className="muted" style={{ marginTop: '0.5rem' }}>
+                {notifyStatus}
+              </p>
+            ) : null}
           </Card>
         </>
       ) : null}

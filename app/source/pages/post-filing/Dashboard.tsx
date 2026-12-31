@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useAuth, hasRole } from '../../lib/auth';
 import {
@@ -36,10 +36,12 @@ import {
   formatDate,
 } from './components';
 import { errorMessage } from '../../lib/api';
+import { useI18n } from '../../lib/i18n';
 import './post-filing.css';
 
 export default function PostFilingDashboard() {
   const { user } = useAuth();
+  const { locale } = useI18n();
   const isStaff = hasRole(user, [
     'vita_preparer',
     'vita_quality_reviewer',
@@ -48,11 +50,19 @@ export default function PostFilingDashboard() {
   ]);
   const isCoordOrAdmin = hasRole(user, ['vita_site_coordinator', 'admin']);
 
-  const [dashboardLang, setDashboardLang] = useState<string>(() =>
-    typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es')
+  const [dashboardLang, setDashboardLang] = useState<string>(() => {
+    if (locale === 'es') return 'es';
+    return typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es')
       ? 'es'
-      : 'en',
-  );
+      : 'en';
+  });
+  const initialLocaleRef = useRef(locale);
+  useEffect(() => {
+    if (initialLocaleRef.current !== locale) {
+      initialLocaleRef.current = locale;
+      setDashboardLang(locale);
+    }
+  }, [locale]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

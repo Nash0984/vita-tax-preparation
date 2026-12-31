@@ -134,6 +134,20 @@ export class Form1040XmlGenerator {
       throw new Error('The TY2025 MeF header requires the software ID and originator EFIN.');
     }
 
+    const hasForm8888 =
+      taxResult.refund > 0 &&
+      Boolean(personalInfo.form8888Allocations && personalInfo.form8888Allocations.length >= 2);
+    const returnDataNode: Record<string, unknown> = {
+      ...(options.taxYear === 2025 && { $: { documentCnt: hasForm8888 ? 2 : 1 } }),
+      IRS1040: this.buildIRS1040(
+        personalInfo,
+        taxInput,
+        taxResult,
+        options,
+      ),
+      ...(hasForm8888 ? { IRS8888: this.buildIRS8888(personalInfo) } : {}),
+    };
+
     // Build MeF XML structure
     const returnData = {
       Return: {
@@ -147,15 +161,7 @@ export class Form1040XmlGenerator {
           taxInput,
           options,
         ),
-        ReturnData: {
-          ...(options.taxYear === 2025 && { $: { documentCnt: 1 } }),
-          IRS1040: this.buildIRS1040(
-            personalInfo,
-            taxInput,
-            taxResult,
-            options,
-          ),
-        },
+        ReturnData: returnDataNode,
       },
     };
 
@@ -259,6 +265,7 @@ export class Form1040XmlGenerator {
     }
 
     errors.push(...this.validateDirectDeposit(personalInfo));
+    errors.push(...this.validateForm8888(personalInfo, taxResult));
 
     return errors;
   }
@@ -609,6 +616,7 @@ export class Form1040XmlGenerator {
       // checked that all three are present and well formed. Without them the
       // refund is issued by check. Never write placeholder numbers.
       if (
+        !personalInfo.form8888Allocations?.length &&
         personalInfo.refundRoutingNumber &&
         personalInfo.refundAccountType &&
         personalInfo.refundAccountNumber
@@ -633,6 +641,20 @@ export class Form1040XmlGenerator {
     }
 
     return form1040;
+  }
+
+  private buildIRS8888(personalInfo: Form1040PersonalInfo): Record<string, unknown> {
+    const allocations = personalInfo.form8888Allocations ?? [];
+    const total = allocations.reduce((sum, a) => sum + this.formatAmount(a.amountCents), 0);
+    return {
+      DirectDepositInfoGrp: allocations.map((alloc) => ({
+        DirectDepositAmt: this.formatAmount(alloc.amountCents),
+        RoutingTransitNum: alloc.routingNumber,
+        BankAccountTypeCd: MEF_BANK_ACCOUNT_TYPE_CODES[alloc.accountType],
+        DepositorAccountNum: alloc.accountNumber,
+      })),
+      TotalAllocationAmt: total,
+    };
   }
 
   /**
@@ -700,6 +722,79 @@ export class Form1040XmlGenerator {
       errors.push({
         field: 'refundAccountNumber',
         message: 'Enter the account number: up to 17 letters and numbers.',
+      });
+    }
+    return errors;
+  }
+
+  private validateForm8888(
+    personalInfo: Form1040PersonalInfo,
+    taxResult: TaxCalculationResult,
+  ): ValidationError[] {
+    const allocations = personalInfo.form8888Allocations;
+    if (!allocations || allocations.length === 0) return [];
+    const errors: ValidationError[] = [];
+    if (
+      personalInfo.refundRoutingNumber ||
+      personalInfo.refundAccountNumber
+    ) {
+      errors.push({
+        field: 'form8888Allocations',
+        message: 'Use either single direct deposit or Form 8888 split refund, not both.',
+      });
+      return errors;
+    }
+    if (taxResult.refund <= 0) {
+      errors.push({
+        field: 'form8888Allocations',
+        message: 'Form 8888 split refund applies only when there is a refund.',
+      });
+      return errors;
+    }
+    if (allocations.length < 2 || allocations.length > 3) {
+      errors.push({
+        field: 'form8888Allocations',
+        message: 'Form 8888 requires 2 or 3 bank accounts.',
+      });
+    }
+    let allocatedDollars = 0;
+    allocations.forEach((alloc, idx) => {
+      if (
+        !ROUTING_NUMBER_PATTERN.test(alloc.routingNumber) ||
+        !hasValidRoutingCheckDigit(alloc.routingNumber)
+      ) {
+        errors.push({
+          field: `form8888Allocations[${idx}].routingNumber`,
+          message: 'Enter a valid 9-digit routing number.',
+        });
+      }
+      if (!Object.hasOwn(MEF_BANK_ACCOUNT_TYPE_CODES, alloc.accountType)) {
+        errors.push({
+          field: `form8888Allocations[${idx}].accountType`,
+          message: 'Choose checking or savings.',
+        });
+      }
+      if (!ACCOUNT_NUMBER_PATTERN.test(alloc.accountNumber)) {
+        errors.push({
+          field: `form8888Allocations[${idx}].accountNumber`,
+          message: 'Enter 1 to 17 letters or digits.',
+        });
+      }
+      const amtDollars = this.formatAmount(alloc.amountCents);
+      if (!Number.isSafeInteger(amtDollars) || amtDollars <= 0) {
+        errors.push({
+          field: `form8888Allocations[${idx}].amountCents`,
+          message: 'Enter a positive refund amount.',
+        });
+      } else {
+        allocatedDollars += amtDollars;
+      }
+    });
+    const refundDollars = this.formatAmount(taxResult.refund);
+    if (errors.length === 0 && allocatedDollars !== refundDollars) {
+      errors.push({
+        field: 'form8888Allocations',
+        message: `Form 8888 amounts ($${allocatedDollars}) must equal the refund ($${refundDollars}).`,
       });
     }
     return errors;

@@ -36,6 +36,7 @@ const intakeCreateSchema = z
         otherIncome: z.number().finite().min(0),
       })
       .strict(),
+    filingMode: z.enum(['vita', 'diy']).optional(),
   })
   .strict();
 
@@ -83,7 +84,7 @@ router.post(
         });
         return;
       }
-      const { taxYear, household, income } = parsed.data;
+      const { taxYear, household, income, filingMode } = parsed.data;
       const rows = await db
         .insert(vitaIntakeSessions)
         .values({
@@ -102,6 +103,7 @@ router.post(
               interest: income.interest,
               otherIncome: income.otherIncome,
             },
+            ...(filingMode === 'diy' ? { filingMode: 'diy' } : {}),
           },
         })
         .returning();
@@ -141,7 +143,10 @@ router.get('/', async (req, res, next) => {
       .orderBy(desc(vitaIntakeSessions.createdAt));
     // Household details stay behind the per-session read.
     res.json({
-      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => workflow),
+      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => ({
+        ...workflow,
+        filingMode: (metadata as { filingMode?: string } | null)?.filingMode === 'diy' ? 'diy' : 'vita',
+      })),
     });
   } catch (err) {
     next(err);

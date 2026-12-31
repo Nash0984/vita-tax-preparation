@@ -3,6 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { Alert, Button, Card, Input } from '../components/ui-lite';
 import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
+import { useI18n } from '../lib/i18n';
 import {
   EMPTY_ANSWERS,
   FILING_STATUS_OPTIONS,
@@ -55,12 +56,14 @@ function nextIncomeTypes(current: readonly IncomeType[], value: IncomeType, on: 
 }
 
 export default function VitaIntake() {
+  const { t } = useI18n();
   const [answers, setAnswers] = useState<InterviewAnswers>(EMPTY_ANSWERS);
   const [stepIndex, setStepIndex] = useState(0);
   const [errors, setErrors] = useState<StepErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [savedSessionId, setSavedSessionId] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
   const steps = visibleSteps(answers);
@@ -92,7 +95,8 @@ export default function VitaIntake() {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      await api.post('/api/intake', toIntakePayload(answers));
+      const res = await api.post<{ session?: { id?: string } }>('/api/intake', toIntakePayload(answers));
+      setSavedSessionId(res?.session?.id ?? null);
       setSaved(true);
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -103,15 +107,20 @@ export default function VitaIntake() {
 
   if (saved) {
     const items = documentChecklist(answers);
+    const isDiy = answers.filingMode === 'diy';
     return (
       <>
         <Helmet>
-          <title>Your answers are saved - VITA Tax Filing</title>
+          <title>{t('intakeSavedTitle')} - {t('brandTitle')}</title>
         </Helmet>
         <h1 className="page-title" tabIndex={-1} ref={heading}>
-          Your answers are saved
+          {t('intakeSavedTitle')}
         </h1>
-        <p className="muted">A trained volunteer will prepare your return. Bring these to your appointment.</p>
+        <p className="muted">
+          {isDiy
+            ? t('intakeSavedDiy')
+            : t('intakeSavedVita')}
+        </p>
         <Card title="What to bring">
           <ul>
             {items.map((item) => (
@@ -124,6 +133,11 @@ export default function VitaIntake() {
             This list comes from your answers. Your volunteer may ask for more. Do not upload documents on this page.
           </p>
         </Card>
+        {isDiy && savedSessionId ? (
+          <p>
+            <Link to={`/diy/${savedSessionId}`}>Continue to DIY self-filing</Link>
+          </p>
+        ) : null}
         <p>
           <Link to="/dashboard">Go to your dashboard</Link>
         </p>
@@ -235,6 +249,36 @@ export default function VitaIntake() {
                 </div>
               ))}
               {yearNotice ? <p className="ui-hint">{yearNotice.title}. You can give your answers now.</p> : null}
+            </fieldset>
+          ) : null}
+
+          {step === 'status' ? (
+            <fieldset style={{ marginTop: '1.25rem' }}>
+              <legend>How do you want to file?</legend>
+              <div>
+                <label>
+                  <input
+                    type="radio"
+                    name="filingMode"
+                    value="vita"
+                    checked={(answers.filingMode ?? 'vita') === 'vita'}
+                    onChange={() => set({ filingMode: 'vita' })}
+                  />{' '}
+                  Prepare with a VITA volunteer
+                </label>
+              </div>
+              <div>
+                <label>
+                  <input
+                    type="radio"
+                    name="filingMode"
+                    value="diy"
+                    checked={answers.filingMode === 'diy'}
+                    onChange={() => set({ filingMode: 'diy' })}
+                  />{' '}
+                  File on my own (DIY)
+                </label>
+              </div>
             </fieldset>
           ) : null}
 

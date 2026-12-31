@@ -25,6 +25,8 @@ export interface SeasonalPurgeResult {
   carryforwardLookups: number;
   clientAnswers: number;
   paTaxReturns: number;
+  clientNotifications?: number;
+  diyPins?: number;
 }
 
 const MAX_TIMER_INTERVAL_MS = 2_147_483_647;
@@ -32,6 +34,24 @@ const MAX_TIMER_INTERVAL_MS = 2_147_483_647;
 async function purgeExpiredPaReturns(now: Date): Promise<number> {
   const result = (await db.execute(sql`
     DELETE FROM jawn_vita_efile_diy.pa_tax_returns
+     WHERE retain_until <= ${now}
+     RETURNING id
+  `)) as unknown as { rows: Array<{ id: string }> };
+  return result.rows.length;
+}
+
+async function purgeExpiredClientNotifications(now: Date): Promise<number> {
+  const result = (await db.execute(sql`
+    DELETE FROM jawn_vita_efile_diy.vita_client_notifications
+     WHERE retain_until <= ${now}
+     RETURNING id
+  `)) as unknown as { rows: Array<{ id: string }> };
+  return result.rows.length;
+}
+
+async function purgeExpiredDiyPins(now: Date): Promise<number> {
+  const result = (await db.execute(sql`
+    DELETE FROM jawn_vita_efile_diy.diy_self_select_pins
      WHERE retain_until <= ${now}
      RETURNING id
   `)) as unknown as { rows: Array<{ id: string }> };
@@ -74,6 +94,8 @@ export async function purgeExpiredSeasonalRecords(
   const carryforwardCounts = await purgeExpiredCarryforward(now);
   const clientAnswers = await purgeExpiredClientAnswers(now);
   const paTaxReturns = await purgeExpiredPaReturns(now);
+  const clientNotifications = await purgeExpiredClientNotifications(now);
+  const diyPins = await purgeExpiredDiyPins(now);
 
   const counts: SeasonalPurgeResult = {
     ceremonies: ceremonyCounts.ceremonies,
@@ -82,6 +104,8 @@ export async function purgeExpiredSeasonalRecords(
     carryforwardLookups: carryforwardCounts.lookups,
     clientAnswers,
     paTaxReturns,
+    ...(clientNotifications > 0 ? { clientNotifications } : {}),
+    ...(diyPins > 0 ? { diyPins } : {}),
   };
 
   await recordAudit({
@@ -91,11 +115,16 @@ export async function purgeExpiredSeasonalRecords(
     resourceType: 'seasonal_retention',
     resourceId: tenantId,
     outcome: 'success',
-    details: { ...counts },
+    details: { ...counts, clientNotifications, diyPins },
     useExistingTransaction: true,
   });
 
-  logger.info('Seasonal retention purge complete', { tenantId, ...counts });
+  logger.info('Seasonal retention purge complete', {
+    tenantId,
+    ...counts,
+    clientNotifications,
+    diyPins,
+  });
   return counts;
 }
 

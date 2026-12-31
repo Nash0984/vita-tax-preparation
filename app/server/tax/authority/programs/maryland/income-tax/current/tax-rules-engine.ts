@@ -110,6 +110,25 @@ export interface VITATaxInput {
   federalWithholding?: number; // in cents
   socialSecurityAndMedicareWithheld?: number; // in cents, W-2 boxes 4 and 6
   refundedCreditAnswer?: RefundedCreditAnswer; // the filer's own Schedule 3-A answers
+  socialSecurityBenefits?: number; // in cents, SSA-1099 Box 5
+  taxExemptInterest?: number; // in cents
+  livedApartAllYear?: boolean;
+  educatorExpenses?: number; // in cents
+  hsaCoverageType?: 'none' | 'self_only' | 'family';
+  hsaContributions?: number; // in cents
+  employerHsaContributions?: number; // in cents
+  traditionalIraContributions?: number; // in cents
+  studentLoanInterestPaid?: number; // in cents
+  childCareExpenses?: number; // in cents
+  childCareQualifyingPersons?: number;
+  spouseEarnedIncome?: number; // in cents
+  employerDependentCareBenefits?: number; // in cents
+  aca1095A?: {
+    enrollmentPremium: number;
+    slcspPremium: number;
+    advancePtc: number;
+    stateCode?: string;
+  };
 
   // Maryland-specific
   marylandCounty: string; // e.g., "baltimore_city", "montgomery", "prince_georges"
@@ -665,6 +684,20 @@ class VITATaxRulesEngine {
       federalWithholding: input.federalWithholding,
       qualifiedEducationExpenses: input.qualifiedEducationExpenses,
       numberOfStudents: input.numberOfStudents,
+      socialSecurityBenefits: input.socialSecurityBenefits,
+      taxExemptInterest: input.taxExemptInterest,
+      livedApartAllYear: input.livedApartAllYear,
+      educatorExpenses: input.educatorExpenses,
+      hsaCoverageType: input.hsaCoverageType,
+      hsaContributions: input.hsaContributions,
+      employerHsaContributions: input.employerHsaContributions,
+      traditionalIraContributions: input.traditionalIraContributions,
+      studentLoanInterestPaid: input.studentLoanInterestPaid,
+      childCareExpenses: input.childCareExpenses,
+      childCareQualifyingPersons: input.childCareQualifyingPersons,
+      spouseEarnedIncome: input.spouseEarnedIncome,
+      employerDependentCareBenefits: input.employerDependentCareBenefits,
+      aca1095A: input.aca1095A,
     };
     const result =
       input.taxYear === 2025

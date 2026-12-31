@@ -6,9 +6,15 @@ import { containsPersonalDetails, PERSONAL_DETAILS_MESSAGE } from '@shared/priva
 import { requireAuth } from '../identity/auth';
 import { requireRole } from '../identity/rbac';
 import { enforceSeparationOfDuties } from '../compliance/sod';
-import { audit } from '../compliance/audit';
+import { audit, recordAudit } from '../compliance/audit';
 import { eFileQueueService } from '../filing/eFileQueueService';
 import { mefTransmissionService } from '../filing/mefTransmission.service';
+import { jointCopyMayBeGiven } from '../filing/consentSignature.service';
+import {
+  StateExportError,
+  buildDirectFileStateExport,
+  hasActiveTaxpayerTransferConsent,
+} from '../filing/stateExport.service';
 import {
   authorizeReturn,
   authContextFromRequest,
@@ -241,6 +247,87 @@ router.post(
       );
       res.status(201).json({ amendedReturnId: amended.id, return: toReturnDetail(amended, ctx.role) });
     } catch (err) {
+      next(err);
+    }
+  },
+);
+
+// GET /api/efile/:returnId/state-export?state=PA|MD
+// Direct File-style federal-to-state transfer payload (draft only; nothing sent).
+router.get(
+  '/:returnId/state-export',
+  audit('VITA_STATE_EXPORT_GENERATED', 'return'),
+  async (req, res, next) => {
+    try {
+      const ctx = authContextFromRequest(req);
+      const parsedState = z.enum(['PA', 'MD']).safeParse(
+        String(req.query.state ?? '').trim().toUpperCase(),
+      );
+      if (!parsedState.success) {
+        res.status(400).json({
+          error: {
+            code: 'INVALID_STATE',
+            message: 'Specify state=PA or state=MD.',
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
+      const ret = await authorizeReturn(ctx, req.params.returnId as string, {
+        allowTaxpayerOwner: true,
+        allowSpouse: true,
+        roles: [...STAFF],
+        action: 'efile_state_export',
+      });
+      if (ctx.role === 'taxpayer') {
+        if (!(await jointCopyMayBeGiven(ret, ret.tenantId))) {
+          res.status(409).json({
+            error: {
+              code: 'SPOUSE_SIGNATURE_REQUIRED',
+              message: 'Both spouses must sign before exporting a joint return.',
+              requestId: req.requestId,
+            },
+          });
+          return;
+        }
+        if (!(await hasActiveTaxpayerTransferConsent(ret.id, ret.tenantId))) {
+          res.status(409).json({
+            error: {
+              code: 'CONSENT_REQUIRED',
+              message: 'Active IRC 7216 consent is required before exporting state transfer data.',
+              requestId: req.requestId,
+            },
+          });
+          return;
+        }
+      }
+      const payload = await buildDirectFileStateExport(ret, parsedState.data);
+      void recordAudit({
+        tenantId: ret.tenantId,
+        userId: ctx.userId,
+        action: 'VITA_STATE_EXPORT_METADATA',
+        resourceType: 'return',
+        resourceId: ret.id,
+        outcome: 'success',
+        details: {
+          state: payload.state,
+          taxYear: payload.taxYear,
+          exportedFields: payload.exportedFields,
+        },
+      });
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.json(payload);
+    } catch (err) {
+      if (err instanceof StateExportError) {
+        res.status(err.status).json({
+          error: {
+            code: err.code,
+            message: err.message,
+            requestId: req.requestId,
+          },
+        });
+        return;
+      }
       next(err);
     }
   },

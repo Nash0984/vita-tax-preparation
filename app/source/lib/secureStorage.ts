@@ -40,10 +40,21 @@ export function findFtiPersistenceViolations(): FtiPersistenceViolation[] {
       // Access can throw (e.g. disabled cookies); treat as no data.
       return;
     }
-    if (length > 0) {
+    const offending: string[] = [];
+    for (let i = 0; i < length; i += 1) {
+      const key = store.key(i);
+      if (key === null) continue;
+      // Non-FTI UI language preference ('en' | 'es') is the only permitted client-side key.
+      if (api === 'localStorage' && key === 'vita_locale') {
+        const value = store.getItem(key);
+        if (value === 'en' || value === 'es') continue;
+      }
+      offending.push(key);
+    }
+    if (offending.length > 0) {
       violations.push({
         api,
-        detail: `${api} contains ${length} item(s). Tax data must never be persisted client-side.`,
+        detail: `${api} contains ${offending.length} item(s). Tax data must never be persisted client-side.`,
       });
     }
   };

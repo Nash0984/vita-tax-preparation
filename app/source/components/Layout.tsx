@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useRouter } from '../lib/router';
 import { useAuth, hasRole } from '../lib/auth';
+import { useI18n } from '../lib/i18n';
 import { api, errorMessage } from '../lib/api';
 import { Button, useToast } from './ui-lite';
 
@@ -40,6 +41,7 @@ function BrandMark() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout, refresh } = useAuth();
+  const { locale, setLocale, t } = useI18n();
   const { path, navigate } = useRouter();
   const toast = useToast();
   const pathname = getPathname(path);
@@ -102,7 +104,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           document.getElementById('main-content')?.focus();
         }}
       >
-        Skip to main content
+        {t('skipToMain')}
       </a>
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
         {routeAnnouncement}
@@ -112,8 +114,8 @@ export default function Layout({ children }: { children: ReactNode }) {
           <Link to="/" className="app-brand" onClick={closeMenu}>
             <BrandMark />
             <span className="app-brand-text">
-              <span>VITA Tax Filing</span>
-              <span className="app-brand-sub">Free Volunteer Assistance</span>
+              <span>{t('brandTitle')}</span>
+              <span className="app-brand-sub">{t('brandSub')}</span>
             </span>
           </Link>
           <button
@@ -138,53 +140,63 @@ export default function Layout({ children }: { children: ReactNode }) {
                 </>
               )}
             </svg>
-            <span>{menuOpen ? 'Close' : 'Menu'}</span>
+            <span>{menuOpen ? t('menuOpen') : t('menuClosed')}</span>
           </button>
           <nav
             id="primary-nav"
             className={`app-nav${menuOpen ? ' is-open' : ''}`}
-            aria-label="Main navigation"
+            aria-label={t('mainNavLabel')}
           >
             <ul className="app-nav-list">
               {user ? (
                 <>
-                  <li><NavLink to="/dashboard" onNavigate={closeMenu}>My taxes</NavLink></li>
-                  <li><NavLink to="/intake" onNavigate={closeMenu}>Start return</NavLink></li>
-                  {isStaff ? <li><NavLink to="/prepare" onNavigate={closeMenu}>Prepare returns</NavLink></li> : null}
+                  <li><NavLink to="/dashboard" onNavigate={closeMenu}>{t('navDashboard')}</NavLink></li>
+                  <li><NavLink to="/intake" onNavigate={closeMenu}>{t('navIntake')}</NavLink></li>
+                  {isStaff ? <li><NavLink to="/prepare" onNavigate={closeMenu}>{t('navPrepare')}</NavLink></li> : null}
                   {hasRole(user, ['vita_preparer', 'vita_site_coordinator', 'admin']) ? (
-                    <li><NavLink to="/carryforward" onNavigate={closeMenu}>Returning clients</NavLink></li>
+                    <li><NavLink to="/carryforward" onNavigate={closeMenu}>{t('navCarryforward')}</NavLink></li>
                   ) : null}
                   {isStaff ? (
                     <li>
                       <NavLink to="/quality-review" onNavigate={closeMenu}>
-                        Quality review
+                        {t('navQualityReview')}
                       </NavLink>
                     </li>
                   ) : null}
-                  <li><NavLink to="/documents" onNavigate={closeMenu}>Documents</NavLink></li>
+                  <li><NavLink to="/documents" onNavigate={closeMenu}>{t('navDocuments')}</NavLink></li>
                   {hasRole(user, ['taxpayer']) ? (
                     <>
-                      <li><NavLink to="/consent-to-use" onNavigate={closeMenu}>Consent to use</NavLink></li>
+                      <li><NavLink to="/consent-to-use" onNavigate={closeMenu}>{t('navConsentToUse')}</NavLink></li>
                       <li>
                         <NavLink to="/consent-to-disclose" onNavigate={closeMenu}>
-                          Consent to share
+                          {t('navConsentToDisclose')}
                         </NavLink>
                       </li>
                     </>
                   ) : null}
                   {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
-                    <li><NavLink to="/site-admin" onNavigate={closeMenu}>Site admin</NavLink></li>
+                    <li><NavLink to="/site-admin" onNavigate={closeMenu}>{t('navSiteAdmin')}</NavLink></li>
                   ) : null}
                   {hasRole(user, ['vita_site_coordinator', 'admin']) ? (
-                    <li><NavLink to="/admin/rules" onNavigate={closeMenu}>Tax rules</NavLink></li>
+                    <li><NavLink to="/admin/rules" onNavigate={closeMenu}>{t('navTaxRules')}</NavLink></li>
                   ) : null}
                   {hasRole(user, ['admin']) ? (
-                    <li><NavLink to="/invite" onNavigate={closeMenu}>Invite people</NavLink></li>
+                    <li><NavLink to="/invite" onNavigate={closeMenu}>{t('navInvite')}</NavLink></li>
                   ) : null}
-                  <li><NavLink to="/post-filing" onNavigate={closeMenu}>Post-filing</NavLink></li>
-                  <li><NavLink to="/knowledge" onNavigate={closeMenu}>Rule search</NavLink></li>
-                  <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
-                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
+                  <li><NavLink to="/post-filing" onNavigate={closeMenu}>{t('navPostFiling')}</NavLink></li>
+                  <li><NavLink to="/knowledge" onNavigate={closeMenu}>{t('navKnowledge')}</NavLink></li>
+                  <li><NavLink to="/help" onNavigate={closeMenu}>{t('navHelp')}</NavLink></li>
+                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>{t('navAccessibility')}</NavLink></li>
+                  <li>
+                    <Button
+                      variant="secondary"
+                      lang={locale === 'en' ? 'es' : 'en'}
+                      aria-label={t('languageToggleAria')}
+                      onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}
+                    >
+                      {t('languageToggleLabel')}
+                    </Button>
+                  </li>
                   <li>
                     <Button
                       variant="secondary"
@@ -194,17 +206,27 @@ export default function Layout({ children }: { children: ReactNode }) {
                         navigate('/login');
                       }}
                     >
-                      Sign out
+                      {t('navSignOut')}
                     </Button>
                   </li>
                 </>
               ) : (
                 <>
-                  <li><NavLink to="/help" onNavigate={closeMenu}>Help</NavLink></li>
-                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>Accessibility</NavLink></li>
+                  <li><NavLink to="/help" onNavigate={closeMenu}>{t('navHelp')}</NavLink></li>
+                  <li><NavLink to="/accessibility" onNavigate={closeMenu}>{t('navAccessibility')}</NavLink></li>
                   {pathname === '/login' || pathname === '/' || pathname === '' ? null : (
-                    <li><NavLink to="/login" onNavigate={closeMenu}>Sign in</NavLink></li>
+                    <li><NavLink to="/login" onNavigate={closeMenu}>{t('navSignIn')}</NavLink></li>
                   )}
+                  <li>
+                    <Button
+                      variant="secondary"
+                      lang={locale === 'en' ? 'es' : 'en'}
+                      aria-label={t('languageToggleAria')}
+                      onClick={() => setLocale(locale === 'en' ? 'es' : 'en')}
+                    >
+                      {t('languageToggleLabel')}
+                    </Button>
+                  </li>
                 </>
               )}
             </ul>
@@ -217,12 +239,12 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <p>
-            VITA Tax Filing cannot send returns to the IRS or a state yet. Do not enter real taxpayer information.
+            {t('footerNotice')}
           </p>
           <p>
             <a href="https://appliedpolicysystems.com/tools" target="_blank" rel="noopener noreferrer">
-              Applied Policy Systems tools
-              <span className="visually-hidden"> (opens in a new tab)</span>
+              {t('footerTools')}
+              <span className="visually-hidden">{t('newTabHint')}</span>
             </a>
           </p>
         </div>

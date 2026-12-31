@@ -18,9 +18,15 @@ import {
   getIncomeTaxPolicyRecordAsOfDate,
 } from '@workspace/policy-parameters';
 import { requireRole } from '../../identity/rbac';
+import {
+  IntakeAuthorizationError,
+  authorizeIntakeSession,
+  intakeAuthContextFromRequest,
+} from '../../intake/intakeAccess';
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
 import { createKnowledgeRouter } from '../knowledge/knowledge.routes';
+import { screenHouseholdBenefits } from './benefitsScreening';
 import { buildEitcAtlas, computeFederalEitc, usesEicTable } from './eitc';
 import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from './estimate';
 import { estimatePennsylvania, paEstimateRequestSchema } from './paEstimate';
@@ -165,6 +171,39 @@ export function createVitaToolsRouter(): Router {
       irsTransmissionConfigured: Boolean(process.env.jawn_vita_efile_diy_mef_endpoint),
     });
   });
+
+  router.get(
+    '/benefits-screening/:intakeSessionId',
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        const ctx = intakeAuthContextFromRequest(req);
+        const session = await authorizeIntakeSession(
+          ctx,
+          String(req.params.intakeSessionId),
+          { action: 'benefits_screening_read' },
+        );
+        res.json(await screenHouseholdBenefits(session));
+      } catch (error) {
+        if (error instanceof IntakeAuthorizationError) {
+          res.status(error.status).json({
+            error: { code: error.code, message: error.message },
+          });
+          return;
+        }
+        if (error instanceof ManualReviewRequiredError) {
+          res.status(422).json({
+            error: {
+              code: 'MANUAL_REVIEW_REQUIRED',
+              reason: error.reason,
+              message: 'No approved benefit parameter applies for this year yet.',
+            },
+          });
+          return;
+        }
+        next(error);
+      }
+    },
+  );
 
   router.use('/knowledge', createKnowledgeRouter());
 

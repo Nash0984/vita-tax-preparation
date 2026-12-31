@@ -4,6 +4,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import App from './App';
 import { RouterProvider } from './lib/router';
 import { AuthProvider } from './lib/auth';
+import { LanguageProvider } from './lib/i18n';
 import { ToastProvider } from './components/ui-lite';
 import ErrorBoundary from './components/ErrorBoundary';
 import { assertNoFtiPersistence } from './lib/secureStorage';
@@ -23,13 +24,15 @@ createRoot(container).render(
   <StrictMode>
     <HelmetProvider>
       <RouterProvider>
-        <AuthProvider>
-          <ToastProvider>
-            <ErrorBoundary>
-              <App />
-            </ErrorBoundary>
-          </ToastProvider>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <ErrorBoundary>
+                <App />
+              </ErrorBoundary>
+            </ToastProvider>
+          </AuthProvider>
+        </LanguageProvider>
       </RouterProvider>
     </HelmetProvider>
   </StrictMode>,

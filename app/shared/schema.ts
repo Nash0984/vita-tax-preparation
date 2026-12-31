@@ -1194,3 +1194,80 @@ export const productSettings = vitaSchema.table('product_settings', {
     .notNull()
     .defaultNow(),
 });
+
+// ---------------------------------------------------------------------------
+// Client notifications (closed template keys; never free-text FTI/PII)
+// ---------------------------------------------------------------------------
+
+export const vitaClientNotifications = vitaSchema.table(
+  'vita_client_notifications',
+  {
+    id: id(),
+    tenantId: varchar('tenant_id', { length: 128 }).notNull(),
+    recipientUserId: text('recipient_user_id').notNull(),
+    intakeSessionId: text('intake_session_id'),
+    returnId: text('return_id'),
+    templateKey: varchar('template_key', { length: 64 }).notNull(),
+    channel: varchar('channel', { length: 24 }).notNull().default('in_app'),
+    locale: varchar('locale', { length: 8 }).notNull().default('en'),
+    deliveryStatus: varchar('delivery_status', { length: 24 })
+      .notNull()
+      .default('recorded'),
+    createdByUserId: text('created_by_user_id'),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    retainUntil: timestamp('retain_until', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => ({
+    recipientCreatedIdx: index(
+      'vita_client_notifications_recipient_created_idx',
+    ).on(t.tenantId, t.recipientUserId, t.createdAt),
+    retainUntilIdx: index('vita_client_notifications_retain_until_idx').on(
+      t.tenantId,
+      t.retainUntil,
+    ),
+  }),
+);
+
+export type VitaClientNotification = typeof vitaClientNotifications.$inferSelect;
+export type NewVitaClientNotification =
+  typeof vitaClientNotifications.$inferInsert;
+
+// ---------------------------------------------------------------------------
+// DIY online self-select PINs (AES-256-GCM envelope; never plaintext PIN)
+// ---------------------------------------------------------------------------
+
+export const diySelfSelectPins = vitaSchema.table(
+  'diy_self_select_pins',
+  {
+    id: id(),
+    tenantId: varchar('tenant_id', { length: 128 }).notNull(),
+    returnId: text('return_id').notNull(),
+    signerRole: varchar('signer_role', { length: 16 }).notNull(),
+    signerUserId: text('signer_user_id').notNull(),
+    documentHash: varchar('document_hash', { length: 64 }).notNull(),
+    pinCiphertext: jsonb('pin_ciphertext').notNull(),
+    birthDate: varchar('birth_date', { length: 10 }).notNull(),
+    priorYearAgiCents: integer('prior_year_agi_cents').notNull().default(0),
+    signedAt: timestamp('signed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    retainUntil: timestamp('retain_until', { withTimezone: true }).notNull(),
+  },
+  (t) => ({
+    tenantReturnRoleUnique: uniqueIndex(
+      'diy_self_select_pins_tenant_return_role_unique',
+    ).on(t.tenantId, t.returnId, t.signerRole),
+    retainUntilIdx: index('diy_self_select_pins_retain_until_idx').on(
+      t.tenantId,
+      t.retainUntil,
+    ),
+  }),
+);
+
+export type DiySelfSelectPin = typeof diySelfSelectPins.$inferSelect;
+export type NewDiySelfSelectPin = typeof diySelfSelectPins.$inferInsert;
+

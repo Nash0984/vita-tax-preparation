@@ -34,6 +34,7 @@ describe('taxpayer document extraction migration upgrade', () => {
       '0016_postgres_rls_perf_grants_and_indexes.sql',
       '0017_account_invitations.sql',
       '0018_vita_knowledge_chunks_pgvector.sql',
+      '0019_client_notifications_and_diy_pins.sql',
     ]);
     expect(
       migration.indexOf(

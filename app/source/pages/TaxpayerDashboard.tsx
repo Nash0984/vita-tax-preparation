@@ -12,6 +12,19 @@ import {
 import { statusMeta, explainRejection } from '../lib/returnStatus';
 import { formatCents, formatCurrency, formatDate, maskSsn } from '../lib/format';
 import { Link } from '../lib/router';
+import BenefitsCrossEnrollmentCard from '../components/BenefitsCrossEnrollmentCard';
+import { useI18n } from '../lib/i18n';
+
+interface NotificationItem {
+  id: string;
+  templateKey: string;
+  channel: string;
+  locale: string;
+  title: string;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
 
 function StatusBadge({ status }: { status?: string }) {
   const meta = statusMeta(status || '');
@@ -120,12 +133,14 @@ function ReturnTimeline({ status, reported }: { status?: string; reported: boole
 function ReturnCard({
   ret,
   efile,
+  isDiy,
   downloading,
   downloadError,
   onDownload,
 }: {
   ret: TaxReturn;
   efile: { status?: EfileStatus; loading: boolean; error?: string };
+  isDiy?: boolean;
   downloading: boolean;
   downloadError?: string;
   onDownload: (ret: TaxReturn) => void;
@@ -134,6 +149,7 @@ function ReturnCard({
   const last4 = ret.ssnLast4 || (ret.ssn ? maskSsn(ret.ssn) : '');
   const refund = ret.refundAmount;
   const owed = ret.amountOwed;
+  const intakeSessionId = ret.intakeSessionId ? String(ret.intakeSessionId) : undefined;
 
   return (
     <Card
@@ -196,6 +212,14 @@ function ReturnCard({
         />
       ) : null}
 
+      {isDiy && intakeSessionId && (ret.status === 'prepared' || ret.status === 'draft') ? (
+        <div style={{ marginTop: '1rem' }}>
+          <Link to={`/diy/${intakeSessionId}`} className="ui-btn ui-btn-primary">
+            Open DIY return
+          </Link>
+        </div>
+      ) : null}
+
       {ret.status === 'reviewed' ? (
         <div style={{ marginTop: '1rem' }}>
           <Link to={`/consent/${ret.id}`} className="ui-btn ui-btn-primary">
@@ -221,6 +245,14 @@ function ReturnCard({
         <Link to="/documents">View or add documents</Link>
 
       </div>
+
+      {intakeSessionId ? (
+        <BenefitsCrossEnrollmentCard
+          intakeSessionId={intakeSessionId}
+          returnId={String(ret.id)}
+          returnStatus={ret.status}
+        />
+      ) : null}
 
       <div style={{ marginTop: '1rem' }}>
         <Button
@@ -267,6 +299,7 @@ function RejectionNotice({ reason, code }: { reason?: string; code?: string }) {
 
 // An intake the taxpayer sent that no volunteer has turned into a return yet.
 function WaitingIntakeCard({ intake }: { intake: IntakeSession }) {
+  const isDiy = intake.filingMode === 'diy';
   return (
     <Card
       title={
@@ -274,22 +307,42 @@ function WaitingIntakeCard({ intake }: { intake: IntakeSession }) {
           <span>
             {intake.taxYear ? `${intake.taxYear} tax return` : 'Tax return'}
           </span>
-          <Badge tone="info">Waiting for a volunteer</Badge>
+          <Badge tone="info">
+            {isDiy ? 'DIY self-filing' : 'Waiting for a volunteer'}
+          </Badge>
         </span>
       }
     >
-      <p>
-        We have your information. A VITA volunteer will look at it and start
-        your return. You do not need to do anything right now.
-      </p>
+      {isDiy ? (
+        <>
+          <p>
+            You chose to prepare this return yourself. Open your return to enter
+            your forms and sign with a Self-Select PIN.
+          </p>
+          <div style={{ marginBottom: '0.75rem' }}>
+            <Link to={`/diy/${intake.id}`} className="ui-btn ui-btn-primary">
+              Continue DIY return
+            </Link>
+          </div>
+        </>
+      ) : (
+        <p>
+          We have your information. A VITA volunteer will look at it and start
+          your return. You do not need to do anything right now.
+        </p>
+      )}
       <p className="muted">Sent {formatDate(intake.createdAt)}</p>
+      <BenefitsCrossEnrollmentCard intakeSessionId={String(intake.id)} />
     </Card>
   );
 }
 
 export default function TaxpayerDashboard() {
+  const { locale, t } = useI18n();
   const [returns, setReturns] = useState<TaxReturn[] | null>(null);
   const [intakes, setIntakes] = useState<IntakeSession[]>([]);
+  const [diyIntakeIds, setDiyIntakeIds] = useState<Set<string>>(new Set());
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [downloadingId, setDownloadingId] = useState<string | number | null>(
@@ -309,9 +362,14 @@ export default function TaxpayerDashboard() {
       setLoading(true);
       setError(null);
       try {
-        const [data, intakeData] = await Promise.all([
+        const [data, intakeData, notifData] = await Promise.all([
           api.get<ReturnsListResponse>('/api/returns'),
           api.get<unknown>('/api/intake'),
+          api
+            .get<{ notifications?: NotificationItem[] }>(
+              `/api/notifications?locale=${locale}`,
+            )
+            .catch(() => ({ notifications: [] as NotificationItem[] })),
         ]);
         if (active) {
           const next = toArray<TaxReturn>(data, 'returns');
@@ -322,6 +380,18 @@ export default function TaxpayerDashboard() {
               .map(String),
           );
           const allIntakes = toArray<IntakeSession>(intakeData, 'sessions');
+          setDiyIntakeIds(
+            new Set(
+              allIntakes
+                .filter((intake) => intake.filingMode === 'diy')
+                .map((intake) => String(intake.id)),
+            ),
+          );
+          setNotifications(
+            Array.isArray(notifData?.notifications)
+              ? notifData.notifications
+              : [],
+          );
           setIntakes(
             allIntakes.filter(
               (intake) => !startedIntakeIds.has(String(intake.id)),
@@ -368,7 +438,20 @@ export default function TaxpayerDashboard() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [locale]);
+
+  async function markNotificationRead(id: string) {
+    try {
+      await api.post(`/api/notifications/${encodeURIComponent(id)}/read`, {});
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === id ? { ...item, readAt: new Date().toISOString() } : item,
+        ),
+      );
+    } catch {
+      // Leave unread if the request fails.
+    }
+  }
 
   async function downloadReturn(ret: TaxReturn) {
     const id = ret.id;
@@ -396,19 +479,45 @@ export default function TaxpayerDashboard() {
   return (
     <>
       <Helmet>
-        <title>My taxes - VITA Tax Filing</title>
+        <title>{t('dashboardTitle')} - {t('brandTitle')}</title>
       </Helmet>
-      <h1 className="page-title">My taxes</h1>
+      <h1 className="page-title">{t('dashboardTitle')}</h1>
       <p className="muted">
-        Track where each of your tax returns is in the process.
+        {t('dashboardSubtitle')}
       </p>
 
-      {loading ? <Spinner label="Loading your returns" /> : null}
+      {loading ? <Spinner label={t('dashboardLoading')} /> : null}
 
       {!loading && error ? (
-        <Alert tone="danger" title="We could not load your returns">
+        <Alert tone="danger" title={t('dashboardLoadError')}>
           {error}
         </Alert>
+      ) : null}
+
+      {!loading && !error && notifications.length > 0 ? (
+        <Card title={t('notificationsTitle')}>
+          <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.75rem' }}>
+            {notifications.map((item) => (
+              <li key={item.id}>
+                <div className="row" style={{ gap: '0.5rem', alignItems: 'center' }}>
+                  <strong>{item.title}</strong>
+                  <Badge tone={item.readAt ? 'neutral' : 'info'}>
+                    {item.readAt ? t('notificationsRead') : 'New'}
+                  </Badge>
+                </div>
+                <p style={{ margin: '0.25rem 0' }}>{item.body}</p>
+                {!item.readAt ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => markNotificationRead(item.id)}
+                  >
+                    {t('notificationsMarkRead')}
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </Card>
       ) : null}
 
       {!loading && !error
@@ -419,10 +528,10 @@ export default function TaxpayerDashboard() {
 
       {!loading && !error && returns && returns.length === 0 &&
       intakes.length === 0 ? (
-        <Card title="No returns yet">
-          <p>You have not started a tax return yet.</p>
+        <Card title={t('dashboardNoReturns')}>
+          <p>{t('dashboardNoReturnsBody')}</p>
           <Link to="/intake">
-            <Button>Start a new return</Button>
+            <Button>{t('dashboardStartNew')}</Button>
           </Link>
         </Card>
       ) : null}
@@ -432,6 +541,11 @@ export default function TaxpayerDashboard() {
             <ReturnCard
               key={String(ret.id)}
               ret={ret}
+              isDiy={
+                ret.intakeSessionId
+                  ? diyIntakeIds.has(String(ret.intakeSessionId))
+                  : false
+              }
               efile={efileStatuses[String(ret.id)] ?? { loading: true }}
               downloading={downloadingId === ret.id}
               downloadError={
