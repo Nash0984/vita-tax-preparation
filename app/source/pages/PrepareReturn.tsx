@@ -6,14 +6,19 @@ import { api, errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
 import { formatCurrency } from '../lib/format';
 import {
+  dollarsToCents,
   emptyDependent,
+  emptySourceDocuments,
+  emptyW2Entry,
   formFromSources,
   isJoint,
+  rollUpSourceDocuments,
   toForm1040Data,
   validateForm,
   type FormErrors,
   type PersonForm,
   type ReturnForm,
+  type SourceDocumentsForm,
 } from '../lib/returnForm';
 import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
@@ -279,13 +284,87 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
           </div>
         </Card>
 
-        <Card title="Income and withholding (dollars)">
-          <div className="row">
-            <Input label="Wages from W-2" value={form.wages} error={errors.wages} inputMode="decimal" onChange={(e) => update((f) => ({ ...f, wages: e.target.value }))} />
-            <Input label="Federal income tax withheld" value={form.federalWithholding} error={errors.federalWithholding} inputMode="decimal" onChange={(e) => update((f) => ({ ...f, federalWithholding: e.target.value }))} />
-            <Input label="Interest" value={form.interest} error={errors.interest} inputMode="decimal" onChange={(e) => update((f) => ({ ...f, interest: e.target.value }))} />
-            <Input label="Other taxable income" hint="Pension, for example." value={form.otherIncome} error={errors.otherIncome} inputMode="decimal" onChange={(e) => update((f) => ({ ...f, otherIncome: e.target.value }))} />
-          </div>
+        <Card title="Source documents and income (dollars)">
+          {(() => {
+            const docs = form.sourceDocuments ?? emptySourceDocuments();
+            const updateDocs = (fn: (d: SourceDocumentsForm) => SourceDocumentsForm) =>
+              update((f) => {
+                const nextDocs = fn(f.sourceDocuments ?? emptySourceDocuments());
+                return { ...f, sourceDocuments: nextDocs, ...rollUpSourceDocuments(nextDocs) };
+              });
+            return (
+              <div style={{ display: 'grid', gap: '1rem' }}>
+                <details open>
+                  <summary><strong>Forms W-2 ({docs.w2s.length})</strong></summary>
+                  {docs.w2s.map((w2, idx) => (
+                    <fieldset key={idx} style={{ marginTop: '0.75rem' }}>
+                      <legend>W-2 #{idx + 1}</legend>
+                      <div className="row">
+                        <Input label="Employer" value={w2.employerName} onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, employerName: e.target.value } : item)) }))} />
+                        <Input label="Box 1 Wages" value={w2.wages} error={idx === 0 ? errors.wages : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, wages: e.target.value } : item)) }))} />
+                        <Input label="Box 2 Federal withheld" value={w2.federalWithholding} error={idx === 0 ? errors.federalWithholding : undefined} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, federalWithholding: e.target.value } : item)) }))} />
+                        <Input label="Box 15 State" maxLength={2} value={w2.stateCode} onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateCode: e.target.value.toUpperCase() } : item)) }))} />
+                        <Input label="Box 16 State wages" value={w2.stateWages} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateWages: e.target.value } : item)) }))} />
+                        <Input label="Box 17 State tax" value={w2.stateWithholding} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, stateWithholding: e.target.value } : item)) }))} />
+                        <Input label="Box 18 Local wages" value={w2.localWages} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, localWages: e.target.value } : item)) }))} />
+                        <Input label="Box 19 Local tax" value={w2.localWithholding} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, w2s: d.w2s.map((item, i) => (i === idx ? { ...item, localWithholding: e.target.value } : item)) }))} />
+                      </div>
+                      {docs.w2s.length > 1 ? (
+                        <Button type="button" variant="secondary" onClick={() => updateDocs((d) => ({ ...d, w2s: d.w2s.filter((_, i) => i !== idx) }))}>
+                          Remove W-2
+                        </Button>
+                      ) : null}
+                    </fieldset>
+                  ))}
+                  <div style={{ marginTop: '0.5rem' }}>
+                    <Button type="button" variant="secondary" onClick={() => updateDocs((d) => ({ ...d, w2s: [...d.w2s, emptyW2Entry()] }))}>
+                      Add another W-2
+                    </Button>
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>1099-INT and 1099-DIV</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="1099-INT Interest" value={docs.interest1099Int} error={errors.interest} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, interest1099Int: e.target.value }))} />
+                    <Input label="1099-DIV Ordinary dividends" value={docs.dividends1099Div} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, dividends1099Div: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>1099-R and SSA-1099</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="1099-R Taxable retirement" value={docs.retirement1099R} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, retirement1099R: e.target.value }))} />
+                    <Input label="SSA-1099 Social Security" value={docs.ssa1099} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, ssa1099: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>1099-G and 1099-NEC</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="1099-G Unemployment" value={docs.unemployment1099G} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, unemployment1099G: e.target.value }))} />
+                    <Input label="1099-NEC Nonemployee comp" value={docs.nec1099Nec} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, nec1099Nec: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>1098-T and Form 2441</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="1098-T Qualified tuition" value={docs.tuition1098T} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, tuition1098T: e.target.value }))} />
+                    <Input label="Form 2441 Child care expenses" value={docs.childCare2441} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, childCare2441: e.target.value }))} />
+                  </div>
+                </details>
+
+                <details>
+                  <summary><strong>Schedule 1 adjustments</strong></summary>
+                  <div className="row" style={{ marginTop: '0.5rem' }}>
+                    <Input label="Traditional IRA deduction" value={docs.iraDeduction} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, iraDeduction: e.target.value }))} />
+                    <Input label="Student loan interest" value={docs.studentLoanInterest} inputMode="decimal" onChange={(e) => updateDocs((d) => ({ ...d, studentLoanInterest: e.target.value }))} />
+                  </div>
+                </details>
+              </div>
+            );
+          })()}
         </Card>
 
         <Card title={`Dependents (${form.dependents.length})`}>
@@ -353,23 +432,52 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
 
           <Card title="Form 8879">
             <p>
+              <Badge tone={detail.status === 'ready' || detail.status === 'transmitted' || detail.status === 'accepted' ? 'success' : 'neutral'}>
+                Ceremony: {detail.status}
+              </Badge>{' '}
               <Link to={`/form8879/${detail.id}`}>Form 8879: signatures and the ERO PIN</Link>
             </p>
           </Card>
           {form.address.state.trim().toUpperCase() === 'PA' ? (
-            <Card title="Pennsylvania">
-              <p>
-                <Link to={`/pa-return/${detail.id}`}>Open the Pennsylvania PA-40 record for this return</Link>
-              </p>
+            <Card title="Pennsylvania PA-40 draft">
+              {(() => {
+                const paTaxableCents =
+                  dollarsToCents(form.wages) +
+                  dollarsToCents(form.interest) +
+                  dollarsToCents(form.otherIncome);
+                const paTaxCents = Math.round(paTaxableCents * 0.0307);
+                const paWithheldCents = (form.sourceDocuments?.w2s ?? []).reduce(
+                  (sum, w) => sum + (w.stateCode === 'PA' ? dollarsToCents(w.stateWithholding) : 0),
+                  0,
+                );
+                return (
+                  <>
+                    <ul>
+                      <li>PA-40 flat rate (3.07%) estimated tax: {formatCurrency(paTaxCents)}</li>
+                      <li>W-2 Box 17 PA tax withheld: {formatCurrency(paWithheldCents)}</li>
+                    </ul>
+                    <p>
+                      <Link to={`/pa-return/${detail.id}`}>Open the Pennsylvania PA-40 record for this return</Link>
+                    </p>
+                  </>
+                );
+              })()}
             </Card>
           ) : null}
 
-          {intake.taxYear === 2026 && form.address.state.trim().toUpperCase() === 'MD' ? (
-            <Card title="Maryland">
-              <p>
-                This is the federal figure only. Maryland has not published its 2026 resident booklet or tax table, and its own 2026 pages give two
-                different standard deductions, so the app does not figure 2026 Maryland tax yet.
-              </p>
+          {form.address.state.trim().toUpperCase() === 'MD' ? (
+            <Card title="Maryland county tax">
+              {intake.taxYear === 2026 ? (
+                <p>
+                  This is the federal figure only. Maryland has not published its 2026 resident booklet or tax table, and its own 2026 pages give two
+                  different standard deductions, so the app does not figure 2026 Maryland tax yet.
+                </p>
+              ) : (
+                <ul>
+                  <li>County: {form.address.county || 'Not specified'}</li>
+                  <li>Federal AGI: {money(detail.adjustedGrossIncome)}</li>
+                </ul>
+              )}
             </Card>
           ) : null}
 

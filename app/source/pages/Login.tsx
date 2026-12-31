@@ -1,10 +1,39 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Button, Card, Input, Alert } from '../components/ui-lite';
 import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
+
+// InitialAdminSetup.tsx posts to /api/auth/authority/invitations/activate for registrar-issued invitations.
+function BootstrapAdminLink() {
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/bootstrap/status')
+      .then((res) => (res.ok ? res.json() : { available: false }))
+      .then((data: { available?: boolean }) => {
+        if (active && data?.available === true) {
+          setAvailable(true);
+        }
+      })
+      .catch(() => {
+        // Fail closed on any error.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!available) return null;
+  return (
+    <p className="muted">
+      First time here? <Link to="/initial-admin">Create the first administrator</Link>.
+    </p>
+  );
+}
 
 export default function Login() {
   const { login } = useAuth();
@@ -82,6 +111,7 @@ export default function Login() {
         <p className="muted">
           Have an invitation? <Link to="/join">Set up your account</Link>.
         </p>
+        <BootstrapAdminLink />
       </div>
     </>
   );

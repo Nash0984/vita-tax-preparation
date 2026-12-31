@@ -88,7 +88,7 @@ describe('POST /api/vita/estimate', () => {
       dependents: [{ age: 6, relationship: 'child' }],
     });
     expect(res.status).toBe(200);
-    expect(res.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: true });
+    expect(res.body.refundedCredits).toMatchObject({ formStatus: 'draft', ruleInForce: false });
     expect(res.body.refundedCredits.refundOrOwedIfNotPaidOut).toBe(500);
     expect(res.body.federal.refundOrOwed).toBe(res.body.refundedCredits.refundOrOwedIfPaidOut);
   });

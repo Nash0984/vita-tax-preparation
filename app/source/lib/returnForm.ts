@@ -29,6 +29,31 @@ export interface AddressForm {
   county: string;
 }
 
+export interface W2EntryForm {
+  employerName: string;
+  wages: string;
+  federalWithholding: string;
+  stateCode: string;
+  stateWages: string;
+  stateWithholding: string;
+  localWages: string;
+  localWithholding: string;
+}
+
+export interface SourceDocumentsForm {
+  w2s: W2EntryForm[];
+  interest1099Int: string;
+  dividends1099Div: string;
+  retirement1099R: string;
+  ssa1099: string;
+  unemployment1099G: string;
+  nec1099Nec: string;
+  tuition1098T: string;
+  childCare2441: string;
+  iraDeduction: string;
+  studentLoanInterest: string;
+}
+
 export interface ReturnForm {
   taxpayer: FilerForm;
   spouse: FilerForm;
@@ -37,6 +62,7 @@ export interface ReturnForm {
   federalWithholding: string;
   interest: string;
   otherIncome: string;
+  sourceDocuments?: SourceDocumentsForm;
   dependents: DependentForm[];
 }
 
@@ -79,6 +105,60 @@ export const emptyDependent = (): DependentForm => ({
   fullTimeStudent: false,
   permanentlyDisabled: false,
 });
+export const emptyW2Entry = (): W2EntryForm => ({
+  employerName: '',
+  wages: '',
+  federalWithholding: '',
+  stateCode: '',
+  stateWages: '',
+  stateWithholding: '',
+  localWages: '',
+  localWithholding: '',
+});
+
+export const emptySourceDocuments = (): SourceDocumentsForm => ({
+  w2s: [emptyW2Entry()],
+  interest1099Int: '',
+  dividends1099Div: '',
+  retirement1099R: '',
+  ssa1099: '',
+  unemployment1099G: '',
+  nec1099Nec: '',
+  tuition1098T: '',
+  childCare2441: '',
+  iraDeduction: '',
+  studentLoanInterest: '',
+});
+
+export function rollUpSourceDocuments(docs: SourceDocumentsForm): {
+  wages: string;
+  federalWithholding: string;
+  interest: string;
+  otherIncome: string;
+} {
+  const sumCents = (values: string[]) =>
+    values.reduce((acc, v) => acc + dollarsToCents(v), 0);
+  const w2WagesCents = sumCents(docs.w2s.map((w) => w.wages));
+  const w2WithholdingCents = sumCents(docs.w2s.map((w) => w.federalWithholding));
+  const interestCents = dollarsToCents(docs.interest1099Int);
+  const otherCents = Math.max(
+    0,
+    sumCents([
+      docs.dividends1099Div,
+      docs.retirement1099R,
+      docs.ssa1099,
+      docs.unemployment1099G,
+      docs.nec1099Nec,
+    ]) -
+      sumCents([docs.iraDeduction, docs.studentLoanInterest]),
+  );
+  return {
+    wages: centsToDollars(w2WagesCents),
+    federalWithholding: centsToDollars(w2WithholdingCents),
+    interest: centsToDollars(interestCents),
+    otherIncome: centsToDollars(otherCents),
+  };
+}
 
 export function isJoint(filingStatus: string | null | undefined): boolean {
   return filingStatus === 'married_joint';

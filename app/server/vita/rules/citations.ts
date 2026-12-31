@@ -14,9 +14,29 @@
 
 export type CitationJurisdiction = 'US' | 'MD' | 'PA';
 
-export type CitationApprovalStatus = 'verified' | 'unapproved_reference_candidate';
+export type CitationApprovalStatus = 'approved' | 'unapproved_reference_candidate';
 
-export const CITATION_APPROVAL_STATUS: CitationApprovalStatus = 'verified';
+export const CITATION_APPROVAL_STATUS: CitationApprovalStatus = 'unapproved_reference_candidate';
+
+export interface CitationApprovalEntry {
+  status: CitationApprovalStatus;
+  approvalRef?: string;
+  approvedAt?: string;
+}
+
+export const CITATION_APPROVAL_BY_ID: Readonly<Record<string, CitationApprovalEntry>> = {
+  'md-17': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
+  'md-18': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
+  'md-19': { status: 'approved', approvalRef: 'C2', approvedAt: '2026-12-27' },
+  'md-20': { status: 'approved', approvalRef: 'C2', approvedAt: '2026-12-27' },
+  'md-21': { status: 'approved', approvalRef: 'C3', approvedAt: '2026-12-27' },
+  'md-22': { status: 'approved', approvalRef: 'C3', approvedAt: '2026-12-27' },
+  'pa-23': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
+  'pa-24': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
+  'pa-25': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
+  // pa-26 (2023_pa-40in.pdf) and pending federal citations (us-01, us-02, us-03, us-05, us-07, us-08, us-14)
+  // remain 'unapproved_reference_candidate' until verified against final primary text.
+};
 
 export interface CitationSource {
   id: string;
@@ -26,6 +46,8 @@ export interface CitationSource {
   title: string;
   sourceUrl: string | null;
   verifiedAt: string;
+  approvalRef?: string;
+  approvedAt?: string;
 }
 
 export interface Citation extends CitationSource {
@@ -118,7 +140,13 @@ export class CitationError extends Error {
 export const SUPPORTED_JURISDICTIONS: readonly CitationJurisdiction[] = ['US', 'MD', 'PA'];
 
 function toCitation(source: CitationSource): Citation {
-  return { ...source, approvalStatus: CITATION_APPROVAL_STATUS };
+  const override = CITATION_APPROVAL_BY_ID[source.id];
+  return {
+    ...source,
+    approvalStatus: override?.status ?? CITATION_APPROVAL_STATUS,
+    ...(override?.approvalRef ? { approvalRef: override.approvalRef } : {}),
+    ...(override?.approvedAt ? { approvedAt: override.approvedAt } : {}),
+  };
 }
 
 /**

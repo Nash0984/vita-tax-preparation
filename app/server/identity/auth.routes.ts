@@ -24,7 +24,7 @@ import { requireRole, roleRequiresPasskey } from './rbac';
 import { storage } from '../intake/storage';
 import { z } from 'zod';
 import { db, withTenantDatabaseContext } from '../platform/db';
-import { users } from '@shared/schema';
+import { users, vitaAuthorityAppointments } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { VITA_PRODUCT_ID } from '../platform/productRouteBinding';
 import {PASSWORD_MAXIMUM_LENGTH} from './passwordPolicy.constants';
@@ -58,6 +58,24 @@ router.get('/initial-admin/status', (_req, res) => {
       message: 'Public first-administrator bootstrap is not available',
     },
   });
+});
+
+// Public, read-only, fail-closed bootstrap status check (zero PII).
+router.get('/bootstrap/status', async (_req, res) => {
+  try {
+    const [existingAdmin] = await db
+      .select({ id: users.id })
+      .from(users)
+      .where(eq(users.role, 'admin'))
+      .limit(1);
+    const [existingAppointment] = await db
+      .select({ id: vitaAuthorityAppointments.id })
+      .from(vitaAuthorityAppointments)
+      .limit(1);
+    res.json({ available: !existingAdmin && !existingAppointment });
+  } catch {
+    res.json({ available: false });
+  }
 });
 
 const appointmentSchema = z.object({
