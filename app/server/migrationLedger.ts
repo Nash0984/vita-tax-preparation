@@ -54,6 +54,7 @@ export const VITA_MIGRATION_IDS = [
   '0016_postgres_rls_perf_grants_and_indexes',
   '0017_account_invitations',
   '0018_vita_knowledge_chunks_pgvector',
+  '0019_client_notifications_and_diy_pins',
 ] as const;
 
 const MIGRATION_FILE_EXTENSION = '.sql';

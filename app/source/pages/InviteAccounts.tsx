@@ -66,7 +66,7 @@ export default function InviteAccounts() {
             <p style={{ overflowWrap: 'anywhere' }}>
               <code>{issued.invitation}</code>
             </p>
-            <p>They enter it at the &quot;Set up your account&quot; page before {new Date(issued.expiresAt).toLocaleString('en-US')}.</p>
+            <p>Ends: {new Date(issued.expiresAt).toLocaleString('en-US')}</p>
           </Alert>
         ) : null}
         <Card title="New invitation">

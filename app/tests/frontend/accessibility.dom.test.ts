@@ -110,7 +110,11 @@ const fixtures = vi.hoisted(() => {
         },
       ],
     },
+    '/api/intake/in-1': { session: { taxYear: 2025, primaryFirstName: 'Pat', primaryLastName: 'Practice-Single', maritalStatusDec31: 'single', metadata: { dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 } } } },
     '/api/intake/in-9': { session: { primaryFirstName: 'Jordan', primaryLastName: 'Practice-Family', maritalStatusDec31: 'single', metadata: { dependents: 1, income: { wages: 52000, interest: 120, otherIncome: 0 } } } },
+    '/api/diy/returns/ret-1/self-select-pin': { taxpayerSigned: false, spouseRequired: false, spouseSigned: false, readyToQueue: false, missing: ['diy_self_select_pin'] },
+    '/api/notifications': { notifications: [] },
+    '/api/notifications?locale=en': { notifications: [] },
     '/api/returns/ret-1': {
       return: {
         id: 'ret-1', intakeSessionId: 'in-9', filingStatus: 'married_joint', taxYear: 2025, efileStatus: 'draft', adjustedGrossIncome: 5300000, taxableIncome: 2800000,
@@ -156,8 +160,14 @@ vi.mock('../../source/lib/api', () => {
     }
     return fixtures[url] ?? {};
   });
+  const post = vi.fn(async (url: string) => {
+    if (url === '/api/diy/returns') {
+      return { return: (fixtures['/api/returns/ret-1'] as { return: unknown }).return };
+    }
+    return {};
+  });
   return {
-    api: { get, post: vi.fn(async () => ({})), put: vi.fn(async () => ({})), patch: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
+    api: { get, post, put: vi.fn(async () => ({})), patch: vi.fn(async () => ({})), delete: vi.fn(async () => ({})) },
     ApiError,
     errorMessage: (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong.'),
   };
@@ -167,6 +177,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import App from '../../source/App';
 import { RouterProvider } from '../../source/lib/router';
 import { AuthProvider } from '../../source/lib/auth';
+import { LanguageProvider } from '../../source/lib/i18n';
 import { ToastProvider } from '../../source/components/ui-lite';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -201,6 +212,7 @@ const PAGES: ReadonlyArray<{ path: string; role: string }> = [
   { path: '/assign', role: 'vita_site_coordinator' },
   { path: '/prepare/in-1', role: 'vita_preparer' },
   { path: '/prepare/in-2', role: 'vita_preparer' },
+  { path: '/diy/in-1', role: 'taxpayer' },
   { path: '/review/ret-1', role: 'vita_quality_reviewer' },
   { path: '/form8879/ret-1', role: 'taxpayer' },
   { path: '/client-questions/ret-1', role: 'taxpayer' },
@@ -240,7 +252,11 @@ async function renderPageInner(path: string, role: string) {
         React.createElement(
           RouterProvider,
           null,
-          React.createElement(AuthProvider, null, React.createElement(ToastProvider, null, React.createElement(App))),
+          React.createElement(
+            LanguageProvider,
+            null,
+            React.createElement(AuthProvider, null, React.createElement(ToastProvider, null, React.createElement(App))),
+          ),
         ),
       ),
     );

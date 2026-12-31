@@ -40,6 +40,7 @@ import { db } from '../platform/db';
 import { and, eq } from 'drizzle-orm';
 import { eroAttestations, signatureRecords } from '@shared/schema';
 import type { FederalTaxReturn } from '@shared/schema';
+import { isDiyReturn } from './diySelfFiling.service';
 
 const router = Router();
 
@@ -642,9 +643,9 @@ router.post('/signature', async (req, res, next) => {
       return;
     }
 
-    // Pub 5838 5-2 and 5-3: the taxpayer signs after the quality review and after the
-    // reviewer has advised them. A staff 'preparer' signature is not the taxpayer's.
-    if (signerRole !== 'preparer') {
+    // Pub 5838 5-2 and 5-3: VITA returns require quality review advice before taxpayer signing.
+    // DIY self-filing returns have no VITA quality reviewer.
+    if (signerRole !== 'preparer' && !isDiyReturn(ret)) {
       const problem = await taxpayerAdviceProblem(ret, ret.tenantId);
       if (problem) {
         sendError(

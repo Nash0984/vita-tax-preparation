@@ -551,6 +551,8 @@ export async function assertTenantRlsCoverage(): Promise<void> {
     ['post_filing_case_events', 'post_filing_tenant'],
     ['operational_evidence', 'post_filing_tenant'],
     ['tax_screener_authority_publications', 'tax_screener_authority_tenant_isolation'],
+    ['vita_client_notifications', 'vita_tenant_isolation'],
+    ['diy_self_select_pins', 'vita_tenant_isolation'],
     ['product_settings', 'vita_product_settings'],
   ];
   const tables = expectedPolicies.map(([name]) => name);

@@ -17,6 +17,7 @@ import ClientQuestions from './pages/ClientQuestions';
 import PrepareQueue from './pages/PrepareQueue';
 import AssignIntakes from './pages/AssignIntakes';
 import PrepareReturn from './pages/PrepareReturn';
+import DiyPrepareReturn from './pages/DiyPrepareReturn';
 import ReviewReturn from './pages/ReviewReturn';
 import ConsentToUse from './pages/ConsentToUse';
 import ConsentToDisclose from './pages/ConsentToDisclose';
@@ -172,6 +173,15 @@ function PathWithIdRoutes({ path }: { path: string }) {
       <SignedInPage
         roles={STAFF_ROLES}
         page={() => <PrepareReturn intakeId={prepareMatch.params.id} />}
+      />
+    );
+  }
+  const diyMatch = matchPath('/diy/:id', path);
+  if (diyMatch) {
+    return (
+      <SignedInPage
+        roles={['taxpayer']}
+        page={() => <DiyPrepareReturn intakeId={diyMatch.params.id} />}
       />
     );
   }

@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth';
 import { useRouter } from '../lib/router';
 import { errorMessage } from '../lib/api';
 import { Link } from '../lib/router';
+import { useI18n } from '../lib/i18n';
 
 // InitialAdminSetup.tsx posts to /api/auth/authority/invitations/activate for registrar-issued invitations.
 function BootstrapAdminLink() {
@@ -37,6 +38,7 @@ function BootstrapAdminLink() {
 
 export default function Login() {
   const { login } = useAuth();
+  const { t } = useI18n();
   const { navigate } = useRouter();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -46,7 +48,7 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     if (!username.trim() || !password) {
-      setError('Please enter both your username and password.');
+      setError(t('loginMissingFields'));
       return;
     }
     setSubmitting(true);
@@ -65,24 +67,24 @@ export default function Login() {
   return (
     <>
       <Helmet>
-        <title>Sign in - VITA Tax Filing</title>
+        <title>{t('loginTitle')} - {t('brandTitle')}</title>
       </Helmet>
       <div className="narrow">
-        <h1 className="page-title">Sign in</h1>
+        <h1 className="page-title">{t('loginTitle')}</h1>
         <p className="muted">
-          Sign in to prepare your taxes or continue where you left off.
+          {t('loginSubtitle')}
         </p>
-        <Card title="Your account">
+        <Card title={t('loginCardTitle')}>
           <form onSubmit={onSubmit} noValidate>
             {error ? (
               <div style={{ marginBottom: '1rem' }}>
-                <Alert tone="danger" title="We could not sign you in">
+                <Alert tone="danger" title={t('loginErrorTitle')}>
                   {error}
                 </Alert>
               </div>
             ) : null}
             <Input
-              label="Username"
+              label={t('loginUsername')}
               name="username"
               autoComplete="username"
               value={username}
@@ -90,7 +92,7 @@ export default function Login() {
               required
             />
             <Input
-              label="Password"
+              label={t('loginPassword')}
               name="password"
               type="password"
               autoComplete="current-password"
@@ -100,16 +102,16 @@ export default function Login() {
             />
             <div style={{ marginTop: '1.25rem' }}>
               <Button type="submit" block loading={submitting}>
-                Sign in
+                {t('loginTitle')}
               </Button>
             </div>
           </form>
         </Card>
         <p className="muted" style={{ marginTop: '1rem' }}>
-          Need help signing in? Ask a VITA volunteer at your site.
+          {t('loginHelp')}
         </p>
         <p className="muted">
-          Have an invitation? <Link to="/join">Set up your account</Link>.
+          {t('loginInvitePrefix')} <Link to="/join">{t('loginInviteLink')}</Link>.
         </p>
         <BootstrapAdminLink />
       </div>

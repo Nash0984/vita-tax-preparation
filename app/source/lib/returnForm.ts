@@ -50,8 +50,30 @@ export interface SourceDocumentsForm {
   nec1099Nec: string;
   tuition1098T: string;
   childCare2441: string;
+  educatorExpenses?: string;
+  hsaCoverageType?: 'none' | 'self_only' | 'family';
+  hsaContributions?: string;
+  employerHsaContributions?: string;
   iraDeduction: string;
   studentLoanInterest: string;
+  acaEnrollmentPremium?: string;
+  acaSlcspPremium?: string;
+  acaAdvancePtc?: string;
+}
+
+export interface RefundAllocationForm {
+  routingNumber: string;
+  accountType: 'checking' | 'savings';
+  accountNumber: string;
+  amountDollars: string;
+}
+
+export interface DirectDepositForm {
+  mode: 'check' | 'single' | 'split_8888';
+  routingNumber: string;
+  accountType: 'checking' | 'savings';
+  accountNumber: string;
+  allocations: RefundAllocationForm[];
 }
 
 export interface ReturnForm {
@@ -63,6 +85,7 @@ export interface ReturnForm {
   interest: string;
   otherIncome: string;
   sourceDocuments?: SourceDocumentsForm;
+  directDeposit?: DirectDepositForm;
   dependents: DependentForm[];
 }
 
@@ -94,8 +117,18 @@ const SSN_PATTERN = /^\d{3}-\d{2}-\d{4}$/;
 const ZIP_PATTERN = /^\d{5}$/;
 const STATE_PATTERN = /^[A-Z]{2}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
+const ROUTING_PATTERN = /^(0[1-9]|1[0-2]|2[1-9]|3[0-2])\d{7}$/;
+const ACCOUNT_PATTERN = /^[A-Za-z0-9]{1,17}$/;
+const ROUTING_WEIGHTS = [3, 7, 1, 3, 7, 1, 3, 7, 1] as const;
 const MAX_AGE = 120;
 const CENTS = 100;
+
+export function isValidAbaRoutingNumber(routing: string): boolean {
+  const cleaned = routing.trim();
+  if (!ROUTING_PATTERN.test(cleaned)) return false;
+  const sum = ROUTING_WEIGHTS.reduce((acc, w, i) => acc + w * Number(cleaned[i]), 0);
+  return sum % 10 === 0;
+}
 
 export const emptyPerson = (): PersonForm => ({ firstName: '', lastName: '', ssn: '', age: '' });
 export const emptyFiler = (): FilerForm => ({ ...emptyPerson(), isBlind: false });
@@ -126,8 +159,30 @@ export const emptySourceDocuments = (): SourceDocumentsForm => ({
   nec1099Nec: '',
   tuition1098T: '',
   childCare2441: '',
+  educatorExpenses: '',
+  hsaCoverageType: 'none',
+  hsaContributions: '',
+  employerHsaContributions: '',
   iraDeduction: '',
   studentLoanInterest: '',
+  acaEnrollmentPremium: '',
+  acaSlcspPremium: '',
+  acaAdvancePtc: '',
+});
+
+export const emptyRefundAllocation = (): RefundAllocationForm => ({
+  routingNumber: '',
+  accountType: 'checking',
+  accountNumber: '',
+  amountDollars: '',
+});
+
+export const emptyDirectDeposit = (): DirectDepositForm => ({
+  mode: 'check',
+  routingNumber: '',
+  accountType: 'checking',
+  accountNumber: '',
+  allocations: [emptyRefundAllocation(), emptyRefundAllocation()],
 });
 
 export function rollUpSourceDocuments(docs: SourceDocumentsForm): {
@@ -141,17 +196,14 @@ export function rollUpSourceDocuments(docs: SourceDocumentsForm): {
   const w2WagesCents = sumCents(docs.w2s.map((w) => w.wages));
   const w2WithholdingCents = sumCents(docs.w2s.map((w) => w.federalWithholding));
   const interestCents = dollarsToCents(docs.interest1099Int);
-  const otherCents = Math.max(
-    0,
-    sumCents([
-      docs.dividends1099Div,
-      docs.retirement1099R,
-      docs.ssa1099,
-      docs.unemployment1099G,
-      docs.nec1099Nec,
-    ]) -
-      sumCents([docs.iraDeduction, docs.studentLoanInterest]),
-  );
+  // SSA-1099 and Schedule 1 adjustments are evaluated directly by the server calculators
+  // (26 U.S.C. § 86 and Schedule 1 Part II) to prevent double-counting.
+  const otherCents = sumCents([
+    docs.dividends1099Div,
+    docs.retirement1099R,
+    docs.unemployment1099G,
+    docs.nec1099Nec,
+  ]);
   return {
     wages: centsToDollars(w2WagesCents),
     federalWithholding: centsToDollars(w2WithholdingCents),
@@ -228,8 +280,46 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
         nec1099Nec: text(savedDocs.nec1099Nec),
         tuition1098T: text(savedDocs.tuition1098T),
         childCare2441: text(savedDocs.childCare2441),
+        educatorExpenses: text(savedDocs.educatorExpenses),
+        hsaCoverageType:
+          savedDocs.hsaCoverageType === 'self_only' || savedDocs.hsaCoverageType === 'family'
+            ? savedDocs.hsaCoverageType
+            : 'none',
+        hsaContributions: text(savedDocs.hsaContributions),
+        employerHsaContributions: text(savedDocs.employerHsaContributions),
         iraDeduction: text(savedDocs.iraDeduction),
         studentLoanInterest: text(savedDocs.studentLoanInterest),
+        acaEnrollmentPremium: text(savedDocs.acaEnrollmentPremium),
+        acaSlcspPremium: text(savedDocs.acaSlcspPremium),
+        acaAdvancePtc: text(savedDocs.acaAdvancePtc),
+      }
+    : undefined;
+
+  const savedDd =
+    saved?.directDeposit && typeof saved.directDeposit === 'object'
+      ? (saved.directDeposit as Record<string, unknown>)
+      : null;
+  const savedAllocs = savedDd && Array.isArray(savedDd.allocations)
+    ? (savedDd.allocations as Array<Record<string, unknown>>)
+    : [];
+  const directDeposit: DirectDepositForm | undefined = savedDd
+    ? {
+        mode:
+          savedDd.mode === 'single' || savedDd.mode === 'split_8888'
+            ? savedDd.mode
+            : 'check',
+        routingNumber: text(savedDd.routingNumber),
+        accountType: savedDd.accountType === 'savings' ? 'savings' : 'checking',
+        accountNumber: text(savedDd.accountNumber),
+        allocations:
+          savedAllocs.length > 0
+            ? savedAllocs.slice(0, 3).map((a) => ({
+                routingNumber: text(a.routingNumber),
+                accountType: a.accountType === 'savings' ? 'savings' : 'checking',
+                accountNumber: text(a.accountNumber),
+                amountDollars: text(a.amountDollars),
+              }))
+            : [emptyRefundAllocation(), emptyRefundAllocation()],
       }
     : undefined;
 
@@ -254,6 +344,7 @@ export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> 
     interest,
     otherIncome,
     sourceDocuments,
+    ...(directDeposit ? { directDeposit } : {}),
     dependents: (dependentsSaved ?? prefill.dependents ?? []).map((d) => ({
       firstName: text(d.firstName),
       lastName: text(d.lastName),
@@ -292,6 +383,31 @@ export function validateForm(form: ReturnForm, filingStatus: string | null): For
     const value = form[key].trim();
     if (value !== '' && !MONEY_PATTERN.test(value)) errors[key] = 'Enter dollars, for example 38000 or 38000.50.';
   });
+  if (form.directDeposit?.mode === 'single') {
+    if (!isValidAbaRoutingNumber(form.directDeposit.routingNumber)) {
+      errors['directDeposit.routingNumber'] = 'Enter a valid 9-digit bank routing number.';
+    }
+    if (!ACCOUNT_PATTERN.test(form.directDeposit.accountNumber.trim())) {
+      errors['directDeposit.accountNumber'] = 'Enter 1 to 17 letters or digits.';
+    }
+  } else if (form.directDeposit?.mode === 'split_8888') {
+    const allocs = form.directDeposit.allocations;
+    if (allocs.length < 2 || allocs.length > 3) {
+      errors['directDeposit.allocations'] = 'Use 2 or 3 bank accounts for Form 8888.';
+    }
+    allocs.forEach((alloc, idx) => {
+      if (!isValidAbaRoutingNumber(alloc.routingNumber)) {
+        errors[`directDeposit.allocations.${idx}.routingNumber`] = 'Enter a valid 9-digit bank routing number.';
+      }
+      if (!ACCOUNT_PATTERN.test(alloc.accountNumber.trim())) {
+        errors[`directDeposit.allocations.${idx}.accountNumber`] = 'Enter 1 to 17 letters or digits.';
+      }
+      const amt = alloc.amountDollars.trim();
+      if (!MONEY_PATTERN.test(amt) || dollarsToCents(amt) <= 0) {
+        errors[`directDeposit.allocations.${idx}.amountDollars`] = 'Enter a dollar amount over 0.';
+      }
+    });
+  }
   form.dependents.forEach((d, index) => person(`dependents.${index}`, d, "the dependent's"));
   return errors;
 }
@@ -309,6 +425,9 @@ export function toForm1040Data(form: ReturnForm, filingStatus: string | null): R
     ...(p.isBlind ? { isBlind: true } : {}),
   });
   const state = form.address.state.trim().toUpperCase();
+  const hasDirectDeposit =
+    form.directDeposit &&
+    (form.directDeposit.mode === 'single' || form.directDeposit.mode === 'split_8888');
   return {
     taxpayerInfo: filer(form.taxpayer),
     ...(isJoint(filingStatus) ? { spouseInfo: filer(form.spouse) } : {}),
@@ -326,6 +445,7 @@ export function toForm1040Data(form: ReturnForm, filingStatus: string | null): R
       otherIncome: dollarsToCents(form.otherIncome),
     },
     ...(form.sourceDocuments ? { sourceDocuments: form.sourceDocuments } : {}),
+    ...(hasDirectDeposit ? { directDeposit: form.directDeposit } : {}),
     dependents: form.dependents.map((d) => ({
       ...person(d),
       relationship: d.relationship.trim() || 'child',

@@ -23,6 +23,7 @@ export const READINESS_LABELS: Record<string, string> = {
   spouse_signature: 'The spouse has not signed.',
   spouse_signature_matches_return: 'The return changed after the spouse signed. They must sign again.',
   form_8879_ceremony: 'Form 8879 is not complete (signatures and the ERO PIN).',
+  diy_self_select_pin: 'The Self-Select PIN signature is not complete.',
 };
 
 export function readinessLabel(code: string): string {

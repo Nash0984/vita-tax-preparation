@@ -21,6 +21,7 @@ import { eFileIsOpenFor } from '@shared/taxYears';
 import { unansweredSigners } from '@shared/clientQuestions2026';
 import { clientQuestionsStatus } from './clientAnswers';
 import { TAX_YEAR_2026 } from './taxYear2026Return';
+import { getDiySelfSelectPinStatus, isDiyReturn } from './diySelfFiling.service';
 import { sodDenialReason } from '../vita/sod/separationOfDuties';
 import { evaluateChecklist } from '@shared/qualityReviewChecklist';
 import crypto from 'node:crypto';
@@ -977,6 +978,17 @@ export async function assertReadyForQueue(
     missing.push('taxpayer_signature_matches_return');
   }
   if (ret) missing.push(...(await jointSignatureMissing(ret, tenant)));
+
+  if (ret && isDiyReturn(ret)) {
+    const docHash = document ? hashDocument(document) : null;
+    const pinStatus = await getDiySelfSelectPinStatus(returnId, tenant, ret, docHash);
+    if (!pinStatus.complete) missing.push('diy_self_select_pin');
+    const ready = missing.length === 0;
+    if (!ready) {
+      logger.warn('DIY return not ready for queue', { returnId, missing });
+    }
+    return { ready, missing };
+  }
 
   const attestations = await db
     .select()

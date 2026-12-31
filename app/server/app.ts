@@ -48,6 +48,8 @@ import vitaToolsRoutes from './vita/tools/vitaTools.routes';
 import paReturnsRoutes from './filing/paReturns.routes';
 import form8879Routes from './vita/ceremony/form8879.routes';
 import carryforwardRoutes from './vita/carryforward/carryforward.routes';
+import diyFilingRoutes from './filing/diyFiling.routes';
+import notificationsRoutes from './notifications/notifications.routes';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -67,6 +69,8 @@ const protectedApiRouters = {
   paReturnsRoutes,
   form8879Routes,
   carryforwardRoutes,
+  diyFilingRoutes,
+  notificationsRoutes,
 } as const;
 
 type ProtectedRouterName = keyof typeof protectedApiRouters;
@@ -125,6 +129,8 @@ export const VITA_API_ROUTE_AUTHORIZATION_BINDINGS = [
   { path: '/api/pa-returns', router: 'paReturnsRoutes', guard: 'requireAuth' },
   { path: '/api/form8879', router: 'form8879Routes', guard: 'requireAuth' },
   { path: '/api/carryforward', router: 'carryforwardRoutes', guard: 'requireAuth' },
+  { path: '/api/diy', router: 'diyFilingRoutes', guard: 'requireAuth' },
+  { path: '/api/notifications', router: 'notificationsRoutes', guard: 'requireAuth' },
 ] as const satisfies readonly ProtectedRouteBinding[];
 
 /**

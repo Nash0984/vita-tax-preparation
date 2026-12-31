@@ -57,6 +57,7 @@ export interface InterviewAnswers {
   interest: string;
   otherIncome: string;
   situations: Situation[];
+  filingMode?: 'vita' | 'diy';
 }
 
 export const EMPTY_ANSWERS: InterviewAnswers = {
@@ -176,6 +177,7 @@ export interface IntakePayload {
   taxYear?: number;
   household: { firstName: string; lastName: string; filingStatus: string; dependents: number };
   income: { wages: number; interest: number; otherIncome: number };
+  filingMode?: 'vita' | 'diy';
 }
 
 /** The body for POST /api/intake. Amounts for income types the person did not choose are 0. */
@@ -184,6 +186,7 @@ export function toIntakePayload(answers: InterviewAnswers): IntakePayload {
   const amount = (field: AmountField) => (asked.has(field) ? toNumber(answers[field]) : 0);
   return {
     ...(answers.taxYear ? { taxYear: Number(answers.taxYear) } : {}),
+    ...(answers.filingMode === 'diy' ? { filingMode: 'diy' as const } : {}),
     household: {
       firstName: answers.firstName.trim(),
       lastName: answers.lastName.trim(),

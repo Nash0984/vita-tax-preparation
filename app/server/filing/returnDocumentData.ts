@@ -144,6 +144,33 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
         };
       })
     : [];
+  const dd = record(federalData.directDeposit);
+  const ddMode = String(dd.mode ?? '');
+  const singleDeposit =
+    ddMode === 'single' && dd.routingNumber && dd.accountNumber
+      ? {
+          refundRoutingNumber: String(dd.routingNumber).trim(),
+          refundAccountType: (dd.accountType === 'savings' ? 'savings' : 'checking') as
+            | 'checking'
+            | 'savings',
+          refundAccountNumber: String(dd.accountNumber).trim(),
+        }
+      : {};
+  const form8888Allocations =
+    ddMode === 'split_8888' && Array.isArray(dd.allocations) && dd.allocations.length >= 2
+      ? dd.allocations.slice(0, 3).map((item: unknown) => {
+          const alloc = record(item);
+          return {
+            routingNumber: String(alloc.routingNumber || '').trim(),
+            accountType: (alloc.accountType === 'savings' ? 'savings' : 'checking') as
+              | 'checking'
+              | 'savings',
+            accountNumber: String(alloc.accountNumber || '').trim(),
+            amountCents: Math.round(numberValue(alloc.amountDollars) * 100),
+          };
+        })
+      : undefined;
+
   const personalInfo: Form1040PersonalInfo = {
     taxpayerFirstName: String(taxpayer.firstName || ''),
     taxpayerLastName: String(taxpayer.lastName || ''),
@@ -160,6 +187,8 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
     virtualCurrency: Boolean(
       federalData.virtualCurrency ?? taxpayer.virtualCurrency,
     ),
+    ...singleDeposit,
+    ...(form8888Allocations ? { form8888Allocations } : {}),
   };
   const taxInput: TaxHouseholdInput = {
     taxYear: federalReturn.taxYear,

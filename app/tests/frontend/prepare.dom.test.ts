@@ -172,7 +172,11 @@ describe('Prepare return', () => {
     expect(input('Wages from W-2').value).toBe('38000');
     expect(input('City').value).toBe('Harrisburg');
     expect(container.textContent).not.toContain('Spouse account');
-    expect(Array.from(container.querySelectorAll('legend')).length).toBe(0);
+    expect(
+      Array.from(container.querySelectorAll('legend')).filter(
+        (el) => el.textContent !== 'Choose how to get your refund',
+      ),
+    ).toHaveLength(0);
     expect(container.textContent).toContain('Nothing is sent to the IRS from this page');
   });
 

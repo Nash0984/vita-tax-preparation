@@ -36,6 +36,10 @@ function buildAllowlist(): Set<string> {
       'RULES_JAWN_API_URL',
       process.env.RULES_JAWN_API_URL,
     ],
+    [
+      'VITA_NOTIFICATION_WEBHOOK_URL',
+      process.env.VITA_NOTIFICATION_WEBHOOK_URL,
+    ],
     ['SENTRY_DSN', process.env.SENTRY_DSN],
   ] as const;
   for (const [name, endpoint] of configuredEndpoints) {
