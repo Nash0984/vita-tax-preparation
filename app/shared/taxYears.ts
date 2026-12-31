@@ -25,7 +25,7 @@ const NOTICES: Record<number, TaxYearNotice> = {
     checkedOn: '2026-12-27',
     title: '2026 returns cannot be filed yet',
     summary:
-      'You can prepare, review and practice signing a 2026 return here. The amounts come from the final 2026 Form 1040, its final schedules and the IRS tax tables.',
+      'You can prepare, review and sign a 2026 return here, but not file it. The amounts come from the final 2026 Form 1040, its final schedules and the IRS tax tables.',
     waitsOn: [
       'Schedule 3-A, the form for the refunded part of four credits, is still an IRS draft.',
       'The 2026 Form 1040 instructions are still an IRS draft.',

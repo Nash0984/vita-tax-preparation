@@ -173,7 +173,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
     <>
       <Helmet>
         <title>PA tax estimate - VITA Tax Filing</title>
-        <meta name="description" content="A whole-dollar Pennsylvania tax estimate for practice and screening." />
+        <meta name="description" content="A whole-dollar Pennsylvania tax estimate for screening." />
       </Helmet>
       {returnId ? (
         <p>
@@ -185,7 +185,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
         <Alert tone="info" title={storedId ? 'Saved on this return' : 'No Pennsylvania record is saved on this return yet'}>
           <p>
             Saving keeps these figures as a draft on the return, and the server works out the result again from them.
-            Nothing is sent to the state or the IRS. Use practice numbers only. Do not type a Social Security number
+            Nothing is sent to the state or the IRS. Do not type a Social Security number
             or a name.
           </p>
         </Alert>
@@ -193,7 +193,7 @@ export default function PaEstimate({ returnId }: { returnId?: string } = {}) {
         <Alert tone="info" title="An estimate, not a return">
           <p>
             This tool estimates Pennsylvania income tax and, if you tick the box, the Philadelphia wage tax. It saves
-            nothing and sends nothing to the state or the IRS. Use practice numbers only. Do not type a Social Security
+            nothing and sends nothing to the state or the IRS. Do not type a Social Security
             number or a name.
           </p>
         </Alert>

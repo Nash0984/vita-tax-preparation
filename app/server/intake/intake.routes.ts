@@ -139,16 +139,9 @@ router.get('/', async (req, res, next) => {
         ),
       )
       .orderBy(desc(vitaIntakeSessions.createdAt));
-    // Household details stay behind the per-session read. The one exception is the made-up
-    // name of a practice household, so the five demo households can be told apart.
+    // Household details stay behind the per-session read.
     res.json({
-      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => ({
-        ...workflow,
-        label:
-          (metadata as { practice?: unknown } | null)?.practice === true
-            ? `${primaryFirstName ?? ''} ${primaryLastName ?? ''}`.trim() || null
-            : null,
-      })),
+      sessions: sessions.map(({ primaryFirstName, primaryLastName, metadata, ...workflow }) => workflow),
     });
   } catch (err) {
     next(err);
@@ -195,12 +188,10 @@ router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
     res.json({
       sessions: sessions.map((s) => {
         const meta = (s.metadata ?? {}) as {
-          practice?: boolean;
           scenario?: string;
           state?: string;
           dependents?: number;
           income?: { wages?: number; interest?: number; otherIncome?: number };
-          prefill?: unknown;
         };
         const ret = returnFor.get(s.id);
         return {
@@ -211,7 +202,6 @@ router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
           primaryLastName: s.primaryLastName ?? null,
           assignedVolunteerId: s.assignedVolunteerId ?? null,
           filingStatus: s.maritalStatusDec31 ?? null,
-          practice: meta.practice === true,
           scenario: meta.scenario ?? null,
           state: meta.state ?? null,
           dependents: meta.dependents ?? 0,
@@ -220,8 +210,6 @@ router.get('/queue', requireRole(...QUEUE_ROLES), async (req, res, next) => {
             interest: meta.income?.interest ?? 0,
             otherIncome: meta.income?.otherIncome ?? 0,
           },
-          // Made-up details only. A real household's identity numbers are typed on the return, not listed here.
-          prefill: meta.practice === true ? (meta.prefill ?? null) : null,
           returnId: ret?.id ?? null,
           returnStatus: ret?.efileStatus ?? null,
         };

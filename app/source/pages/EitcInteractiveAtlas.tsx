@@ -179,7 +179,7 @@ export default function EitcInteractiveAtlas() {
       ) : null}
 
       <form onSubmit={onCompute} noValidate aria-label="Try an earned income credit scenario">
-        <Card title="Try a scenario (practice numbers only)">
+        <Card title="Try a scenario (made-up numbers only)">
           <div className="row">
             <Select
               label="Qualifying children"

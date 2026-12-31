@@ -2,7 +2,7 @@
 
 Standalone VITA (Volunteer Income Tax Assistance) tax preparation application for volunteer tax preparation sites: taxpayer intake, preparer and reviewer work, consent and signature, site and volunteer administration, and an e-file queue.
 
-> **Practice data only — no IRS transmission.** This application uses practice data only and does not transmit to the IRS. For repository-wide status, verification results, CI checks, and operational boundaries, see the [root `README.md`](../README.md).
+> **Filing is not available yet.** This application cannot send returns to the IRS or a state. For status, verification results and boundaries, see the [root `README.md`](../README.md).
 >
 > Live Railway hosting: <https://vita.appliedpolicysystems.com>
 

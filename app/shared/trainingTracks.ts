@@ -43,7 +43,7 @@ const privacy: TrainingStep = {
 const intake: TrainingStep = {
   id: 'intake',
   title: 'Study the intake and interview process',
-  action: 'Read the intake and interview training and practice the interview with a partner.',
+  action: 'Read the intake and interview training and rehearse the interview with a partner.',
   reference: 'Publication 5101, Intake/Interview & Quality Review Training',
   confirmedBy: 'volunteer',
 };
@@ -83,8 +83,8 @@ export const TRAINING_TRACKS: readonly TrainingTrack[] = [
       certify,
       {
         id: 'practice',
-        title: 'Prepare practice returns',
-        action: 'Prepare practice returns on this system with a reviewer. Use practice data only.',
+        title: 'Prepare sample returns',
+        action: 'Prepare sample returns on this system with a reviewer. Use made-up data only.',
         confirmedBy: 'site_coordinator',
       },
     ],
@@ -108,8 +108,8 @@ export const TRAINING_TRACKS: readonly TrainingTrack[] = [
       },
       {
         id: 'practice-review',
-        title: 'Review practice returns',
-        action: 'Review practice returns prepared by someone else. Use practice data only.',
+        title: 'Review sample returns',
+        action: 'Review sample returns prepared by someone else. Use made-up data only.',
         confirmedBy: 'site_coordinator',
       },
     ],

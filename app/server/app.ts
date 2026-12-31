@@ -4,7 +4,7 @@
  * `.listen()`.
  */
 
-import { demoNoIndex, refuseRealIdentifiers } from './identity/demoGuards';
+import { refuseRealIdentifiers } from './identity/identifierGuard';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -273,8 +273,7 @@ export function createApp(
 
   app.use(express.json({ limit: '2mb' }));
   app.use(express.urlencoded({ extended: false, limit: '2mb' }));
-  // Keep demo sites out of search results. Refuse real-looking SSNs until live data is approved.
-  app.use(demoNoIndex());
+  // Refuse real-looking SSNs until live data is approved.
   app.use(refuseRealIdentifiers());
 
   // ---- Defense-in-depth CSRF origin check on state-changing requests ------

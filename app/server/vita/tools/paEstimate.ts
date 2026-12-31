@@ -189,7 +189,7 @@ export function paCalculationInputs(request: PaEstimateRequest): {
       ...(philadelphia ? { philadelphia } : {}),
       citations,
       notice:
-        'An estimate for practice and screening. It is not a return. Citations are unapproved reference candidates.',
+        'An estimate for screening. It is not a return. Citations are unapproved reference candidates.',
     },
   };
 }

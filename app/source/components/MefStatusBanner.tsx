@@ -19,15 +19,14 @@ export default function MefStatusBanner({ status }: { status: MefStatusView }) {
       {status.irsTransmissionConfigured ? (
         <Alert tone="warning" title="An IRS filing address is configured">
           <p>
-            This build is for practice data only. Do not enter a real taxpayer&apos;s information. Ask the site
-            coordinator why an IRS address is set.
+            This site cannot send returns yet. Ask the site coordinator why an IRS address is set.
           </p>
         </Alert>
       ) : (
         <Alert tone="info" title="IRS transmission is off">
           <p>
             Returns cannot be sent to the IRS from this build. A status of &quot;accepted&quot; or
-            &quot;transmitted&quot; below comes from practice data or a recorded acknowledgement, not from a live
+            &quot;transmitted&quot; below comes from test data or a recorded acknowledgement, not from a live
             filing.
           </p>
         </Alert>

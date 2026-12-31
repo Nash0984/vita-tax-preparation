@@ -9,7 +9,6 @@ import type { IntakeRow } from '../lib/returnForm';
 export interface QueueRow extends IntakeRow {
   id: string;
   taxYear: number;
-  practice: boolean;
   scenario: string | null;
   returnId: string | null;
   returnStatus: string | null;
@@ -97,7 +96,7 @@ export default function PrepareQueue() {
                 return (
                   <tr key={row.id}>
                     <th scope="row">
-                      {name} {row.practice ? <Badge tone="info">Practice</Badge> : null}
+                      {name}
                       {row.scenario ? <div className="muted">{row.scenario}</div> : null}
                     </th>
                     <td>{row.taxYear}</td>

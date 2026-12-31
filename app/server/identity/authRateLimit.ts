@@ -55,16 +55,6 @@ export function createLoginLimiter(): RequestHandler {
   };
 }
 
-/** 60 practice sign-ins per address per minute. */
-export function createDemoSignInLimiter(): RequestHandler {
-  return limiter({
-    windowMs: 60_000,
-    limit: 60,
-    skipSuccessfulRequests: false,
-    message: 'Too many practice sign-ins. Wait one minute, then try again.',
-  });
-}
-
 /** 10 failed authority appointment/activation requests per address in 15 minutes. */
 export function createAuthorityLimiter(): RequestHandler {
   return limiter({

@@ -140,47 +140,6 @@ a.ui-btn-danger:visited {
   min-height: 100dvh;
 }
 
-/* Practice / Demo civic top banner */
-.practice-banner {
-  background: var(--ui-warning-bg);
-  color: var(--ui-text);
-  border-bottom: 3px solid var(--ui-accent-gold-strong);
-  padding: 0.5rem max(1rem, env(safe-area-inset-left));
-  padding-right: max(1rem, env(safe-area-inset-right));
-  font-size: 0.9rem;
-}
-.practice-banner-inner {
-  max-width: var(--ui-container-max);
-  margin: 0 auto;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.practice-banner-copy {
-  line-height: 1.4;
-}
-.practice-switcher {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-.practice-switcher-label {
-  font-weight: 700;
-  font-size: 0.82rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--ui-warning);
-  margin-right: 0.15rem;
-}
-.practice-switcher .ui-btn {
-  min-height: 36px;
-  padding: 0.25rem 0.7rem;
-  font-size: 0.85rem;
-  border-radius: 999px;
-}
 
 /* USWDS-style Deep Navy Header */
 .app-header {
@@ -405,20 +364,6 @@ a.ui-btn-danger:visited {
     margin-top: 0.4rem;
     width: 100%;
     min-height: 44px;
-  }
-  .practice-banner-inner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .practice-switcher {
-    width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    padding-bottom: 0.15rem;
-  }
-  .practice-switcher .ui-btn {
-    flex-shrink: 0;
-    white-space: nowrap;
   }
 }
 

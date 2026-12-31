@@ -76,7 +76,7 @@ function PersonFields({
     <div className="row">
       {field('firstName', 'first name', { autoComplete: 'off' })}
       {field('lastName', 'last name', { autoComplete: 'off' })}
-      {field('ssn', 'SSN', { hint: 'Practice data only. Format 123-45-6789.', autoComplete: 'off', inputMode: 'numeric' })}
+      {field('ssn', 'SSN', { hint: 'Format 900-70-1234. Real numbers are not accepted yet.', autoComplete: 'off', inputMode: 'numeric' })}
       {field('age', 'age', { type: 'number', min: '0', max: '120', step: '1' })}
     </div>
   );
@@ -223,7 +223,7 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
       <h1 className="page-title">Prepare the return for {name}</h1>
       <p className="muted">
         Tax year {intake.taxYear}. Filing status: {filingStatus ? FILING_STATUS_TEXT[filingStatus] ?? filingStatus : 'not set'}.{' '}
-        {intake.practice ? <><Badge tone="info">Practice household</Badge>. </> : null}Everything here is entered in dollars. Nothing is sent to the IRS from this page.
+        Everything here is entered in dollars. Nothing is sent to the IRS from this page.
       </p>
       {intake.scenario ? <p className="muted">{intake.scenario}</p> : null}
       <TaxYearNotice taxYear={intake.taxYear} />

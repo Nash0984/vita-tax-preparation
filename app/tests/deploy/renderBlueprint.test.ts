@@ -73,8 +73,7 @@ describe('render.yaml', () => {
     expect(JSON.parse(out)).toEqual(['db.example.internal', null, path.join(root, 'app')]);
   });
 
-  it('turns on the demo settings', () => {
-    expect(env('VITA_DEMO_MODE')?.value).toBe('on');
+  it('sets the service settings', () => {
     expect(env('VITA_DOCUMENT_STORAGE')?.value).toBe('disabled');
     expect(env('jawn_vita_efile_diy_serve_client')?.value).toBe('1');
     expect(env('JAWN_VITA_EFILE_DIY_DB_NAME')?.value).toBe('jawn_vita_efile_diy');

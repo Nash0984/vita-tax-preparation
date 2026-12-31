@@ -192,7 +192,7 @@ export default function CarryforwardLookup() {
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              hint="Practice data only. Format 123-45-6789."
+              hint="Format 900-70-1234. Real numbers are not accepted yet."
               value={lookupSsn}
               onChange={(event) => setLookupSsn(event.target.value)}
             />
@@ -330,7 +330,7 @@ export default function CarryforwardLookup() {
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                hint="Practice data only. Format 123-45-6789."
+                hint="Format 900-70-1234. Real numbers are not accepted yet."
                 value={indexSsn}
                 onChange={(event) => setIndexSsn(event.target.value)}
               />

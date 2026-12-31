@@ -83,7 +83,7 @@ describe('EFileDashboard page', () => {
   it('warns when an IRS address is configured and never prints it', async () => {
     await setup([], mef({ irsTransmissionConfigured: true }));
     expect(container.textContent).toContain('An IRS filing address is configured');
-    expect(container.textContent).toContain('practice data only');
+    expect(container.textContent).toContain('cannot send returns yet');
   });
 
   it('shows the outage banner with queued returns and the retry time', async () => {

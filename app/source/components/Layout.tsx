@@ -3,7 +3,6 @@ import { Link, useRouter } from '../lib/router';
 import { useAuth, hasRole } from '../lib/auth';
 import { api, errorMessage } from '../lib/api';
 import { Button, useToast } from './ui-lite';
-import PracticeBanner, { useDemoStatus, type DemoPersonaOption } from './PracticeBanner';
 
 function getPathname(path: string): string {
   return path.split('?')[0] || '/';
@@ -43,7 +42,6 @@ export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout, refresh } = useAuth();
   const { path, navigate } = useRouter();
   const toast = useToast();
-  const demo = useDemoStatus();
   const pathname = getPathname(path);
   const initialMountRef = useRef(true);
   const mainRef = useRef<HTMLElement | null>(null);
@@ -90,24 +88,6 @@ export default function Layout({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
-  async function switchPersona(persona: DemoPersonaOption) {
-    try {
-      await api.post('/api/auth/demo/sign-in', { persona: persona.key });
-      await refresh();
-      const target =
-        persona.role === 'taxpayer'
-          ? '/dashboard'
-          : persona.key === 'reviewer'
-            ? '/quality-review'
-            : persona.key === 'coordinator'
-              ? '/site-admin'
-              : '/prepare';
-      navigate(target);
-    } catch (error) {
-      toast.error(errorMessage(error));
-    }
-  }
-
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -127,10 +107,6 @@ export default function Layout({ children }: { children: ReactNode }) {
       <div className="visually-hidden" aria-live="polite" aria-atomic="true">
         {routeAnnouncement}
       </div>
-      <PracticeBanner
-        currentUsername={user?.username ?? null}
-        onSwitchPersona={user ? switchPersona : undefined}
-      />
       <header className="app-header">
         <div className="app-header-inner">
           <Link to="/" className="app-brand" onClick={closeMenu}>
@@ -237,9 +213,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <footer className="app-footer">
         <div className="app-footer-inner">
           <p>
-            {demo.enabled
-              ? 'VITA Tax Filing running in practice mode. Practice data only; do not enter real taxpayer information, and nothing is sent to the IRS.'
-              : 'VITA Tax Filing cannot send returns to the IRS or a state yet. Do not enter real taxpayer information.'}
+            VITA Tax Filing cannot send returns to the IRS or a state yet. Do not enter real taxpayer information.
           </p>
           <p>
             <a href="https://appliedpolicysystems.com/tools" target="_blank" rel="noopener noreferrer">
