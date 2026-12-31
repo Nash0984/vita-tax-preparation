@@ -163,3 +163,7 @@ describe('demo data reset on sign-in', () => {
     expect(deps.resetData).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each(['jawn_vita_efile_diy_mef_software_id', 'jawn_vita_efile_diy_mef_etin'])('refuses demo mode with %s', name => {
+  expect(() => assertDemoModeCompatible({ VITA_DEMO_MODE: 'on', [name]: '1' })).toThrow(name);
+});

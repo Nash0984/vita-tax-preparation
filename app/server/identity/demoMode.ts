@@ -20,7 +20,12 @@ import { hashPassword, regenerateSession } from './auth';
 
 export const DEMO_FLAG = 'VITA_DEMO_MODE';
 export const DEMO_TENANT_ID = 'demo-practice-site';
-const FILING_SETTINGS = ['jawn_vita_efile_diy_mef_endpoint', 'jawn_vita_efile_diy_mef_efin'] as const;
+const FILING_SETTINGS = [
+  'jawn_vita_efile_diy_mef_endpoint',
+  'jawn_vita_efile_diy_mef_efin',
+  'jawn_vita_efile_diy_mef_software_id',
+  'jawn_vita_efile_diy_mef_etin',
+] as const;
 const DEMO_PASSWORD_BYTES = 24;
 
 export type DemoPersona = {

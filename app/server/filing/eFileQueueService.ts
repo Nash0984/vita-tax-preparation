@@ -11,6 +11,7 @@ import {
 import type { FederalTaxReturn, MarylandTaxReturn } from '@shared/schema';
 import { Form1040XmlGenerator } from '../tax/form1040XmlGenerator';
 import { Form502XmlGenerator } from '../tax/form502XmlGenerator';
+import { readMefIdentity } from './mefIdentity';
 import { eq, desc, and, or, isNotNull, isNull } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
 import { logger } from '../platform/logger.service';
@@ -204,9 +205,7 @@ export class EFileQueueService {
               {
                 taxYear: federalReturn.taxYear,
                 originatorEfin: process.env.jawn_vita_efile_diy_mef_efin,
-                softwareId: federalReturn.taxYear === 2025
-                  ? process.env.jawn_vita_efile_diy_mef_software_id
-                  : 'MD-BENEFITS-PLATFORM',
+                softwareId: readMefIdentity(process.env).softwareId,
                 softwareVersion: '1.0',
               },
             );
