@@ -59,7 +59,7 @@ describe('Schedule 3-A line 32b, from the filer’s own answer', () => {
 });
 
 describe('the setting that pauses the rule', () => {
-  it.each([[undefined, true], ['', true], ['in_force', true], ['paused', false]])('%s', (value, expected) => {
+  it.each([[undefined, false], ['', false], ['in_force', true], ['paused', false]])('%s', (value, expected) => {
     expect(refundedCreditRuleInForce({ VITA_REFUNDED_CREDIT_RULE: value })).toBe(expected);
   });
 

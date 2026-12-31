@@ -27,7 +27,9 @@ const NOTICES: Record<number, TaxYearNotice> = {
     summary:
       'You can prepare, review and sign a 2026 return here, but not file it. The amounts come from the final 2026 Form 1040, its final schedules and the IRS tax tables.',
     waitsOn: [
-      'Schedule 3-A, the form for the refunded part of four credits, is still an IRS draft.',
+      'Schedule 3-A (Form 1040), the form for the refunded part of four credits, is still an IRS draft.',
+      'T.D. 10064 (91 FR 85190, published Dec. 23, 2026) takes effect Feb. 22, 2027 (applicable to tax years ending on or after Dec. 23, 2026).',
+      'Pending litigation challenging the rule: Center for Taxpayer Rights v. IRS (D.D.C. No. 1:26-cv-04508, filed Dec. 22, 2026) and Cambridge Economic Opportunity Committee v. IRS (CEOC v. IRS, D. Mass. No. 1:26-cv-15634, filed Dec. 23, 2026).',
       'The 2026 Form 1040 instructions are still an IRS draft.',
       'The IRS has not opened e-file for 2026 returns.',
     ],
