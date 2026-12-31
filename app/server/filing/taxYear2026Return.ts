@@ -3,7 +3,7 @@
  * Schedule 3-A, and the app's own review document.
  *
  * The IRS has not opened e-file for 2026 and publishes no production schema for it, so the
- * document the preparer attests to and the taxpayer practice signs is not an IRS file. It
+ * document the preparer attests to and the taxpayer signs for review is not an IRS file. It
  * says so in its first element, and readiness keeps the return out of the e-file queue.
  */
 import { Builder } from 'xml2js';
@@ -56,7 +56,7 @@ const personForDocument = (person: Record<string, unknown>) => ({
   Age: String(person.age ?? ''),
 });
 
-/** The app's own copy of a 2026 return for attestation, review and practice signing. */
+/** The app's own copy of a 2026 return for attestation, review and signature review. */
 export function reviewDocumentFor2026(
   ret: Pick<FederalTaxReturn, 'id' | 'filingStatus' | 'form1040Data'>,
   clientAnswerSeals: readonly AnswerSeal[],

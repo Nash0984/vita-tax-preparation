@@ -147,7 +147,7 @@ export default function VitaIntake() {
       </h1>
       {stepIndex === 0 ? (
         <p className="muted">
-          A trained volunteer will use your answers to prepare your return. Use practice information only unless a site
+          A trained volunteer will use your answers to prepare your return. Do not enter real information unless a site
           tells you otherwise. You can go back and change any answer.
         </p>
       ) : null}

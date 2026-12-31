@@ -128,13 +128,13 @@ export default function VitaCalculator() {
     <>
       <Helmet>
         <title>Tax estimate - VITA Tax Filing</title>
-        <meta name="description" content="A whole-dollar federal tax estimate for practice and screening." />
+        <meta name="description" content="A whole-dollar federal tax estimate for screening." />
       </Helmet>
       <h1 className="page-title">Tax estimate</h1>
       <Alert tone="info" title="An estimate, not a return">
         <p>
           This tool estimates federal tax from the published tax-year rules. It saves nothing and sends nothing
-          to the IRS. Use practice numbers only. Do not type a Social Security number or a name.
+          to the IRS. Do not type a Social Security number or a name.
         </p>
       </Alert>
 

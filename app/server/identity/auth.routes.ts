@@ -1,6 +1,5 @@
 import {
   createAuthorityLimiter,
-  createDemoSignInLimiter,
   createLoginLimiter,
   createMfaLimiter,
 } from './authRateLimit';
@@ -35,7 +34,6 @@ import {
   setPasswordMinimumLength,
 } from './passwordPolicy.service';
 import {createPasswordPolicyHandlers} from './passwordPolicy.handlers';
-import demoRoutes from './demoMode';
 
 const router = Router();
 const authorityAppointmentLimiter = createAuthorityLimiter();
@@ -342,8 +340,6 @@ router.put(
 router.post('/login', createLoginLimiter(), (req, res, next) => {
   void loginHandler(req, res).catch(next);
 });
-router.use('/demo/sign-in', createDemoSignInLimiter());
-router.use('/demo', demoRoutes);
 router.post('/logout', requireAuth, (req, res, next) => {
   void logoutHandler(req, res).catch(next);
 });

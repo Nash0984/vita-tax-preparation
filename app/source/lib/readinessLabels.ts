@@ -2,7 +2,7 @@
 export const READINESS_LABELS: Record<string, string> = {
   return: 'The return cannot be found.',
   return_owner: 'The return has no taxpayer account.',
-  efile_not_open_for_tax_year: 'The IRS has not opened e-file for this tax year. The return can be prepared, reviewed and practice signed, but not sent.',
+  efile_not_open_for_tax_year: 'The IRS has not opened e-file for this tax year. The return can be prepared, reviewed and signed, but not sent.',
   client_questions: 'The taxpayer has not answered the 2026 questions that only they can answer.',
   spouse_client_questions: 'The spouse has not answered the 2026 question that only they can answer.',
   form1040_xml: 'The Form 1040 has not been built yet. The preparer attests to build it.',

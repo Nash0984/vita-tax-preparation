@@ -1,10 +1,10 @@
 # VITA tax preparation
 
-A standalone tool for volunteer tax preparation sites: taxpayer intake, preparer and reviewer work, consent and signature, site and volunteer administration, and an e-file queue. It uses practice data only and does not transmit to the IRS.
+A standalone tool for volunteer tax preparation sites: taxpayer intake, preparer and reviewer work, consent and signature, site and volunteer administration, and an e-file queue. It cannot send returns to the IRS or a state yet.
 
 ## Status
 
-Through PR #140 (`2026-12-30`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony (Rev. December 2026 declaration) and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and XML download screen, returning-client carryforward blind index API and `/carryforward` screen, Stage 7 site season-end retention purge scheduling (`vita_sites.season_ends_at`, `ops:seasonal-purge`, `POST /api/admin/seasonal-purge`), tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), 15 plain-language IRS/PA/MD-sourced help-center answers, resolved PA/MD statutory citations (`C1`–`C4`), verified policy parameters with primary-source SHA-256 hashes, CI checks (including an optional non-blocking `mef-xsd` job), and live Railway hosting at `https://vita.appliedpolicysystems.com`. `render.yaml` defines an optional Render demo.
+Through PR #140 (`2026-12-30`), this standalone repository includes the extracted `jawn-vita-efile-diy` app, Form 8879 e-signature ceremony (Rev. December 2026 declaration) and routes, Pub 5838 chapter 5–6 quality review gates, Pennsylvania PA-40 draft calculation and XML download screen, returning-client carryforward blind index API and `/carryforward` screen, Stage 7 site season-end retention purge scheduling (`vita_sites.season_ends_at`, `ops:seasonal-purge`, `POST /api/admin/seasonal-purge`), tax year 2025 and 2026 federal line-by-line calculations (with Schedule 3-A marked draft and encrypted client answers), 15 plain-language IRS/PA/MD-sourced help-center answers, resolved PA/MD statutory citations (`C1`–`C4`), verified policy parameters with primary-source SHA-256 hashes, CI checks (including an optional non-blocking `mef-xsd` job), and live Railway hosting at `https://vita.appliedpolicysystems.com`. `render.yaml` defines an optional Render deployment.
 
 | Check | Verified on main |
 | --- | --- |
@@ -103,7 +103,7 @@ T.D. 10064 changes who receives the refunded part of four credits on 2026 return
 
 ## Boundaries
 
-- Practice data only. No real taxpayer information.
-- A deployed server outside demo mode refuses real-looking SSNs unless `VITA_LIVE_DATA=approved` is set.
+- No real taxpayer information yet.
+- A deployed server refuses real-looking SSNs unless `VITA_LIVE_DATA=approved` is set.
 - No IRS transmission. The transmission code in this app is incomplete: it has no SOAP envelope, WS-Security or client certificate.
 - Return data is deleted when a site's filing season ends.

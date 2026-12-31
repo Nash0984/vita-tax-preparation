@@ -3,7 +3,6 @@ import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import {
   createAuthorityLimiter,
-  createDemoSignInLimiter,
   createLoginLimiter,
   createMfaLimiter,
 } from '../../server/identity/authRateLimit';
@@ -62,14 +61,6 @@ describe('login limiter behind one proxy hop', () => {
   });
 });
 
-describe('demo sign-in limiter', () => {
-  it('allows 60 a minute per address, then 429', async () => {
-    const app = build(createDemoSignInLimiter());
-    for (let i = 0; i < 60; i += 1) expect((await attempt(app, '203.0.113.12', true)).status).toBe(200);
-    expect((await attempt(app, '203.0.113.12', true)).status).toBe(429);
-  });
-});
-
 describe('authority and MFA limiters', () => {
   it('limits failed authority attempts to 10 while skipping successes', async () => {
     const app = build(createAuthorityLimiter());
@@ -99,18 +90,6 @@ describe('the real auth router', () => {
     let last = 0;
     for (let i = 0; i < 12; i += 1) {
       last = (await request(app).post('/api/auth/login').set('X-Forwarded-For', '203.0.113.50').send({})).status;
-    }
-    expect(last).toBe(429);
-  });
-
-  it('limits POST /demo/sign-in', async () => {
-    const app = express();
-    app.set('trust proxy', 1);
-    app.use(express.json());
-    app.use('/api/auth', authRoutes);
-    let last = 0;
-    for (let i = 0; i < 62; i += 1) {
-      last = (await request(app).post('/api/auth/demo/sign-in').set('X-Forwarded-For', '203.0.113.51').send({})).status;
     }
     expect(last).toBe(429);
   });

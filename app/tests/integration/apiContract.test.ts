@@ -634,8 +634,6 @@ describe('security negative cases', () => {
       { method: 'POST', path: '/api/auth/authority/appointments' },
       { method: 'POST', path: '/api/auth/authority/invitations/activate' },
       { method: 'POST', path: '/api/auth/login' },
-      { method: 'GET', path: '/api/auth/demo/status' },
-      { method: 'POST', path: '/api/auth/demo/sign-in' },
       {method: 'GET', path: '/api/auth/password-policy'},
     ];
     const key = ({ method, path }: LiveRoute) => `${method} ${path}`;
@@ -1778,7 +1776,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
   it('calculates a Pennsylvania household with no Maryland county, federal tax only', async () => {
     seedReturn({ id: 'ret-pa-calc', taxpayerUserId: 'u-taxpayer' });
     row('ret-pa-calc').form1040_data = {
-      taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0001', age: 40 },
+      taxpayerInfo: { firstName: 'Pat', lastName: 'Test-Single', ssn: '900-70-0001', age: 40 },
       address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' },
       income: { w2Income: 3800000 },
     };
@@ -1818,7 +1816,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
       const id = `ret-state-${index}`;
       seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
       row_(id).form1040_data = {
-        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Test-Single', ssn: '900-70-0101', age: 40 },
         address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...row.address },
         income: { w2Income: 3800000 },
         ...(row.marylandCounty ? { marylandCounty: row.marylandCounty } : {}),
@@ -1842,7 +1840,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
     const taxFor = async (id: string, address: Record<string, unknown>) => {
       seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
       row_(id).form1040_data = {
-        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Test-Single', ssn: '900-70-0101', age: 40 },
         address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...address },
         income: { w2Income: 3800000 },
       };
@@ -1875,7 +1873,7 @@ describe('calculating a stored return without a state (Maryland is one jurisdict
       seedReturn({ id, taxpayerUserId: 'u-taxpayer' });
       row(id).tax_year = 2025;
       row(id).form1040_data = {
-        taxpayerInfo: { firstName: 'Pat', lastName: 'Practice-Single', ssn: '900-70-0101', age: 40 },
+        taxpayerInfo: { firstName: 'Pat', lastName: 'Test-Single', ssn: '900-70-0101', age: 40 },
         address: { street: '1 Practice Way', city: 'Anytown', zipCode: '17101', ...address },
         income: { w2Income: 3800000, federalWithholding: 300000 },
       };
@@ -1947,9 +1945,9 @@ describe('intake queue for staff', () => {
       tax_year: 2025,
       workflow_state: 'intake_before_consent',
       primary_first_name: 'Pat',
-      primary_last_name: 'Practice-Single',
+      primary_last_name: 'Test-Single',
       marital_status_dec31: 'single',
-      metadata: { practice: true, scenario: 'Single filer in Pennsylvania.', state: 'PA', dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 } },
+      metadata: { scenario: 'Single filer in Pennsylvania.', state: 'PA', dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 } },
       ...over,
     });
   };
@@ -1959,7 +1957,7 @@ describe('intake queue for staff', () => {
     return agent.get('/api/intake/queue');
   };
 
-  it('shows a preparer the intakes assigned to them, with the practice facts and any return', async () => {
+  it('shows a preparer the intakes assigned to them, with the household facts and any return', async () => {
     session('in-mine');
     session('in-theirs', { assigned_volunteer_id: 'someone-else' });
     seedReturn({ id: 'ret-for-mine', taxpayerUserId: 'u-taxpayer' });
@@ -1973,9 +1971,8 @@ describe('intake queue for staff', () => {
     expect(mine).toMatchObject({
       taxYear: 2025,
       primaryFirstName: 'Pat',
-      primaryLastName: 'Practice-Single',
+      primaryLastName: 'Test-Single',
       filingStatus: 'single',
-      practice: true,
       state: 'PA',
       returnId: 'ret-for-mine',
       returnStatus: 'draft',
@@ -1998,13 +1995,6 @@ describe('intake queue for staff', () => {
     const ids = res.body.sessions.map((s: { id: string }) => s.id);
     expect(ids).not.toContain('in-other-tenant');
     expect(JSON.stringify(res.body.sessions.find((s: { id: string }) => s.id === 'in-real'))).not.toMatch(/ssn|\d{3}-\d{2}-\d{4}/i);
-    expect(res.body.sessions.find((s: { id: string }) => s.id === 'in-real').prefill).toBeNull();
-  });
-
-  it('carries the made-up details of a practice household so the preparer form can start filled in', async () => {
-    session('in-practice', { metadata: { practice: true, state: 'PA', dependents: 0, income: { wages: 38000, interest: 0, otherIncome: 0 }, prefill: { taxpayer: { ssn: '900-70-0101', age: 40 }, spouse: null, dependents: [], address: { street: '1 Practice Way', city: 'Harrisburg', state: 'PA', zipCode: '17101' } } } });
-    const res = await queue('admin');
-    expect(res.body.sessions.find((s: { id: string }) => s.id === 'in-practice').prefill).toMatchObject({ taxpayer: { ssn: '900-70-0101', age: 40 }, address: { city: 'Harrisburg' } });
   });
 
   it('is closed to a taxpayer and to a visitor', async () => {

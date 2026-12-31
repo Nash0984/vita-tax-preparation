@@ -4,7 +4,8 @@ Guidance for AI coding agents working in `vita-tax-preparation`.
 
 ## Scope & Safety Boundaries
 
-- **Filing boundary:** Agents may build IRS and state transmission code and test it against local mocks. Never use real taxpayer SSNs or ITINs, never commit credentials or certificates, and never contact a live or test agency endpoint without the owner's explicit instruction. Keep `demoGuards.ts`, `integrationGuard.ts` and the live-data gate fail-closed.
+- **Product identity (owner decision):** This is a real tax filing product: an alternative to TaxSlayer for VITA sites, combined with self-filing like IRS Direct File. Do not call it a practice, demo or training tool in user-facing text or new documentation. Until filing works, say plainly that it cannot send returns yet.
+- **Filing boundary:** Agents may build IRS and state transmission code and test it against local mocks. Never use real taxpayer SSNs or ITINs, never commit credentials or certificates, and never contact a live or test agency endpoint without the owner's explicit instruction. Keep `identifierGuard.ts` (the live-data gate) and `integrationGuard.ts` fail-closed.
 - **Authorization invariants:** Keep tenant isolation, owner-only taxpayer artifacts (IRC 7216 consents, signatures, 2026 client answers), separation of duties (`reviewer !== preparer`), and fail-closed audit persistence intact.
 - **Unassigned intake policy (owner decision):** `app/server/intake/intakeAccess.ts` currently permits same-tenant staff (`vita_preparer`, `vita_quality_reviewer`, `vita_site_coordinator`, `admin`) to read unassigned intakes (asserted by `app/tests/integration/intakeAccess.test.ts`). Do not change this policy without explicit owner sign-off.
 - **Accessibility statement claim:** Do not alter the WCAG 2.1 AA conformance wording in `app/source/pages/legal/AccessibilityStatement.tsx`.
@@ -41,7 +42,7 @@ Guidance for AI coding agents working in `vita-tax-preparation`.
 - `printStyles.test.ts`: Preserve `@page` and `@media print` rules.
 - `taxDocumentPrivacy.browser.spec.ts`: Playwright strict mode expects a single `role="status"` on `/documents` — do not add `role="status"` to global route announcers or individual toast items.
 - `accessibility.dom.test.ts`: Keep literal `'/path':` keys in `App.tsx` route maps.
-- Preserve 1-arg `api.get(...)` calls in components covered by strict 1-arg mock assertions (`carryforward`, `rejectNotices`, `prepare`, `practiceBanner`, `paEstimate`, `vitaTools`, `loginDemo`, `answers`).
+- Preserve 1-arg `api.get(...)` calls in components covered by strict 1-arg mock assertions (`carryforward`, `rejectNotices`, `prepare`, `paEstimate`, `vitaTools`, `answers`).
 
 ## Matched Skills
 

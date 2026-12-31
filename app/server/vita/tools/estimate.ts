@@ -1,5 +1,5 @@
 /**
- * Whole-dollar federal tax estimate for a practice or screening scenario.
+ * Whole-dollar federal tax estimate for a screening scenario.
  *
  * Wraps the local VITA calculation service. The service works in cents; this
  * module takes and returns dollars. The result is an estimate. It is not a
@@ -212,6 +212,6 @@ export async function estimateFederalTax(request: EstimateRequest): Promise<Esti
     }),
     warnings,
     notice:
-      'This is an estimate for practice and screening. It is not a tax return, it is not saved, and it does not replace the IRS tables used to prepare a return.',
+      'This is an estimate for screening. It is not a tax return, it is not saved, and it does not replace the IRS tables used to prepare a return.',
   };
 }

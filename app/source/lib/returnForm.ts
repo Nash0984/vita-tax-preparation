@@ -96,7 +96,7 @@ export function centsToDollars(cents: unknown): string {
 
 const text = (value: unknown) => (value === null || value === undefined ? '' : String(value));
 
-/** A new form from the intake and its practice details, or the saved return's data when there is one. */
+/** A new form from the intake and its prefill, or the saved return's data when there is one. */
 export function formFromSources(row: IntakeRow, saved?: Record<string, unknown> | null): ReturnForm {
   const prefill = row.prefill ?? {};
   const taxpayerSaved = (saved?.taxpayerInfo ?? {}) as Record<string, unknown>;

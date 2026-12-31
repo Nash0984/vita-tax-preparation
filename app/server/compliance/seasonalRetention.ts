@@ -102,7 +102,7 @@ export async function purgeExpiredSeasonalRecords(
 /**
  * Opt-in background purge scheduler. Disabled unless
  * `VITA_SEASONAL_PURGE_INTERVAL_HOURS` is set to a positive number so serverless
- * demo deployments (e.g., Railway sleep-when-idle) stay unaffected.
+ * sleep-when-idle deployments stay unaffected.
  * Because Force RLS restricts the runtime DB role to one tenant per context,
  * supply `VITA_SEASONAL_PURGE_TENANT_IDS` as a comma-separated list of tenant IDs.
  */
