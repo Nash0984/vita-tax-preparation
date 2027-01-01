@@ -27,6 +27,7 @@ import { createVitaPoolConfig } from './platform/databaseConfig';
 import { createApp } from './app';
 import { runStartupBoundaryChecks } from './platform/startupGate';
 import { assertAuditIntegrityConfigured } from './compliance/audit';
+import { keyCheckValues } from './platform/keyCheckValues';
 import { startSeasonalPurgeScheduler } from './compliance/seasonalRetention';
 import { startErrorReporting } from './platform/errorHandler';
 
@@ -49,6 +50,9 @@ try {
   );
   process.exit(1);
 }
+// Short check values, never the secrets: compare them across deployments to see
+// whether a secret changed (platform/keyCheckValues.ts).
+logger.info('Secret check values', { checkValues: keyCheckValues() });
 
 // The database owner address belongs to the deploy steps. The start command removes it.
 if (process.env.JAWN_VITA_EFILE_DIY_MIGRATION_DATABASE_URL) {
