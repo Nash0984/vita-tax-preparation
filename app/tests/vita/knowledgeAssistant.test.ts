@@ -421,7 +421,7 @@ describe('rulesJawnClient', () => {
     expect(result.z3Status).toBe('verified');
   });
 
-  it('requires allowlist, releaseVersion, citations, and attestedQuotes for approved status', () => {
+  it('always classifies federated rules-jawn hits as unapproved_reference_candidate without cryptographic verification', () => {
     expect(
       resolveRulesJawnApprovalStatus({
         id: 'federal.ctc.credit-before-tax-limit-with-ssn',
@@ -435,31 +435,6 @@ describe('rulesJawnClient', () => {
             url: 'https://uscode.house.gov/us/usc/t26/s24/',
           },
         ],
-      }),
-    ).toBe('approved');
-
-    expect(
-      resolveRulesJawnApprovalStatus({
-        id: 'unapproved.custom.rule',
-        releaseVersion: '2027.01',
-        citations: ['26 U.S.C. § 24'],
-        attestedQuotes: [
-          {
-            citation: '26 U.S.C. § 24',
-            quote: 'Quote',
-            quoteSha256: 'abc123',
-            url: 'https://uscode.house.gov/us/usc/t26/s24/',
-          },
-        ],
-      }),
-    ).toBe('unapproved_reference_candidate');
-
-    expect(
-      resolveRulesJawnApprovalStatus({
-        id: 'federal.ctc.credit-before-tax-limit-with-ssn',
-        releaseVersion: null,
-        citations: ['26 U.S.C. § 24'],
-        attestedQuotes: [],
       }),
     ).toBe('unapproved_reference_candidate');
   });

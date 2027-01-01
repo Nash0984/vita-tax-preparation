@@ -412,7 +412,7 @@ describe('pgvector knowledge store, RLS, hybrid retrieval, and rules-jawn ask', 
       const okJson = (await okRes.json()) as Record<string, unknown>;
       expect(okRes.status).toBe(200);
       expect(okJson.status).toBe('verified_answer');
-      expect(okJson.rulesJawnIncluded).toBe(true);
+      expect(okJson.rulesJawnIncluded).toBe(false);
       expect((okJson.symbolicVerification as { z3Status: string }).z3Status).toBe('verified');
       expect((okJson.explanationGate as { allowed: boolean }).allowed).toBe(true);
 
