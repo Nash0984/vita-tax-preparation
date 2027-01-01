@@ -411,7 +411,8 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
   };
   const mdInput: MarylandSpecificInput & Partial<MarylandTaxResult> = {
     stateTaxRefund: numberValue(marylandData.stateTaxRefund),
-    socialSecurityBenefits: numberValue(income.socialSecurityBenefits),
+    // Form 502 line 11: the Social Security included in federal AGI (the taxable part).
+    socialSecurityBenefits: numberValue(taxResult.taxableSocialSecurity) || numberValue(income.socialSecurityBenefits),
     railroadRetirement: numberValue(marylandData.railroadRetirement),
     pensionIncome: numberValue(marylandData.pensionIncome),
     propertyTaxPaid: numberValue(marylandData.propertyTaxPaid),

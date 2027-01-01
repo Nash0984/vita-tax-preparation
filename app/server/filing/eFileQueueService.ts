@@ -234,6 +234,7 @@ export class EFileQueueService {
         try {
           const form1040Data = federalReturn.form1040Data as any;
           const form502Data = marylandReturn.form502Data as any;
+          const documentData = buildReturnDocumentData(federalReturn);
 
           // Extract personal info for Maryland
           const personalInfo = {
@@ -287,8 +288,7 @@ export class EFileQueueService {
             adjustedGrossIncome: federalReturn.adjustedGrossIncome || 0,
             taxableIncome: federalReturn.taxableIncome || 0,
             totalTax: federalReturn.totalTax || 0,
-            taxableSocialSecurity:
-              form1040Data?.calculations?.taxableSocialSecurity || 0,
+            taxableSocialSecurity: documentData.taxResult.taxableSocialSecurity || 0,
             deductionBreakdown: {
               usedStandardDeduction:
                 form1040Data?.deductions?.usedStandardDeduction ?? true,
@@ -326,6 +326,8 @@ export class EFileQueueService {
             localTaxRate: form502Data?.localTaxRate || 0,
             childcareExpenses: form502Data?.childcareExpenses || 0,
             studentLoanInterest: form502Data?.studentLoanInterest || 0,
+            // Form 502 line 11, from the same stored figures as the federal return.
+            socialSecurityBenefits: documentData.taxResult.taxableSocialSecurity || undefined,
           };
 
           form502Xml = await this.form502Generator.generateForm502XML(

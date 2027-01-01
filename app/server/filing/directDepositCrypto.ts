@@ -124,8 +124,29 @@ export function sealDirectDepositInForm1040Data(
     refundRoutingNumber: legacyRouting,
     refundAccountNumber: legacyAccount,
     refundAccountType: legacyAccountType,
+    form8888Allocations: legacyAllocations,
     ...data
   } = form1040Data;
+  // Form 8888 accounts sent at the top level are sealed with the rest.
+  if (!data.directDeposit && Array.isArray(legacyAllocations) && legacyAllocations.length > 0) {
+    data.directDeposit = {
+      mode: 'split_8888',
+      allocations: legacyAllocations.map((item) => {
+        const a = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        return {
+          routingNumber: typeof a.routingNumber === 'string' ? a.routingNumber : undefined,
+          accountNumber: typeof a.accountNumber === 'string' ? a.accountNumber : undefined,
+          accountType: typeof a.accountType === 'string' ? a.accountType : undefined,
+          amountDollars:
+            typeof a.amountDollars === 'string'
+              ? a.amountDollars
+              : typeof a.amountCents === 'number'
+                ? String(a.amountCents / 100)
+                : undefined,
+        };
+      }),
+    };
+  }
   // Older stored returns kept one account in top-level fields. They are sealed too.
   if (!data.directDeposit && (legacyRouting || legacyAccount)) {
     data.directDeposit = {
@@ -225,6 +246,16 @@ export function withoutSealedDirectDeposit(form1040Data: unknown): unknown {
   const { directDepositEncrypted: _sealed, ...rest } = form1040Data as Record<string, unknown>;
   for (const key of ['refundRoutingNumber', 'refundAccountNumber'] as const) {
     if (typeof rest[key] === 'string') rest[key] = maskLast4(rest[key] as string);
+  }
+  if (Array.isArray(rest.form8888Allocations)) {
+    rest.form8888Allocations = rest.form8888Allocations.map((item) => {
+      const a = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+      return {
+        ...a,
+        ...(typeof a.routingNumber === 'string' ? { routingNumber: maskLast4(a.routingNumber) } : {}),
+        ...(typeof a.accountNumber === 'string' ? { accountNumber: maskLast4(a.accountNumber) } : {}),
+      };
+    });
   }
   return rest;
 }

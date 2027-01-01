@@ -239,4 +239,18 @@ describe('Direct Deposit, Form 8888 split refund, and PDF packet', () => {
     expect(unsealDirectDepositFromForm1040Data(legacy)).toMatchObject({ routingNumber: '011000015' });
     expect(JSON.stringify(withoutSealedDirectDeposit(legacy))).not.toContain('1234567890');
   });
+
+  it('seals and masks Form 8888 accounts sent at the top level', () => {
+    const top = {
+      form8888Allocations: [
+        { routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890', amountDollars: '100' },
+        { routingNumber: '021000021', accountType: 'savings', accountNumber: '555000111', amountDollars: '50' },
+      ],
+    };
+    const sealed = sealDirectDepositInForm1040Data(top)!;
+    expect(sealed).not.toHaveProperty('form8888Allocations');
+    expect(JSON.stringify(withoutSealedDirectDeposit(sealed))).not.toMatch(/1234567890|555000111/);
+    expect(unsealDirectDepositFromForm1040Data(sealed)?.allocations?.[1]).toMatchObject({ accountNumber: '555000111' });
+    expect(JSON.stringify(withoutSealedDirectDeposit(top))).not.toMatch(/1234567890|555000111/);
+  });
 });
