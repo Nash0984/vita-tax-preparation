@@ -52,8 +52,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Child Tax Credit',
     fullText:
       'There shall be allowed as a credit against the tax imposed by this chapter for the taxable year an amount equal to $2,000 per qualifying child. The credit is partially refundable as the Additional Child Tax Credit (ACTC) under section 24(d).',
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s24/',
     crossReferences: ['26 U.S.C. § 152', '26 CFR § 1.24-1'],
     metadata: { creditAmount: 200000, refundableMax: 170000 },
   },
@@ -65,8 +64,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Additional Child Tax Credit (ACTC)',
     fullText:
       'The portion of the credit under subsection (a) which is refundable shall not exceed $1,700 per qualifying child for taxable years beginning in 2024.',
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec24.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s24/',
     parentCitation: '26 U.S.C. § 24',
     metadata: { refundableMax: 170000, taxYear: 2024 },
   },
@@ -78,8 +76,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Earned Income Tax Credit (EITC)',
     fullText:
       "In the case of an eligible individual, there shall be allowed as a credit against the tax imposed by this subtitle for the taxable year an amount equal to the credit percentage of so much of the taxpayer's earned income for the taxable year as does not exceed the earned income amount.",
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartC-sec32.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s32/',
     crossReferences: ['26 CFR § 1.32-2', 'IRS Publication 596'],
     metadata: { refundable: true, earnedIncomeRequired: true },
   },
@@ -104,8 +101,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'American Opportunity and Lifetime Learning Credits',
     fullText:
       'A credit shall be allowed for qualified tuition and related expenses. The American Opportunity Credit provides up to $2,500 per student (40% refundable, max $1,000). The Lifetime Learning Credit provides up to $2,000 per return (non-refundable).',
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partIV-subpartA-sec25A.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s25A/',
     crossReferences: ['IRS Publication 970', 'IRS Form 8863'],
     metadata: { aocMax: 250000, llcMax: 200000 },
   },
@@ -142,9 +138,9 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     programCode: 'VITA',
     sourceType: 'cfr',
     citation: '26 CFR § 1.24-1',
-    title: 'Child Tax Credit - Regulations',
+    title: 'Partial Credit Allowed for Certain Other Dependents - Regulations',
     fullText:
-      'This section provides rules for the child tax credit under section 24, including the definition of qualifying child and income phase-out thresholds.',
+      'This section provides that, for section 24(h)(4)(A), a taxpayer may increase the credit by $500 for a dependent other than a qualifying child described in section 24(c).',
     sourceUrl:
       'https://www.ecfr.gov/current/title-26/chapter-I/subchapter-A/part-1/section-1.24-1',
     parentCitation: '26 U.S.C. § 24',

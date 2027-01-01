@@ -22,7 +22,7 @@ export const COMMON_QUESTIONS: readonly HelpQuestion[] = [
     id: 'what-to-bring',
     title: 'What should I bring to my VITA appointment?',
     summary:
-      "Bring a photo ID. Bring Social Security cards for everyone on your return. Bring all your income forms, like W-2 and 1099. Bring last year's tax return if you have it.",
+      "Bring a photo ID. Bring Social Security cards or ITIN letters for everyone on your return. If anyone has an ITIN, make sure it has not expired. An ITIN expires if it is not used on a federal return for 3 tax years in a row. Bring all your income forms, like W-2 and 1099. Bring last year's tax return if you have it.",
     url: 'https://www.irs.gov/individuals/checklist-for-free-tax-return-preparation',
   },
   // Checked 2026-11-06 against the IRS page "Free tax return preparation for

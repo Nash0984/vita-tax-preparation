@@ -116,13 +116,18 @@ describe('toIntakePayload', () => {
 });
 
 describe('documentChecklist', () => {
-  it('always asks for ID, number cards, last return and bank details', () => {
-    expect(ids(answers({ incomeTypes: ['none'], dependents: '0', filingStatus: 'single' }))).toEqual([
+  it('always asks for ID, number cards, ITIN expiry check, last return and bank details', () => {
+    const items = documentChecklist(answers({ incomeTypes: ['none'], dependents: '0', filingStatus: 'single' }));
+    expect(items.map((i) => i.id)).toEqual([
       'photo-id',
       'ssn-cards',
+      'itin-expiry',
       'last-return',
       'bank',
     ]);
+    const itin = items.find((i) => i.id === 'itin-expiry');
+    expect(itin?.why).toMatch(/3 tax years/);
+    expect(itin?.why).toMatch(/Form W-7/);
   });
 
   it('adds forms for each income type', () => {

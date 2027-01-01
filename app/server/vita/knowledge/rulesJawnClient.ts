@@ -523,3 +523,40 @@ export async function verifyWithLocalCreditGateway(
     attestedQuotes: [],
   };
 }
+
+export const RULES_JAWN_IMMIGRATION_TAX_RULE_IDS = {
+  eitcFilerResidencyAndSsn: 'eitc.immigration-status.filer-residency-and-ssn',
+  eitcQualifyingChildSsn: 'eitc.immigration-status.qualifying-child-ssn',
+  eitcCreditAmountWithSsn: 'federal.eitc.credit-amount-with-ssn-eligibility',
+  ctcFilerAndChildSsnEligible: 'federal.ctc.filer-and-child-ssn-eligible',
+  ctcOtherDependentFallbackCount: 'federal.ctc.other-dependent-credit-fallback-count',
+  ctcCreditBeforeTaxLimitWithSsn: 'federal.ctc.credit-before-tax-limit-with-ssn',
+  ctcAdditionalCreditWithSsn: 'federal.ctc.additional-child-tax-credit-with-ssn',
+  itinIsExpired: 'federal.itin.is-expired',
+  residencySubstantialPresence: 'federal.tax-residency.substantial-presence-test',
+  residencyResidentAlien: 'federal.tax-residency.resident-alien-status',
+  residencyDualStatusYear: 'federal.tax-residency.dual-status-year',
+  refundableCreditsQualifiedAlien:
+    'federal.refundable-credits.eligible-to-receive-refunded-portion',
+} as const;
+
+export type ImmigrationTaxRuleKey =
+  keyof typeof RULES_JAWN_IMMIGRATION_TAX_RULE_IDS;
+
+export function evaluateImmigrationTaxRule(
+  ruleKey: ImmigrationTaxRuleKey,
+  facts: Record<string, unknown>,
+  options: { on?: string; verify?: boolean } = {},
+  configOverride?: RulesJawnConfig | null,
+): Promise<SymbolicVerificationSummary> {
+  return evaluateRuleJawn(
+    {
+      id: RULES_JAWN_IMMIGRATION_TAX_RULE_IDS[ruleKey],
+      facts,
+      on: options.on,
+      verify: options.verify ?? true,
+    },
+    configOverride,
+  );
+}
+

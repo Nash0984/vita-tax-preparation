@@ -20,6 +20,8 @@ import {
   type GeminiClientLike,
 } from '../../server/vita/knowledge/geminiProvider';
 import {
+  RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
+  evaluateImmigrationTaxRule,
   evaluateRuleJawn,
   resolveRulesJawnConfig,
   searchRulesJawn,
@@ -352,6 +354,70 @@ describe('rulesJawnClient', () => {
     );
     expect(gate.allowed).toBe(true);
     expect(gate.proofDigest).toBe('sha256:deadbeef');
+  });
+
+  it('dispatches evaluateImmigrationTaxRule to canonical rules-jawn IDs with verify: true', async () => {
+    const seen: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const baseUrl = await startMockRulesJawn((req, res) => {
+      let raw = '';
+      req.on('data', (chunk) => (raw += chunk));
+      req.on('end', () => {
+        seen.push({
+          path: req.url ?? '',
+          body: raw ? (JSON.parse(raw) as Record<string, unknown>) : {},
+        });
+        res.setHeader('Content-Type', 'application/json');
+        res.end(
+          JSON.stringify({
+            status: 'resolved',
+            value: 50000,
+            trace: [],
+            verification: {
+              jsAgreement: true,
+              solver: { uniqueness: 'unsat', proofChecked: true },
+            },
+          }),
+        );
+      });
+    });
+
+    const config = { baseUrl, token: null };
+    const result = await evaluateImmigrationTaxRule(
+      'ctcCreditBeforeTaxLimitWithSsn',
+      {
+        filing_status: 'single',
+        taxpayer_has_valid_ssn: true,
+        spouse_has_valid_ssn: false,
+        children_under_17_with_valid_ssn: 0,
+        children_under_17_without_valid_ssn: 1,
+        other_nonchild_dependents: 0,
+        modified_adjusted_gross_income: 6000000,
+      },
+      { on: '2026-12-31' },
+      config,
+    );
+    expect(RULES_JAWN_IMMIGRATION_TAX_RULE_IDS.ctcCreditBeforeTaxLimitWithSsn).toBe(
+      'federal.ctc.credit-before-tax-limit-with-ssn',
+    );
+    expect(RULES_JAWN_IMMIGRATION_TAX_RULE_IDS.eitcCreditAmountWithSsn).toBe(
+      'federal.eitc.credit-amount-with-ssn-eligibility',
+    );
+    expect(RULES_JAWN_IMMIGRATION_TAX_RULE_IDS.itinIsExpired).toBe(
+      'federal.itin.is-expired',
+    );
+    expect(RULES_JAWN_IMMIGRATION_TAX_RULE_IDS.residencySubstantialPresence).toBe(
+      'federal.tax-residency.substantial-presence-test',
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.path).toBe(
+      '/v1/rules/federal.ctc.credit-before-tax-limit-with-ssn/evaluate',
+    );
+    expect(seen[0]!.body).toMatchObject({
+      on: '2026-12-31',
+      verify: true,
+    });
+    expect(result.value).toBe(50000);
+    expect(result.z3Status).toBe('verified');
   });
 
   it('reports z3Checked: false for local neurosymbolic credit gateway', async () => {

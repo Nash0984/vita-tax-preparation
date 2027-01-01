@@ -51,6 +51,9 @@ async function fetchRulesJawnChunks(
   const targets: Array<{ jurisdiction: 'US' | 'PA' | 'MD'; q: string }> = [
     { jurisdiction: 'US', q: 'vita' },
     { jurisdiction: 'US', q: 'eitc' },
+    { jurisdiction: 'US', q: 'ctc' },
+    { jurisdiction: 'US', q: 'itin' },
+    { jurisdiction: 'US', q: 'tax-residency' },
     { jurisdiction: 'PA', q: 'pa40' },
     { jurisdiction: 'MD', q: 'maryland income tax' },
   ];

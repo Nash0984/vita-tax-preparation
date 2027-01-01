@@ -197,6 +197,7 @@ describe('VitaIntake interview', () => {
     await type('First name', 'Pat');
     await type('Last name', 'Example');
     await click(button('Next'));
+    await click(field('2025'));
     await click(field('2026'));
     expect(text()).toContain('2026 returns cannot be filed yet');
     await click(field('Single'));

@@ -43,6 +43,19 @@ describe('citation registry', () => {
       expect(s.sourceUrl ?? '').not.toMatch(/revenue\.pa\.gov|marylandtaxes\.gov|dsd\.maryland\.gov|USCODE-2023-title26\/html\//);
     }
   });
+
+  it('uses evergreen official URLs for us-01/02/03/05/14 and the exact title for us-08', () => {
+    const byId = new Map(CITATION_SOURCES.map((s) => [s.id, s]));
+    expect(byId.get('us-01')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s24/');
+    expect(byId.get('us-02')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s24/');
+    expect(byId.get('us-03')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s32/');
+    expect(byId.get('us-05')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s25A/');
+    expect(byId.get('us-08')?.title).toBe('Partial Credit Allowed for Certain Other Dependents - Regulations');
+    expect(byId.get('us-14')?.sourceUrl).toBe('https://www.irs.gov/pub/irs-pdf/i1040s8.pdf');
+    for (const id of ['us-01', 'us-02', 'us-03', 'us-05']) {
+      expect(byId.get(id)?.sourceUrl).not.toContain('USCODE-2023-title26');
+    }
+  });
 });
 
 describe('citationsFor', () => {
