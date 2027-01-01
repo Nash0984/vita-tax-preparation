@@ -1,5 +1,7 @@
 # Demo hosting plan (2026-12-25)
 
+> Update 2027-01-01: #146 removed demo mode, the demo sign-in and the practice households. This note stays as the record for `render.yaml`, which stays until the owner decides about the Render copy. The live site runs on Railway (`docs/2026-12-26-railway-demo-settings.md`).
+
 > Update 2026-12-25: the role SQL and the deploy steps below are replaced by `docs/2026-12-25-demo-setup-owner-steps.md` and `render.yaml`. The migration role must not be a login.
 
 

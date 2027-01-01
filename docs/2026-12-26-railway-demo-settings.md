@@ -140,7 +140,7 @@ Project `vita-tax-preparation-demo`, service `vita-demo` at `https://vita-demo-p
 Post-merge update (`ba129a9`, deployment `ad4e635b-8f46-44eb-9d62-f094650154bd`, `2026-12-26T19:14:25Z`):
 
 - Logs (`19:14:40Z`–`19:22:26Z`) showed `[provision] runtime role ready`, `[migrate] jawn_vita_efile_diy migrations complete (15 discovered)`, `VITA product boundary preflight passed`, `VITA e-file server listening`, and `Demo data restored` with **zero error or warning lines** (confirming PR #98 eliminated the `@google-cloud/storage` deprecation log). Container shut down cleanly to `SLEEPING` after idle timeout (`19:22:26Z`).
-- `describe-service` confirmed `customDomains: []` and `checkSuites: false`. See `docs/2026-12-26-website-incorporation.md` for custom subdomain (`vita.appliedpolicysystems.com`) and website integration steps.
+- `describe-service` confirmed `customDomains: []` and `checkSuites: false`. The custom domain `vita.appliedpolicysystems.com` was attached later, on Dec 27, 2026.
 
 Browser checks (2026-12-26), on the same Railway address:
 
@@ -155,7 +155,7 @@ Commit `65c54e3`, after PR #146 removed the demo sign-in and the practice househ
 - Wake: with the service asleep, the sign-in page opened in under 20 seconds, with no 502. `GET /api/health/ready` then answered `{"status":"ok"}`.
 - The footer says that the app cannot send returns yet and not to enter real taxpayer information.
 - Checks 2, 4 and 5 above name the demo sign-in and `Demo data restored`. They no longer apply as written. The `VITA_DEMO_MODE` variable no longer does anything.
-- Search engines are no longer told to skip the site. The `X-Robots-Tag` header and the `/robots.txt` answer were part of demo mode and went with it. `/robots.txt` now opens the app.
+- Search engines: the demo-mode block went with demo mode. Since #156 (Jan 1, 2027) every answer carries `X-Robots-Tag: noindex, nofollow` again, and `/robots.txt` allows crawling so crawlers can read that header. Setting `ALLOW_SEARCH_ENGINES=yes` lifts it. Leave it unset until the app can file returns.
 
 ## Still not verified or drifted
 

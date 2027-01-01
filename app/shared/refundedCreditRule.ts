@@ -41,7 +41,7 @@ const DRAFT_INSTRUCTIONS: NoticeSource = {
 };
 
 export const REFUNDED_CREDIT_RULE: RuleNotice = {
-  checkedOn: '2026-12-26',
+  checkedOn: '2027-01-01',
   // The court hears the motion on the Form 1040 question that afternoon, so the note is old from January 5.
   recheckOn: '2027-01-04',
   appliesNote:
@@ -125,7 +125,7 @@ export const REFUNDED_CREDIT_RULE: RuleNotice = {
           text: 'Only the client answers, each spouse for themselves. Do not answer for them, guess, or tell them what to choose. If they are not sure, stop and point them to an immigration lawyer or an accredited representative.',
         },
         {
-          text: 'A lawsuit asks a court to block the question: League of United Latin American Citizens v. Internal Revenue Service, No. 1:26-cv-04317, federal court in Washington, D.C., filed December 9, 2026. The court set a hearing for January 4, 2027 at 4:00 PM on a motion to pause the question. The court record, last updated December 23, 2026, shows no order that blocks it.',
+          text: 'A lawsuit asks a court to block the question: League of United Latin American Citizens v. Internal Revenue Service, No. 1:26-cv-04317, federal court in Washington, D.C., filed December 9, 2026. The court set a hearing for January 4, 2027 at 4:00 PM on a motion to pause the question. The court record, last updated December 28, 2026, shows no order that blocks it.',
           source: {
             title: 'Court record, No. 1:26-cv-04317 (D.D.C.)',
             url: 'https://www.courtlistener.com/docket/75477384/league-of-united-latin-american-citizens-v-internal-revenue-service/',
@@ -140,14 +140,14 @@ export const REFUNDED_CREDIT_RULE: RuleNotice = {
           text: 'Two lawsuits ask a court to pause the rule and set it aside. The court records we read show no order that pauses it.',
         },
         {
-          text: 'Center for Taxpayer Rights v. Internal Revenue Service, No. 1:26-cv-04508, federal court in Washington, D.C., filed December 22, 2026.',
+          text: 'Center for Taxpayer Rights v. Internal Revenue Service, No. 1:26-cv-04508, federal court in Washington, D.C., filed December 22, 2026. The groups asked for an emergency stay on December 30. The government\'s answer is due January 6, 2027, and the court set a hearing for January 13, 2027 at 11:00 AM.',
           source: {
             title: 'Court record, No. 1:26-cv-04508 (D.D.C.)',
             url: 'https://www.courtlistener.com/docket/75563620/center-for-taxpayer-rights-v-internal-revenue-service/',
           },
         },
         {
-          text: 'Cambridge Economic Opportunity Committee v. Internal Revenue Service, No. 1:26-cv-15634, federal court in Boston, filed December 23, 2026. The groups asked for a stay and a preliminary injunction the same day. The court record lists an order on December 24 that sets dates. Its text was not posted when we checked.',
+          text: 'Cambridge Economic Opportunity Committee v. Internal Revenue Service, No. 1:26-cv-15634, federal court in Boston, filed December 23, 2026. The groups asked for a stay and a preliminary injunction the same day. An order of December 24 sets the government\'s answer for January 4, 2027 and the groups\' reply for January 8.',
           source: {
             title: 'Court record, No. 1:26-cv-15634 (D. Mass.)',
             url: 'https://www.courtlistener.com/docket/75565284/cambridge-economic-opportunity-committee-v-internal-revenue-service/',

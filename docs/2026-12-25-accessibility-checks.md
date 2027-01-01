@@ -24,8 +24,8 @@ The public Accessibility page says the site follows WCAG 2.1 AA. The project tar
 
 Use one desktop screen reader with its usual browser (NVDA with Firefox, or VoiceOver with Safari) and one phone reader (VoiceOver on iPhone or TalkBack on Android). Use a keyboard with no mouse for steps 1 to 8.
 
-1. Open the demo sign-in page. Tab to the first control and confirm the skip link appears and moves focus to the main area.
-2. Choose each demo persona. Confirm the screen reader announces the new page title and the heading after the page changes. Single-page apps often stay silent here.
+1. Open the sign-in page. Tab to the first control and confirm the skip link appears and moves focus to the main area.
+2. Sign in as each role: taxpayer, spouse, preparer, quality reviewer and site coordinator. Confirm the screen reader announces the new page title and the heading after the page changes. Single-page apps often stay silent here.
 3. On the intake page, leave a required field empty and submit. Confirm the error is read aloud and focus lands on the first problem.
 4. Fill the intake form with the keyboard alone, including the select lists and the checkbox.
 5. On the federal estimate, submit a result. Confirm the result is announced without moving focus away from the button.

@@ -1,5 +1,7 @@
 # Demo setup: owner steps
 
+> Update 2027-01-01: #146 removed demo mode, the demo sign-in and the practice households. This note stays as the record for `render.yaml`, which stays until the owner decides about the Render copy. The live site runs on Railway (`docs/2026-12-26-railway-demo-settings.md`).
+
 Practice data only. Cost: $0. Time: about 10 minutes, most of it waiting for the first build.
 
 You do 4 steps, all in Render. Nothing is pasted: the site and its free database come from `render.yaml`, and Render passes the database address to the site by itself. No terminal.
@@ -15,7 +17,7 @@ If step 3 fails, the log names the cause. Choose "Manual Deploy", then "Deploy l
 
 ## The free database expires
 
-A free Render Postgres database expires 30 days after it is created. The practice data in it is lost at that point, and the site stops working. To start over, delete the expired database in Render, choose "Sync" on the Blueprint (it creates a new free database), then "Manual Deploy" on `vita-demo`. The deploy steps rebuild the database; the practice households come back at the first sign-in. Re-check https://render.com/docs/free for the current expiry rule.
+A free Render Postgres database expires 30 days after it is created. The practice data in it is lost at that point, and the site stops working. To start over, delete the expired database in Render, choose "Sync" on the Blueprint (it creates a new free database), then "Manual Deploy" on `vita-demo`. The deploy steps rebuild the database. Re-check https://render.com/docs/free for the current expiry rule.
 
 ## What the demo does and does not do
 
@@ -23,7 +25,6 @@ A free Render Postgres database expires 30 days after it is created. The practic
 - No IRS connection. The last step stays switched off. No IRS identifiers are set.
 - Document upload is switched off.
 - Do not type real taxpayer data into it. Every page carries a "Practice site. Do not enter real information" banner. Search engines are told to skip the site. A number that looks like an SSN but is not in the made-up range 900-70-xxxx is refused.
-- Everyone who has the address shares one practice tenant. The practice households are restored every time the free site wakes, and again at the first sign-in after 6 hours awake (`docs/2026-12-25-demo-reset.md`).
 - Sign-in attempts are limited per address: 10 failed password attempts in 15 minutes, 60 practice sign-ins a minute (`docs/2026-12-25-sign-in-rate-limits.md`).
 
 ## Updates and the database
