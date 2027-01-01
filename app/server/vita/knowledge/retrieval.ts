@@ -192,8 +192,16 @@ export async function retrieveKnowledgeEvidence(
   const approvalStatus = params.approvalStatus ?? null;
   const minCosine = options?.minCosineSimilarity ?? MIN_COSINE_SIMILARITY;
 
-  // Ensure built-in chunks exist for this tenant on first query.
+  // Ensure built-in chunks exist for this tenant on first query, and revoke any
+  // previously approved rules_jawn rows for already-initialized tenants.
   const existingCount = await withTenantDatabaseContext(tenantId, async () => {
+    await db.execute(sql`
+      UPDATE jawn_vita_efile_diy.vita_knowledge_chunks
+         SET approval_status = 'unapproved_reference_candidate'
+       WHERE tenant_id = ${tenantId}
+         AND corpus_kind = 'rules_jawn'
+         AND approval_status = 'approved'
+    `);
     const res = await db.execute<{ count: string }>(sql`
       SELECT count(*)::text AS count
         FROM jawn_vita_efile_diy.vita_knowledge_chunks
