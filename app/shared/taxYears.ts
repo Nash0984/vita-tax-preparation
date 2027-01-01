@@ -22,7 +22,7 @@ export interface TaxYearNotice {
 const NOTICES: Record<number, TaxYearNotice> = {
   2026: {
     taxYear: 2026,
-    checkedOn: '2026-12-27',
+    checkedOn: '2027-01-01',
     title: '2026 returns cannot be filed yet',
     summary:
       'You can prepare, review and sign a 2026 return here, but not file it. The amounts come from the final 2026 Form 1040, its final schedules and the IRS tax tables.',
@@ -30,6 +30,7 @@ const NOTICES: Record<number, TaxYearNotice> = {
       'Schedule 3-A (Form 1040), the form for the refunded part of four credits, is still an IRS draft.',
       'T.D. 10064 (91 FR 85190, published Dec. 23, 2026) takes effect Feb. 22, 2027 (applicable to tax years ending on or after Dec. 23, 2026).',
       'Pending litigation challenging the rule: Center for Taxpayer Rights v. IRS (D.D.C. No. 1:26-cv-04508, filed Dec. 22, 2026) and Cambridge Economic Opportunity Committee v. IRS (CEOC v. IRS, D. Mass. No. 1:26-cv-15634, filed Dec. 23, 2026).',
+      'A separate lawsuit challenges the citizenship question on page 1 of the 2026 Form 1040: League of United Latin American Citizens v. IRS (LULAC v. IRS, D.D.C. No. 1:26-cv-04317, filed Dec. 9, 2026).',
       'The 2026 Form 1040 instructions are still an IRS draft.',
       'The IRS has not opened e-file for 2026 returns.',
     ],
