@@ -95,6 +95,7 @@ T.D. 10064 changes who receives the refunded part of four credits on 2026 return
 
 | Variable | Meaning |
 | --- | --- |
+| `ALLOW_SEARCH_ENGINES` | Unset keeps the site out of search results: every answer carries `X-Robots-Tag: noindex, nofollow`. Set it to `yes` only once the app can file returns. |
 | `VITA_REFUNDED_CREDIT_RULE` | `in_force` (also when unset) applies Schedule 3-A. `paused` turns it off: no amount changes and no question is asked. Any other value is refused. |
 
 ## Standards

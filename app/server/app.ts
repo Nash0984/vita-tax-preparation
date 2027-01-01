@@ -5,6 +5,7 @@
  */
 
 import { refuseRealIdentifiers } from './identity/identifierGuard';
+import { hideFromSearchEngines } from './platform/searchEngines';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -264,6 +265,9 @@ export function createApp(
     }
     next();
   });
+
+  // Out of search results until ALLOW_SEARCH_ENGINES=yes (see platform/searchEngines.ts).
+  app.use(hideFromSearchEngines());
 
   // ---- Request id ---------------------------------------------------------
   app.use((req: Request, res: Response, next: NextFunction) => {
