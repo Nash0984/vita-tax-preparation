@@ -84,41 +84,78 @@ function decryptJson<T>(envelope: unknown): T | null {
   }
 }
 
+/** A saved return's bank numbers come back masked. A masked number that matches no saved one needs typing again. */
+export class DirectDepositReentryRequiredError extends Error {
+  readonly code = 'DIRECT_DEPOSIT_REENTRY_REQUIRED';
+  constructor() {
+    super('Enter the bank routing and account numbers again.');
+  }
+}
+
+/** The sealed bank numbers could not be opened, for example after the key changed. Nothing is filed with masked numbers. */
+export class DirectDepositUnreadableError extends Error {
+  readonly code = 'DIRECT_DEPOSIT_UNREADABLE';
+  constructor() {
+    super('The saved bank numbers cannot be read. Enter them again before filing.');
+  }
+}
+
+const isMasked = (value: unknown): value is string => typeof value === 'string' && value.startsWith('****');
+
+/** A masked number from the form, replaced by the saved number it stands for. */
+function resolveNumber(value: string | undefined, saved: string | undefined): string | undefined {
+  if (!isMasked(value)) return value;
+  if (typeof saved === 'string' && saved !== '' && maskLast4(saved) === value) return saved;
+  throw new DirectDepositReentryRequiredError();
+}
+
+/**
+ * Seals the bank numbers in `form1040Data` before it is stored. A sealed copy
+ * sent in by the caller is dropped. When the form sends back the masked numbers
+ * a saved return showed, `previousForm1040Data` supplies the real ones.
+ */
 export function sealDirectDepositInForm1040Data(
   form1040Data: Record<string, unknown> | null | undefined,
+  previousForm1040Data?: Record<string, unknown> | null,
 ): Record<string, unknown> | null | undefined {
   if (!form1040Data || typeof form1040Data !== 'object') return form1040Data;
-  const dd = form1040Data.directDeposit as PlainDirectDeposit | undefined;
-  if (!dd || typeof dd !== 'object') return form1040Data;
-
-  const hasSinglePlain =
-    dd.mode === 'single' &&
-    typeof dd.routingNumber === 'string' &&
-    !dd.routingNumber.startsWith('****') &&
-    typeof dd.accountNumber === 'string' &&
-    !dd.accountNumber.startsWith('****');
-
-  const hasSplitPlain =
-    dd.mode === 'split_8888' &&
-    Array.isArray(dd.allocations) &&
-    dd.allocations.some(
-      (a) =>
-        (typeof a.routingNumber === 'string' && !a.routingNumber.startsWith('****')) ||
-        (typeof a.accountNumber === 'string' && !a.accountNumber.startsWith('****')),
-    );
-
-  if (!hasSinglePlain && !hasSplitPlain) {
-    return form1040Data;
+  const { directDepositEncrypted: _fromCaller, ...data } = form1040Data;
+  const dd = data.directDeposit as PlainDirectDeposit | undefined;
+  if (!dd || typeof dd !== 'object' || (dd.mode !== 'single' && dd.mode !== 'split_8888')) {
+    return data;
   }
 
-  const sealed = encryptJson(dd);
-  const masked: PlainDirectDeposit = {
-    mode: dd.mode,
-    accountType: dd.accountType,
-    routingNumber: dd.routingNumber ? maskLast4(dd.routingNumber) : '',
-    accountNumber: dd.accountNumber ? maskLast4(dd.accountNumber) : '',
+  const saved =
+    previousForm1040Data && typeof previousForm1040Data === 'object'
+      ? unsealDirectDepositFromForm1040Data(previousForm1040Data)
+      : undefined;
+  const savedAllocations = Array.isArray(saved?.allocations) ? saved!.allocations! : [];
+  const plain: PlainDirectDeposit = {
+    ...dd,
+    routingNumber: resolveNumber(dd.routingNumber, saved?.routingNumber),
+    accountNumber: resolveNumber(dd.accountNumber, saved?.accountNumber),
     allocations: Array.isArray(dd.allocations)
-      ? dd.allocations.map((a) => ({
+      ? dd.allocations.map((a, index) => ({
+          ...a,
+          routingNumber: resolveNumber(a.routingNumber, savedAllocations[index]?.routingNumber),
+          accountNumber: resolveNumber(a.accountNumber, savedAllocations[index]?.accountNumber),
+        }))
+      : dd.allocations,
+  };
+
+  const hasNumbers =
+    Boolean(plain.routingNumber || plain.accountNumber) ||
+    (plain.allocations ?? []).some((a) => Boolean(a.routingNumber || a.accountNumber));
+  if (!hasNumbers) return data;
+
+  const sealed = encryptJson(plain);
+  const masked: PlainDirectDeposit = {
+    mode: plain.mode,
+    accountType: plain.accountType,
+    routingNumber: plain.routingNumber ? maskLast4(plain.routingNumber) : '',
+    accountNumber: plain.accountNumber ? maskLast4(plain.accountNumber) : '',
+    allocations: Array.isArray(plain.allocations)
+      ? plain.allocations.map((a) => ({
           accountType: a.accountType,
           amountDollars: a.amountDollars,
           routingNumber: a.routingNumber ? maskLast4(a.routingNumber) : '',
@@ -128,21 +165,32 @@ export function sealDirectDepositInForm1040Data(
   };
 
   return {
-    ...form1040Data,
+    ...data,
     directDeposit: masked,
     directDepositEncrypted: sealed,
   };
 }
 
+/**
+ * The real bank numbers, for filing documents only. A return saved before
+ * sealing existed keeps plain numbers and reads as it is. A sealed copy that
+ * cannot be opened throws, so no document goes out with masked numbers.
+ */
 export function unsealDirectDepositFromForm1040Data(
   form1040Data: Record<string, unknown>,
 ): PlainDirectDeposit | undefined {
   if (form1040Data.directDepositEncrypted) {
-    const decrypted = decryptJson<PlainDirectDeposit>(
-      form1040Data.directDepositEncrypted,
-    );
-    if (decrypted) return decrypted;
+    const decrypted = decryptJson<PlainDirectDeposit>(form1040Data.directDepositEncrypted);
+    if (!decrypted) throw new DirectDepositUnreadableError();
+    return decrypted;
   }
   const dd = form1040Data.directDeposit as PlainDirectDeposit | undefined;
   return dd && typeof dd === 'object' ? dd : undefined;
+}
+
+/** form1040Data for a response: the sealed copy never leaves the server. */
+export function withoutSealedDirectDeposit(form1040Data: unknown): unknown {
+  if (!form1040Data || typeof form1040Data !== 'object' || Array.isArray(form1040Data)) return form1040Data;
+  const { directDepositEncrypted: _sealed, ...rest } = form1040Data as Record<string, unknown>;
+  return rest;
 }

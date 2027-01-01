@@ -243,7 +243,7 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
     unemploymentCompensation: numberValue(income.unemploymentCompensation),
     socialSecurityBenefits: numberValue(
       income.socialSecurityBenefits,
-      numberValue(record(federalData.sourceDocuments).ssa1099) * 100,
+      Math.round(numberValue(record(federalData.sourceDocuments).ssa1099) * 100),
     ),
   };
   const totalIncome = numberValue(

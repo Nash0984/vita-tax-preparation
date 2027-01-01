@@ -90,17 +90,39 @@ const STUDENT_LOAN_PHASEOUT: Readonly<
 const roundDollars = (value: number): number =>
   Math.floor(Number((value + 0.5).toFixed(6)));
 
+/**
+ * Pub. 590-A, Worksheet 1-2: the limit falls in a straight line across the
+ * phaseout range, rounded up to the next $10 (line 4 of the 2025 worksheet; its
+ * Example 1 shows $6,825 unrounded), and is at least $200 while any deduction
+ * is left.
+ */
+export function reducedIraLimit(capDollars: number, magiDollars: number, [start, end]: readonly [number, number]): number {
+  if (magiDollars <= start) return capDollars;
+  if (magiDollars >= end) return 0;
+  const limit = Math.ceil(((capDollars * (end - magiDollars)) / (end - start)) / 10 - 1e-9) * 10;
+  return Math.min(capDollars, Math.max(200, limit));
+}
+
 export function calculateSchedule1Adjustments(
   input: Schedule1AdjustmentsInput,
 ): Schedule1AdjustmentsResult {
   const checks: string[] = [];
   const joint = input.filingStatus === 'married_joint';
+  // Schedule 1 line 11: each eligible educator up to the limit. On a joint
+  // return with no count given, both spouses may be educators, so the joint
+  // limit applies and the preparer confirms it.
   const maxEducators =
-    input.educatorCount === 0 ? 0 : joint && input.educatorCount === 2 ? 2 : 1;
+    input.educatorCount === 0 ? 0 : joint ? (input.educatorCount === 1 ? 1 : 2) : 1;
+  const educatorLimit = EDUCATOR_LIMIT_PER_PERSON[input.taxYear];
   const educatorExpenses = Math.min(
     Math.max(0, Math.floor(input.educatorExpensesDollars ?? 0)),
-    EDUCATOR_LIMIT_PER_PERSON[input.taxYear] * maxEducators,
+    educatorLimit * maxEducators,
   );
+  if (joint && input.educatorCount === undefined && educatorExpenses > educatorLimit) {
+    checks.push(
+      `Educator expenses: more than $${educatorLimit} is allowed only if both spouses are eligible educators, and no more than $${educatorLimit} each. Confirm both are.`,
+    );
+  }
 
   const hsa = calculateForm8889Hsa({
     taxYear: input.taxYear,
@@ -123,46 +145,54 @@ export function calculateSchedule1Adjustments(
   const rawIra = Math.max(0, Math.floor(input.traditionalIraContributionsDollars ?? 0));
   let iraDeduction = 0;
   if (rawIra > 0) {
-    if (
-      input.taxpayerCoveredByWorkplacePlan === undefined ||
-      (joint && input.spouseCoveredByWorkplacePlan === undefined)
-    ) {
+    const base = IRA_BASE_LIMIT[input.taxYear];
+    const catchUp = IRA_CATCH_UP_LIMIT[input.taxYear];
+    const taxpayerCap = base + (input.taxpayerAge >= IRA_CATCH_UP_AGE ? catchUp : 0);
+    const spouseCap =
+      joint && input.spouseAge !== undefined
+        ? base + (input.spouseAge >= IRA_CATCH_UP_AGE ? catchUp : 0)
+        : 0;
+    const earnedCap = Math.max(0, Math.floor(input.earnedIncomeDollars));
+    const allowedBeforePhaseout = Math.min(rawIra, taxpayerCap + spouseCap, earnedCap);
+    const coverageKnown =
+      input.taxpayerCoveredByWorkplacePlan !== undefined &&
+      (!joint || input.spouseCoveredByWorkplacePlan !== undefined);
+    // Modified AGI for the IRA deduction (Pub. 590-A, Worksheet 1-1).
+    const magi = Math.max(
+      0,
+      input.modifiedAgiBeforeStudentLoanDollars - educatorExpenses - hsa.hsaDeductionDollars,
+    );
+    if (!coverageKnown) {
+      iraDeduction = allowedBeforePhaseout;
       checks.push(
-        'Traditional IRA deduction: workplace retirement plan coverage is required before this deduction can be claimed.',
+        'Traditional IRA deduction: verify whether either filer was covered by a workplace retirement plan, because MAGI phaseouts apply.',
       );
+    } else if (!joint) {
+      iraDeduction = input.taxpayerCoveredByWorkplacePlan
+        ? Math.min(
+            allowedBeforePhaseout,
+            reducedIraLimit(
+              taxpayerCap,
+              magi,
+              input.filingStatus === 'married_separate'
+                ? [0, 10_000]
+                : IRA_COVERED_PHASEOUT[input.taxYear].other,
+            ),
+          )
+        : allowedBeforePhaseout;
     } else {
-      const base = IRA_BASE_LIMIT[input.taxYear];
-      const catchUp = IRA_CATCH_UP_LIMIT[input.taxYear];
-      const taxpayerCap = base + (input.taxpayerAge >= IRA_CATCH_UP_AGE ? catchUp : 0);
-      const spouseCap =
-        joint && input.spouseAge !== undefined
-          ? base + (input.spouseAge >= IRA_CATCH_UP_AGE ? catchUp : 0)
-          : 0;
-      const annualCap = taxpayerCap + spouseCap;
-      const earnedCap = Math.max(0, Math.floor(input.earnedIncomeDollars));
-      let allowedIra = Math.min(rawIra, annualCap, earnedCap);
-      const anyCovered =
-        input.taxpayerCoveredByWorkplacePlan ||
-        (joint && Boolean(input.spouseCoveredByWorkplacePlan));
-      if (anyCovered && allowedIra > 0) {
-        if (input.filingStatus === 'married_separate') {
-          const magi = Math.max(0, input.modifiedAgiBeforeStudentLoanDollars - educatorExpenses - hsa.hsaDeductionDollars);
-          if (magi >= 10_000) allowedIra = 0;
-          else if (magi > 0) {
-            allowedIra = Math.max(0, allowedIra - roundDollars((allowedIra * magi) / 10_000));
-          }
-        } else {
-          const [pStart, pEnd] = IRA_COVERED_PHASEOUT[input.taxYear][joint ? 'joint' : 'other'];
-          const magi = Math.max(0, input.modifiedAgiBeforeStudentLoanDollars - educatorExpenses - hsa.hsaDeductionDollars);
-          if (magi >= pEnd) {
-            allowedIra = 0;
-          } else if (magi > pStart) {
-            const reduction = roundDollars((allowedIra * (magi - pStart)) / (pEnd - pStart));
-            allowedIra = Math.max(0, allowedIra - reduction);
-          }
-        }
+      // On a joint return each spouse's limit depends on their own coverage
+      // (Pub. 590-A, Worksheet 1-2). The contributions come in as one total,
+      // so a reduced limit for either spouse goes to the preparer.
+      const covered = input.taxpayerCoveredByWorkplacePlan || input.spouseCoveredByWorkplacePlan;
+      const lowestStart = covered ? IRA_COVERED_PHASEOUT[input.taxYear].joint[0] : Infinity;
+      if (magi <= lowestStart) {
+        iraDeduction = allowedBeforePhaseout;
+      } else {
+        checks.push(
+          "Traditional IRA deduction: modified AGI is in a phaseout range. Figure each spouse's limit with Worksheet 1-2 in Publication 590-A.",
+        );
       }
-      iraDeduction = allowedIra;
     }
   }
 

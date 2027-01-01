@@ -14,7 +14,7 @@
  *   POST /returns/:id/submit              queue DIY return for e-file after readiness passes
  */
 import { Router, type Request, type Response } from 'express';
-import { sealDirectDepositInForm1040Data } from './directDepositCrypto';
+import { DirectDepositReentryRequiredError, sealDirectDepositInForm1040Data } from './directDepositCrypto';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { diySelfSelectPins, federalTaxReturns } from '@shared/schema';
@@ -83,11 +83,12 @@ const selfSelectPinSchema = z
   })
   .strict();
 
-function stripFiguredLines(data: Record<string, unknown> | undefined): Record<string, unknown> {
+function stripFiguredLines(data: Record<string, unknown> | undefined, previous?: unknown): Record<string, unknown> {
   if (!data) return {};
   const { form1040For2025: _f25, form1040For2026: _f26, ...rest } = data;
-  const sealed = { ...rest, filingMode: 'diy' };
-  return sealDirectDepositInForm1040Data(sealed) ?? sealed;
+  const entered = { ...rest, filingMode: 'diy' };
+  const saved = previous && typeof previous === 'object' ? (previous as Record<string, unknown>) : null;
+  return sealDirectDepositInForm1040Data(entered, saved) ?? entered;
 }
 
 function sendError(req: Request, res: Response, status: number, code: string, message: string): void {
@@ -160,6 +161,10 @@ router.post(
       });
       res.status(201).json({ return: toReturnDetail(created, ctx.role) });
     } catch (err) {
+      if (err instanceof DirectDepositReentryRequiredError) {
+        sendError(req, res, 422, err.code, err.message);
+        return;
+      }
       next(err);
     }
   },
@@ -212,7 +217,7 @@ router.put(
       }
       await storage.updateFederalTaxReturn(ret.id, {
         ...(parsed.data.filingStatus ? { filingStatus: parsed.data.filingStatus } : {}),
-        form1040Data: stripFiguredLines(parsed.data.form1040Data),
+        form1040Data: stripFiguredLines(parsed.data.form1040Data, ret.form1040Data),
         adjustedGrossIncome: null,
         taxableIncome: null,
         totalTax: null,
@@ -222,6 +227,10 @@ router.put(
       const updated = await storage.getFederalTaxReturn(ret.id);
       res.json({ return: updated ? toReturnDetail(updated, ctx.role) : null });
     } catch (err) {
+      if (err instanceof DirectDepositReentryRequiredError) {
+        sendError(req, res, 422, err.code, err.message);
+        return;
+      }
       next(err);
     }
   },

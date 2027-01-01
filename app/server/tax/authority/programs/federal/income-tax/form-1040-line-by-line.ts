@@ -551,7 +551,11 @@ function figureLines(taxYear: Form1040LineYear, input: Form1040Input) {
           filingStatus: input.filingStatus,
           agiDollars: Math.max(0, line11a),
           qualifyingExpensesDollars: careExpensesDollars,
-          qualifyingPersonsCount: input.childCareQualifyingPersons ?? 0,
+          // Form 2441 instructions: a qualifying person is a dependent child under
+          // 13, or a dependent unable to care for themselves.
+          qualifyingPersonsCount:
+            input.childCareQualifyingPersons ??
+            input.dependents.filter(dependent => dependent.age < 13 || Boolean(dependent.permanentlyDisabled)).length,
           taxpayerEarnedIncomeDollars: Math.max(0, earnedIncome),
           spouseEarnedIncomeDollars:
             input.spouseEarnedIncome === undefined ? undefined : dollars(input.spouseEarnedIncome),

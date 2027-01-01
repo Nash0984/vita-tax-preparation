@@ -154,3 +154,17 @@ describe('what is not in a 2025 result', () => {
     expect(result.checks.join(' ')).not.toMatch(/Education credit: for 2026/);
   });
 });
+
+describe('Form 2441 qualifying persons when the count is not given', () => {
+  const care = (dependents: ReturnType<typeof child>[]) =>
+    run({ filingStatus: 'head_of_household', dependents, wages: cents(30_000), childCareExpenses: cents(3_000) }).childCareCredit;
+
+  it('counts dependent children under 13 and dependents unable to care for themselves', () => {
+    expect(care([child(5)])?.nonrefundableCreditBeforeLimitDollars).toBeGreaterThan(0);
+    expect(care([child(14, { permanentlyDisabled: true })])?.nonrefundableCreditBeforeLimitDollars).toBeGreaterThan(0);
+  });
+
+  it('gives no credit for a child aged 13 or older who is not disabled', () => {
+    expect(care([child(14)])?.nonrefundableCreditBeforeLimitDollars ?? 0).toBe(0);
+  });
+});

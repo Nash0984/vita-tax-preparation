@@ -52,6 +52,21 @@ describe('Maryland Form 502 effective worksheet parameters', () => {
     });
   });
 
+  it('subtracts Social Security from Maryland AGI, but reads the exemption chart by federal AGI', () => {
+    // Federal AGI $110,000, of which $20,000 is taxable Social Security (Form 502 line 11).
+    const result = calculateMarylandTaxableIncome({
+      federalAgiCents: 11_000_000,
+      subtractionsCents: 2_000_000,
+      filingStatus: 'single',
+      dependents: 0,
+      taxYear: 2025,
+    });
+    // Federal AGI over $100,000 gives the $1,600 single exemption (instruction 10A).
+    expect(result.exemptionCents).toBe(160000);
+    expect(result.deductionCents).toBe(335000);
+    expect(result.taxableIncomeCents).toBe(9_000_000 - 335000 - 160000);
+  });
+
   it('phases exemptions by federal AGI and filing status, not taxable income', () => {
     const base = {
       filingStatus: 'single' as const,

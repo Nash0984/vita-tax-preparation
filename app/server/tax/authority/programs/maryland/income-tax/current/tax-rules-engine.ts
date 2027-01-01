@@ -787,7 +787,9 @@ class VITATaxRulesEngine {
       ? Math.max(0, (federal.form1040.socialSecurity?.taxableBenefits ?? 0) * 100)
       : 0;
     const taxable = calculateMarylandTaxableIncome({
-      federalAgiCents: Math.max(0, federal.adjustedGrossIncome - taxableSocialSecurityCents),
+      federalAgiCents: federal.adjustedGrossIncome,
+      // Form 502 line 11: Social Security included in federal AGI.
+      subtractionsCents: Math.min(taxableSocialSecurityCents, Math.max(0, federal.adjustedGrossIncome)),
       filingStatus: input.filingStatus,
       dependents: input.dependents,
       // The 2024 calculation does not ask for ages, so neither count applies there.

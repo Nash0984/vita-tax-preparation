@@ -4,8 +4,11 @@ import { isValidAbaRoutingNumber } from '../../source/lib/returnForm';
 import { Form1040XmlGenerator } from '../../server/tax/form1040XmlGenerator';
 import { Form1040Generator, type Form1040PersonalInfo } from '../../server/tax/form1040Generator';
 import {
+  DirectDepositReentryRequiredError,
+  DirectDepositUnreadableError,
   sealDirectDepositInForm1040Data,
   unsealDirectDepositFromForm1040Data,
+  withoutSealedDirectDeposit,
 } from '../../server/filing/directDepositCrypto';
 import type { TaxCalculationResult, TaxHouseholdInput } from '../../server/tax/policyEngineTaxCalculation';
 
@@ -158,5 +161,53 @@ describe('Direct Deposit, Form 8888 split refund, and PDF packet', () => {
     expect(JSON.stringify(sealed?.directDeposit)).not.toContain('011000015');
     const unsealed = unsealDirectDepositFromForm1040Data(sealed);
     expect(unsealed).toEqual(original.directDeposit);
+  });
+
+  it('keeps the saved numbers when an edit sends back the masked ones', () => {
+    const saved = sealDirectDepositInForm1040Data({
+      directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' },
+    })!;
+    const edited = sealDirectDepositInForm1040Data(
+      { ...(withoutSealedDirectDeposit(saved) as Record<string, unknown>), directDeposit: { ...(saved.directDeposit as object), accountType: 'savings' } },
+      saved,
+    )!;
+    expect(unsealDirectDepositFromForm1040Data(edited)).toMatchObject({
+      mode: 'single',
+      routingNumber: '011000015',
+      accountType: 'savings',
+      accountNumber: '1234567890',
+    });
+  });
+
+  it('asks for the numbers again when a masked number matches nothing saved', () => {
+    expect(() =>
+      sealDirectDepositInForm1040Data({
+        directDeposit: { mode: 'single', routingNumber: '****0015', accountType: 'checking', accountNumber: '****7890' },
+      }),
+    ).toThrow(DirectDepositReentryRequiredError);
+  });
+
+  it('drops a sealed copy sent by the caller and never sends one out', () => {
+    const forged = sealDirectDepositInForm1040Data({
+      directDepositEncrypted: { v: 1, alg: 'aes-256-gcm', iv: 'x', tag: 'y', ct: 'z' },
+    })!;
+    expect(forged.directDepositEncrypted).toBeUndefined();
+    const saved = sealDirectDepositInForm1040Data({
+      directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' },
+    })!;
+    expect(withoutSealedDirectDeposit(saved)).not.toHaveProperty('directDepositEncrypted');
+  });
+
+  it('refuses to file with masked numbers when the sealed copy cannot be opened', () => {
+    const saved = sealDirectDepositInForm1040Data({
+      directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' },
+    })!;
+    const tampered = { ...saved, directDepositEncrypted: { ...(saved.directDepositEncrypted as object), ct: 'AAAA' } };
+    expect(() => unsealDirectDepositFromForm1040Data(tampered)).toThrow(DirectDepositUnreadableError);
+  });
+
+  it('still reads a return saved with plain numbers before sealing', () => {
+    const legacy = { directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' } };
+    expect(unsealDirectDepositFromForm1040Data(legacy)).toEqual(legacy.directDeposit);
   });
 });

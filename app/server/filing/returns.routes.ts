@@ -1,5 +1,5 @@
 import { isUsStateCode } from '@shared/usStates';
-import { sealDirectDepositInForm1040Data } from './directDepositCrypto';
+import { DirectDepositReentryRequiredError, sealDirectDepositInForm1040Data } from './directDepositCrypto';
 import { toReturnDetail, toReturnSummary } from '../vita/tools/returnSummary';
 import { Router, type Request, type Response } from 'express';
 import { z } from 'zod';
@@ -247,10 +247,24 @@ const editableReturnFields = z
   .strict();
 
 /** The form lines come only from the calculation, never from the request body. */
-function withoutFiguredLines<T extends { form1040Data?: Record<string, unknown> | null }>(content: T): T {
+function withoutFiguredLines<T extends { form1040Data?: Record<string, unknown> | null }>(
+  content: T,
+  previousForm1040Data?: unknown,
+): T {
   if (!content.form1040Data) return content;
   const { form1040For2025: _figured2025, form1040For2026: _figured2026, ...entered } = content.form1040Data;
-  return { ...content, form1040Data: sealDirectDepositInForm1040Data(entered) ?? entered };
+  const previous =
+    previousForm1040Data && typeof previousForm1040Data === 'object'
+      ? (previousForm1040Data as Record<string, unknown>)
+      : null;
+  return { ...content, form1040Data: sealDirectDepositInForm1040Data(entered, previous) ?? entered };
+}
+
+/** 422 when a masked bank number matches nothing saved. True when the error was answered. */
+function answeredDirectDepositReentry(err: unknown, req: Request, res: Response): boolean {
+  if (!(err instanceof DirectDepositReentryRequiredError)) return false;
+  res.status(422).json({ error: { code: err.code, message: err.message, requestId: req.requestId } });
+  return true;
 }
 
 function refuseReturnFields(
@@ -360,6 +374,7 @@ router.post(
       });
       res.status(201).json({ return: toReturnDetail(ret, ctx.role) });
     } catch (err) {
+      if (answeredDirectDepositReentry(err, req, res)) return;
       next(err);
     }
   },
@@ -396,7 +411,7 @@ router.patch(
       const { generatedXml: _staleXml, ...review } =
         (existing.qualityReview as Record<string, unknown> | null) ?? {};
       await storage.updateFederalTaxReturn(existing.id, {
-        ...withoutFiguredLines(parsed.data),
+        ...withoutFiguredLines(parsed.data, existing.form1040Data),
         qualityReview: review,
         adjustedGrossIncome: null,
         taxableIncome: null,
@@ -407,6 +422,7 @@ router.patch(
       const ret = await storage.getFederalTaxReturn(existing.id);
       res.json({ return: ret ? toReturnDetail(ret, ctx.role) : null });
     } catch (err) {
+      if (answeredDirectDepositReentry(err, req, res)) return;
       next(err);
     }
   },
