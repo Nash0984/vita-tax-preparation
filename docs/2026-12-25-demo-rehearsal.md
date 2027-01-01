@@ -1,5 +1,7 @@
 # Clean rehearsal of render.yaml (2026-12-25)
 
+> Update 2027-01-01: #146 removed demo mode, the demo sign-in and the practice households. This note stays as the record for `render.yaml`, which stays until the owner decides about the Render copy. The live site runs on Railway (`docs/2026-12-26-railway-demo-settings.md`).
+
 Question: does a clean checkout of `main`, given only the settings in `render.yaml`, build, set up the database, start and answer health checks, and does the web process fit in 512 MB (Render free)?
 
 Method: `git clone` of the repository at commit 49f9984 (PR 63 merged), a throwaway PostgreSQL 16 with a limited owner `neondb_owner` (can create roles and databases, no superuser) and an empty database `jawn_vita_efile_diy`. The environment came from parsing `render.yaml`: `value` entries as written, `generateValue` entries as `openssl rand -base64 32`, the one `sync: false` entry as the owner connection string. The build command ran as written, then the start command as written, under `env -i`.

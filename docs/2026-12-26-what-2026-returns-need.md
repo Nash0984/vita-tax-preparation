@@ -2,7 +2,7 @@
 
 Bottom line: the IRS has published the final 2026 Form 1040, most of its schedules, the 2026 tax tables and the 2026 inflation amounts. Schedule 3-A is still a draft, and the final Form 1040 tells filers to attach it. A 2026 return that claims the earned income credit, the additional child tax credit, the refundable American opportunity credit or the refundable adoption credit cannot be finished until the final Schedule 3-A is out.
 
-Read on 2026-12-26. Each PDF on irs.gov is replaced in place, so read it again before coding a line number.
+Read on 2026-12-26 and again on 2027-01-01. Each PDF on irs.gov is replaced in place, so read it again before coding a line number.
 
 ## Published and final
 
@@ -18,19 +18,19 @@ Read on 2026-12-26. Each PDF on irs.gov is replaced in place, so read it again b
 | Publication 596 (2026) | Final | https://www.irs.gov/pub/irs-pdf/p596.pdf |
 | Publications 4012 and 4491 (Rev. 10-2026) | Final, for 2026 returns | https://www.irs.gov/pub/irs-pdf/p4012.pdf, https://www.irs.gov/pub/irs-pdf/p4491.pdf |
 | Form 13614-C (Rev. 10-2026) | Final, asks about 2026 | https://www.irs.gov/pub/irs-pdf/f13614c.pdf |
+| Schedule 8812 instructions (2026) | Final, Dec 23, 2026, Cat. No. 59790P. Read 2027-01-01 | https://www.irs.gov/pub/irs-pdf/i1040s8.pdf |
 | Final rule on the refunded part of four credits | T.D. 10064, 91 FR 85190, published 2026-12-23, effective 2027-02-22, applies to tax years ending on or after 2026-12-23 | https://www.govinfo.gov/content/pkg/FR-2026-12-23/html/2026-26208.htm |
 
 ## Not published yet
 
 | Item | Status read | Where to look |
 | --- | --- | --- |
-| Schedule 3-A (2026) | Draft, created 6/24/26, marked "DRAFT - DO NOT FILE". No file at the final address | https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf |
-| Form 1040 instructions (2026), which hold the Schedule 3-A instructions | Draft of Nov 24, 2026. The final file is still 2025 | https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf |
-| Schedule 8812 instructions (2026) | The final file is still 2025 | https://www.irs.gov/pub/irs-pdf/i1040s8.pdf |
-| Publication 501 (2026), the filing requirement chart | The final file is still 2025 | https://www.irs.gov/pub/irs-pdf/p501.pdf |
-| E-file schema and business rules (2026) | Version 5.0 and 5.1 have a production date of "TBD". The packages come only through an IRS e-Services account | https://www.irs.gov/tax-professionals/tax-year-2026-modernized-e-file-schema-and-business-rules-for-individual-tax-returns-and-extensions |
-| 2026 PA-40 and its instructions | Not found on pa.gov. The 2026 estimated tax instructions are out and use 3.07 percent | https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf |
-| 2026 Maryland resident booklet | Not found. A Comptroller alert gives the rate changes and two 2026 county rates | https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf |
+| Schedule 3-A (2026) | Draft, created 6/24/26, marked "DRAFT - DO NOT FILE". Still the draft on 2027-01-01 | https://www.irs.gov/pub/irs-dft/f1040s3a--dft.pdf |
+| Form 1040 instructions (2026), which hold the Schedule 3-A instructions | Draft of Nov 24, 2026. Still the draft on 2027-01-01 | https://www.irs.gov/pub/irs-dft/i1040gi--dft.pdf |
+| Publication 501 (2026), the filing requirement chart | The final file is still 2025 on 2027-01-01 | https://www.irs.gov/pub/irs-pdf/p501.pdf |
+| E-file schema and business rules (2026) | Version 5.0 (Nov 5) and 5.1 (Dec 29, 2026) have a production date of "TBD". The IRS has not announced the day it opens e-file for 2026 returns (news releases read 2027-01-01). The packages come only through an IRS e-Services account | https://www.irs.gov/tax-professionals/tax-year-2026-modernized-e-file-schema-and-business-rules-for-individual-tax-returns-and-extensions |
+| 2026 PA-40 and its instructions | Not found on pa.gov on 2027-01-01. The 2026 estimated tax instructions are out and use 3.07 percent | https://www.pa.gov/content/dam/copapwp-pagov/en/revenue/documents/formsandpublications/formsforindividuals/pit/documents/2026/2026_rev-413i.pdf |
+| 2026 Maryland resident booklet | Not found on 2027-01-01. A Comptroller alert gives the rate changes and two 2026 county rates | https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/legal-publications/alerts/tax-alert-changes-to-standard-and-itemized-deductions-and-to-state-and-local-income-tax-rates-from-the-2025-legislative-session.pdf |
 
 ## What changed on the 2026 Form 1040
 
@@ -59,7 +59,7 @@ Rules from T.D. 10064 that the code needs:
 
 Publications 4012 and 4491 describe Schedule 3-A with three parts. The draft form has two. Follow the form.
 
-Two lawsuits ask a court to stop the rule. Their status is in `app/shared/refundedCreditRule.ts`. A court order could change or remove Schedule 3-A, so keep it in its own module.
+Two lawsuits ask a court to stop the rule. Their dated status is in `app/shared/refundedCreditRule.ts`. A court order could change or remove Schedule 3-A, so keep it in its own module.
 
 ## What was built
 
@@ -93,5 +93,3 @@ Lacks:
 3. Schedule 3-A arithmetic (lines 1a to 6) behind a clear "draft form" label, tested with the rule's own examples.
 4. The status question, line 7 and line 8, only after the final Schedule 3-A and its instructions are posted.
 5. E-file XML last. IRS sending stays off.
-
-When 2026 returns ship, change `appliesNote` in `app/shared/refundedCreditRule.ts`. It says this app prepares 2025 returns.

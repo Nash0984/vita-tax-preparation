@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@10.28.0",
   "license": "MIT",
-  "description": "A standalone VITA tax preparation, review and site administration tool. Practice data only. It does not transmit to the IRS.",
+  "description": "A standalone VITA tax preparation, review and site administration tool. It cannot send returns to the IRS yet.",
   "engines": {
     "node": ">=26"
   },
