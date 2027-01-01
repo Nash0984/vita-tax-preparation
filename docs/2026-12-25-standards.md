@@ -20,4 +20,4 @@ Owner rule: follow industry-standard best practice. This page says which standar
 
 - A preview PDF masks every SSN to the last four digits (`XXX-XX-1234`). Only the XML payload carries the full number. Decided by the owner on 2026-12-25.
 - Authorization checks fail closed. A missing or blank ID, a lookup that finds nothing, and a lookup that errors are all denials.
-- All 27 citations in `app/server/vita/rules/citations.ts` were verified against official primary sources on `2026-12-27` (`approvalStatus: 'verified'`, `verifiedAt: '2026-12-27'`). The UI keeps its fail-closed warning and `Not yet checked` badge for any entry whose `approvalStatus` is not `'verified'`.
+- All 27 citations in `app/server/vita/rules/citations.ts` carry `verifiedAt: '2026-12-27'`. 9 of them (`md-17` to `md-22` and `pa-23` to `pa-25`) have `approvalStatus: 'approved'`. The other 18 are `'unapproved_reference_candidate'`. The UI keeps its fail-closed warning and `Not yet checked` badge for any entry whose `approvalStatus` is not `'approved'`.

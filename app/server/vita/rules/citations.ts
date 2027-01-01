@@ -6,10 +6,10 @@
  * because it carried dollar amounts that go stale. Amounts live in
  * @workspace/policy-parameters.
  *
- * MD and PA entries md-17 through md-22 and pa-23 through pa-25 carry
- * approvalStatus: 'approved' in CITATION_APPROVAL_BY_ID. Entry pa-26 and
- * pending federal entries remain 'unapproved_reference_candidate' until
- * formally approved against final primary text.
+ * Every entry in CITATION_SOURCES was checked against its official primary text
+ * on 2026-12-27. Entries listed in CITATION_APPROVAL_BY_ID carry
+ * approvalStatus: 'approved'. All other entries carry
+ * 'unapproved_reference_candidate', so screens fail closed.
  */
 
 export type CitationJurisdiction = 'US' | 'MD' | 'PA';

@@ -142,10 +142,24 @@ Post-merge update (`ba129a9`, deployment `ad4e635b-8f46-44eb-9d62-f094650154bd`,
 - Logs (`19:14:40Z`–`19:22:26Z`) showed `[provision] runtime role ready`, `[migrate] jawn_vita_efile_diy migrations complete (15 discovered)`, `VITA product boundary preflight passed`, `VITA e-file server listening`, and `Demo data restored` with **zero error or warning lines** (confirming PR #98 eliminated the `@google-cloud/storage` deprecation log). Container shut down cleanly to `SLEEPING` after idle timeout (`19:22:26Z`).
 - `describe-service` confirmed `customDomains: []` and `checkSuites: false`. See `docs/2026-12-26-website-incorporation.md` for custom subdomain (`vita.appliedpolicysystems.com`) and website integration steps.
 
+Browser checks (2026-12-26), on the same Railway address:
+
+- Check 6, secrets: still signed in after one redeploy of the app service, and again after the next build from `main`.
+- Calculations: 2025, wages $38,000, standard deduction $15,750, tax $2,435. 2026, wages $36,000, standard deduction $16,100, tax $2,143. Both match a hand calculation.
+- Check 7, sleep: the app slept about 7.5 minutes after the last visit.
+
+## Checked again (2027-01-01)
+
+Commit `65c54e3`, after PR #146 removed the demo sign-in and the practice households:
+
+- Wake: with the service asleep, the sign-in page opened in under 20 seconds, with no 502. `GET /api/health/ready` then answered `{"status":"ok"}`.
+- The footer says that the app cannot send returns yet and not to enter real taxpayer information.
+- Checks 2, 4 and 5 above name the demo sign-in and `Demo data restored`. They no longer apply as written. The `VITA_DEMO_MODE` variable no longer does anything.
+- Search engines are no longer told to skip the site. The `X-Robots-Tag` header and the `/robots.txt` answer were part of demo mode and went with it. `/robots.txt` now opens the app.
+
 ## Still not verified or drifted
 
 - Custom domain & WebAuthn (`2026-12-27`): `https://vita.appliedpolicysystems.com` is live (`GET /api/health/ready` `200`, `robots.txt` `Disallow: /`, anti-spoofing `RateLimit-Policy` `pk` identical across baseline and spoofed `X-Forwarded-For` / `X-Real-IP`). `jawn_vita_efile_diy_webauthn_rp_id` and `jawn_vita_efile_diy_webauthn_origin` are now set explicitly to `vita.appliedpolicysystems.com` and `https://vita.appliedpolicysystems.com` (`skipDeploys: true`; apply on next deploy).
-- Check 6 (generated secrets kept across redeploy): not re-tested here so no redeploy was triggered.
 - Service setting `Wait for CI` (`checkSuites`): currently `false` on the live `vita-demo` service; this is the sole remaining manual dashboard toggle (`vita-demo` -> Settings -> Source -> Wait for CI).
 
 ## Sources, read 2026-12-26
