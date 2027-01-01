@@ -5,6 +5,9 @@
  *
  * All pgvector casts and distance operators are schema-qualified with
  * `pgvector_ext` because runtime search_path is `jawn_vita_efile_diy,pg_catalog`.
+ *
+ * A stored rules-jawn row always reads as 'unapproved_reference_candidate', even if an
+ * older sync stored it as approved, so it never counts as approved evidence.
  */
 
 import { sql } from 'drizzle-orm';
@@ -18,6 +21,7 @@ import {
 } from './geminiProvider';
 import { syncTenantKnowledgeCorpus } from './ingest';
 import {
+  resolveRulesJawnApprovalStatus,
   resolveRulesJawnConfig,
   searchRulesJawn,
   type RulesJawnConfig,
@@ -144,10 +148,11 @@ export async function getKnowledgeCorpusStatus(
        GROUP BY jurisdiction
     `);
     const byStatus = await db.execute<{ approval_status: string; count: string }>(sql`
-      SELECT approval_status, count(*)::text AS count
+      SELECT (CASE WHEN corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE approval_status END) AS approval_status,
+             count(*)::text AS count
         FROM jawn_vita_efile_diy.vita_knowledge_chunks
        WHERE tenant_id = ${tenantId}
-       GROUP BY approval_status
+       GROUP BY 1
     `);
     return {
       totalChunks: Number(totals.rows[0]?.total ?? 0),
@@ -227,7 +232,7 @@ export async function retrieveKnowledgeEvidence(
         WITH strict_q AS (SELECT websearch_to_tsquery('english', ${params.query}) AS q),
              broad_q  AS (SELECT to_tsquery('english', ${orTsQuery}) AS q)
         SELECT c.id, c.source_key, c.corpus_kind, c.jurisdiction, c.tax_year,
-               c.approval_status, c.pub_code, c.title, c.section_heading,
+               (CASE WHEN c.corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE c.approval_status END) AS approval_status, c.pub_code, c.title, c.section_heading,
                c.citation, c.rule_id, c.page_number, c.content, c.source_url,
                c.effective_from, c.verified_at,
                (
@@ -241,7 +246,7 @@ export async function retrieveKnowledgeEvidence(
          WHERE c.tenant_id = ${tenantId}
            AND (${jurisdiction}::varchar IS NULL OR c.jurisdiction = ${jurisdiction}::varchar)
            AND (${taxYear}::integer IS NULL OR c.tax_year = ${taxYear}::integer OR c.tax_year IS NULL)
-           AND (${approvalStatus}::varchar IS NULL OR c.approval_status = ${approvalStatus}::varchar)
+           AND (${approvalStatus}::varchar IS NULL OR (CASE WHEN c.corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE c.approval_status END) = ${approvalStatus}::varchar)
            AND (
              (strict_q.q <> ''::tsquery AND c.content_tsv @@ strict_q.q)
              OR c.content_tsv @@ broad_q.q
@@ -262,7 +267,7 @@ export async function retrieveKnowledgeEvidence(
              AND embedding_model = ${geminiProvider.embeddingModel}
              AND (${jurisdiction}::varchar IS NULL OR jurisdiction = ${jurisdiction}::varchar)
              AND (${taxYear}::integer IS NULL OR tax_year = ${taxYear}::integer OR tax_year IS NULL)
-             AND (${approvalStatus}::varchar IS NULL OR approval_status = ${approvalStatus}::varchar)
+             AND (${approvalStatus}::varchar IS NULL OR (CASE WHEN corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE approval_status END) = ${approvalStatus}::varchar)
         `);
         return Number(res.rows[0]?.count ?? 0) > 0;
       });
@@ -273,7 +278,7 @@ export async function retrieveKnowledgeEvidence(
         const rows = await withTenantDatabaseContext(tenantId, async () => {
           const res = await db.execute<ChunkDbRow>(sql`
             SELECT c.id, c.source_key, c.corpus_kind, c.jurisdiction, c.tax_year,
-                   c.approval_status, c.pub_code, c.title, c.section_heading,
+                   (CASE WHEN c.corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE c.approval_status END) AS approval_status, c.pub_code, c.title, c.section_heading,
                    c.citation, c.rule_id, c.page_number, c.content, c.source_url,
                    c.effective_from, c.verified_at,
                    1 - (c.embedding OPERATOR(pgvector_ext.<=>) ${vecLiteral}::pgvector_ext.vector) AS cosine_sim
@@ -283,7 +288,7 @@ export async function retrieveKnowledgeEvidence(
                AND c.embedding_model = ${geminiProvider.embeddingModel}
                AND (${jurisdiction}::varchar IS NULL OR c.jurisdiction = ${jurisdiction}::varchar)
                AND (${taxYear}::integer IS NULL OR c.tax_year = ${taxYear}::integer OR c.tax_year IS NULL)
-               AND (${approvalStatus}::varchar IS NULL OR c.approval_status = ${approvalStatus}::varchar)
+               AND (${approvalStatus}::varchar IS NULL OR (CASE WHEN c.corpus_kind = 'rules_jawn' THEN 'unapproved_reference_candidate' ELSE c.approval_status END) = ${approvalStatus}::varchar)
              ORDER BY c.embedding OPERATOR(pgvector_ext.<=>) ${vecLiteral}::pgvector_ext.vector ASC
              LIMIT 12
           `);
@@ -346,8 +351,8 @@ export async function retrieveKnowledgeEvidence(
 
   let rulesJawnIncluded = false;
   rulesJawnHits.forEach((hit, index) => {
-    // Only include live rules-jawn hits compatible with approvalStatus filter.
-    if (approvalStatus === 'unapproved_reference_candidate') return;
+    const hitApprovalStatus = resolveRulesJawnApprovalStatus(hit);
+    if (approvalStatus && hitApprovalStatus !== approvalStatus) return;
     if (jurisdiction && hit.jurisdiction !== jurisdiction) return;
     const sourceKey = `rules-jawn:${hit.id}`;
     const citationsText =
@@ -362,7 +367,7 @@ export async function retrieveKnowledgeEvidence(
       corpus_kind: 'rules_jawn',
       jurisdiction: hit.jurisdiction,
       tax_year: null,
-      approval_status: 'approved',
+      approval_status: hitApprovalStatus,
       pub_code: hit.releaseVersion ? `RJ-${hit.releaseVersion}` : 'RULES-JAWN',
       title: hit.title,
       section_heading: hit.program,

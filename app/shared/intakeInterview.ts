@@ -216,6 +216,11 @@ export function documentChecklist(answers: InterviewAnswers): ChecklistItem[] {
       label: 'Social Security card or ITIN letter for each person on the return',
       why: 'Names and numbers must match what the IRS has.',
     },
+    {
+      id: 'itin-expiry',
+      label: 'If anyone has an ITIN, check that it has not expired',
+      why: 'An ITIN expires if it is not used on a federal tax return for 3 tax years in a row. Older ITINs issued before 2013 also expired from 2017 to 2020. An expired ITIN can delay your return and credits. Renew it with Form W-7 before you file.',
+    },
     { id: 'last-return', label: 'Last year\u2019s tax return, if you have it', why: 'It helps check names and carry-over amounts.' },
     { id: 'bank', label: 'Bank routing and account number for direct deposit', why: 'Direct deposit is the fastest way to get a refund.' },
   ];
@@ -226,7 +231,7 @@ export function documentChecklist(answers: InterviewAnswers): ChecklistItem[] {
   };
   add(answers.filingStatus === 'married_joint', {
     id: 'spouse',
-    label: 'Your spouse\u2019s photo ID and Social Security card',
+    label: 'Your spouse\u2019s photo ID and Social Security card or ITIN letter',
     why: 'Both spouses sign a joint return.',
   });
   add(toNumber(answers.dependents) > 0, {

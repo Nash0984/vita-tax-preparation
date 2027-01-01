@@ -21,6 +21,7 @@ import {
   type GeminiKnowledgeProvider,
 } from './geminiProvider';
 import {
+  resolveRulesJawnApprovalStatus,
   resolveRulesJawnConfig,
   searchRulesJawn,
   type RulesJawnConfig,
@@ -51,6 +52,9 @@ async function fetchRulesJawnChunks(
   const targets: Array<{ jurisdiction: 'US' | 'PA' | 'MD'; q: string }> = [
     { jurisdiction: 'US', q: 'vita' },
     { jurisdiction: 'US', q: 'eitc' },
+    { jurisdiction: 'US', q: 'ctc' },
+    { jurisdiction: 'US', q: 'itin' },
+    { jurisdiction: 'US', q: 'tax-residency' },
     { jurisdiction: 'PA', q: 'pa40' },
     { jurisdiction: 'MD', q: 'maryland income tax' },
   ];
@@ -78,7 +82,7 @@ async function fetchRulesJawnChunks(
           corpusKind: 'rules_jawn',
           jurisdiction: target.jurisdiction,
           taxYear: null,
-          approvalStatus: 'approved',
+          approvalStatus: resolveRulesJawnApprovalStatus(hit),
           pubCode: hit.releaseVersion ? `RJ-${hit.releaseVersion}` : 'RULES-JAWN',
           title: hit.title,
           sectionHeading: hit.program,
