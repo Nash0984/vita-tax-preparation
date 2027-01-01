@@ -24,6 +24,7 @@ beforeEach(() => {
   root = createRoot(container);
 });
 afterEach(() => {
+  vi.useRealTimers();
   act(() => root.unmount());
   container.remove();
 });
@@ -192,6 +193,8 @@ describe('VitaIntake interview', () => {
   });
 
   it('lets the person choose 2026, says it cannot be filed yet, and sends the year', async () => {
+    // 2026 must differ from the default year (last year) for the page to send it.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-06-01T00:00:00Z') });
     post.mockResolvedValue({});
     await render();
     await type('First name', 'Pat');
