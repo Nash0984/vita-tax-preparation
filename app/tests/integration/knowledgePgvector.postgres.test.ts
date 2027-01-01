@@ -361,6 +361,43 @@ describe('pgvector knowledge store, RLS, hybrid retrieval, and rules-jawn ask', 
     }
   });
 
+  it('never reads a stored rules-jawn row as approved, even one an older sync stored that way', async () => {
+    psql(
+      'postgres',
+      'jawn_vita_efile_diy',
+      `INSERT INTO jawn_vita_efile_diy.vita_knowledge_chunks
+         (id, tenant_id, source_key, corpus_kind, jurisdiction, approval_status, title, citation, content, content_sha256)
+       VALUES ('legacy-rj-1', 'tenant-a', 'rules-jawn:legacy-approved', 'rules_jawn', 'US', 'approved',
+               'Legacy rules-jawn zebrafinch row', 'rules-jawn:legacy', 'zebrafinch legacy guidance', repeat('a', 64))`,
+    );
+    const approved = await retrievalMod.retrieveKnowledgeEvidence(
+      'tenant-a',
+      { query: 'zebrafinch', approvalStatus: 'approved', limit: 10 },
+      { geminiProvider: null, rulesJawnConfig: null },
+    );
+    expect(approved.evidence.map((item) => item.sourceKey)).not.toContain('rules-jawn:legacy-approved');
+
+    const any = await retrievalMod.retrieveKnowledgeEvidence(
+      'tenant-a',
+      { query: 'zebrafinch', limit: 10 },
+      { geminiProvider: null, rulesJawnConfig: null },
+    );
+    const legacy = any.evidence.find((item) => item.sourceKey === 'rules-jawn:legacy-approved');
+    expect(legacy?.approvalStatus).toBe('unapproved_reference_candidate');
+
+    const status = await retrievalMod.getKnowledgeCorpusStatus('tenant-a', {
+      geminiProvider: null,
+      rulesJawnConfig: null,
+    });
+    const before = status.byApprovalStatus.unapproved_reference_candidate ?? 0;
+    psql('postgres', 'jawn_vita_efile_diy', `DELETE FROM jawn_vita_efile_diy.vita_knowledge_chunks WHERE id = 'legacy-rj-1'`);
+    const after = await retrievalMod.getKnowledgeCorpusStatus('tenant-a', {
+      geminiProvider: null,
+      rulesJawnConfig: null,
+    });
+    expect(after.byApprovalStatus.unapproved_reference_candidate ?? 0).toBe(before - 1);
+  });
+
   it('runs end-to-end POST /ask with rules-jawn Z3 check and explanation gate', async () => {
     const gemini = makeMockGemini({
       queryAxis: 1,
