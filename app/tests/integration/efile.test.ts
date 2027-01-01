@@ -259,6 +259,15 @@ describe('Form XML Generators Integration Tests - Real Production Code', () => {
         ),
       ).rejects.toThrow('Validation failed');
     });
+
+    it('writes dollars from the cents the app stores, so $1,200.50 is 1200.50', async () => {
+      const { Form502XmlGenerator } = await import('../../server/tax/form502XmlGenerator');
+      const format = (new Form502XmlGenerator() as unknown as { formatAmount(cents: number): string }).formatAmount.bind(
+        new Form502XmlGenerator(),
+      );
+      expect(format(120050)).toBe('1200.50');
+      expect(format(0)).toBe('0.00');
+    });
   });
 });
 

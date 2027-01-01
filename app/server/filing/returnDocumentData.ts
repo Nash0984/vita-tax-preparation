@@ -1,3 +1,4 @@
+import { unsealDirectDepositFromForm1040Data } from './directDepositCrypto';
 import { storedForm1040For2025, type Form1040LineKey2025 } from '@shared/form1040For2025';
 import { storedForm1040For2026, type Form1040LineKey2026 } from '@shared/form1040For2026';
 import type { Form1040PersonalInfo } from '../tax/form1040Generator';
@@ -56,12 +57,14 @@ function withLinesFor2026(data: JsonRecord): JsonRecord {
       totalTax: cents('line24a'),
       totalCredits: cents('line19') + cents('line20') + cents('line32a') - cents('line32b'),
       refund: cents('line34') - cents('line37'),
+      taxableSocialSecurity: (stored.taxableSocialSecurity ?? 0) * 100,
     },
     deductions: { deduction: cents('line12e'), standardDeductionAmount: cents('line12e') },
     credits: {
       eitc: cents('line27a'),
       childTaxCredit: cents('line19'),
       additionalChildTaxCredit: cents('line28'),
+      premiumTaxCredit: (stored.premiumTaxCredit ?? 0) * 100,
       educationCredits: cents('line20') + cents('line29'),
       nonRefundableCredits: cents('line19') + cents('line20'),
       refundableCredits: cents('line32a') - cents('line32b'),
@@ -85,6 +88,7 @@ function withLinesFor2025(data: JsonRecord): JsonRecord {
       // Line 21 of the form. The refundable credits are payments, on line 32.
       totalCredits: cents('line19') + cents('line20'),
       refund: cents('line34') - cents('line37'),
+      taxableSocialSecurity: (stored.taxableSocialSecurity ?? 0) * 100,
     },
     deductions: {
       deduction: cents('line12e') + cents('line13b'),
@@ -94,6 +98,7 @@ function withLinesFor2025(data: JsonRecord): JsonRecord {
       eitc: cents('line27a'),
       childTaxCredit: cents('line19'),
       additionalChildTaxCredit: cents('line28'),
+      premiumTaxCredit: (stored.premiumTaxCredit ?? 0) * 100,
       educationCredits: cents('line20') + cents('line29'),
       nonRefundableCredits: cents('line19') + cents('line20'),
       refundableCredits: cents('line32'),
@@ -144,7 +149,7 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
         };
       })
     : [];
-  const dd = record(federalData.directDeposit);
+  const dd = record(unsealDirectDepositFromForm1040Data(federalData));
   const ddMode = String(dd.mode ?? '');
   const singleDeposit =
     ddMode === 'single' && dd.routingNumber && dd.accountNumber
@@ -236,7 +241,10 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
     dividendIncome: numberValue(income.dividends, income.dividendIncome),
     capitalGains: numberValue(income.capitalGains),
     unemploymentCompensation: numberValue(income.unemploymentCompensation),
-    socialSecurityBenefits: numberValue(income.socialSecurityBenefits),
+    socialSecurityBenefits: numberValue(
+      income.socialSecurityBenefits,
+      Math.round(numberValue(record(federalData.sourceDocuments).ssa1099) * 100),
+    ),
   };
   const totalIncome = numberValue(
     calculations.totalIncome,
@@ -403,7 +411,8 @@ export function buildReturnDocumentData(federalReturn: any, marylandReturn?: any
   };
   const mdInput: MarylandSpecificInput & Partial<MarylandTaxResult> = {
     stateTaxRefund: numberValue(marylandData.stateTaxRefund),
-    socialSecurityBenefits: numberValue(income.socialSecurityBenefits),
+    // Form 502 line 11: the Social Security included in federal AGI (the taxable part).
+    socialSecurityBenefits: numberValue(taxResult.taxableSocialSecurity) || numberValue(income.socialSecurityBenefits),
     railroadRetirement: numberValue(marylandData.railroadRetirement),
     pensionIncome: numberValue(marylandData.pensionIncome),
     propertyTaxPaid: numberValue(marylandData.propertyTaxPaid),

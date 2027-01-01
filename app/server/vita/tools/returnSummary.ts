@@ -5,6 +5,7 @@
  * information). A list that any allowed role loads must never carry them.
  * The detail route is where a role with a reason to see them gets them.
  */
+import { withoutSealedDirectDeposit } from '../../filing/directDepositCrypto';
 import type { FederalTaxReturn } from '@shared/schema';
 
 /**
@@ -109,7 +110,7 @@ export function toReturnDetail(row: FederalTaxReturn, role: string | undefined, 
     taxpayerUserId: row.taxpayerUserId ?? null,
     adjustedGrossIncome: row.adjustedGrossIncome ?? null,
     taxableIncome: row.taxableIncome ?? null,
-    form1040Data: row.form1040Data ?? null,
+    form1040Data: withoutSealedDirectDeposit(row.form1040Data ?? null),
     validationErrors: row.validationErrors ?? null,
     ...(role && XML_ROLES.has(role) ? { form1040Xml: row.form1040Xml ?? null } : {}),
   };

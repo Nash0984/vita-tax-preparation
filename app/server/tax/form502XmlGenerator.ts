@@ -457,8 +457,9 @@ export class Form502XmlGenerator {
   /**
    * Format amount for XML (2 decimal places)
    */
-  private formatAmount(amount: number): string {
-    return amount.toFixed(2);
+  /** The app keeps money in integer cents; the XML carries dollars with two decimals. */
+  private formatAmount(amountCents: number): string {
+    return (Math.round(amountCents) / 100).toFixed(2);
   }
 
   /**

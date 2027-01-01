@@ -167,6 +167,8 @@ function parameters(year: number) {
 
 export function calculateMarylandTaxableIncome(input: {
   federalAgiCents: number;
+  /** Form 502 subtractions, such as line 11 (Social Security in federal AGI). */
+  subtractionsCents?: number;
   filingStatus: MarylandFilingStatus;
   dependents: number;
   /** Boxes checked for the filers: age 65 or older, and blind. */
@@ -178,6 +180,11 @@ export function calculateMarylandTaxableIncome(input: {
   const boxes = input.filerAgeOrBlindBoxes ?? 0;
   const olderDependents = input.dependents65OrOlder ?? 0;
   assertMoney(input.federalAgiCents, false);
+  const subtractionsCents = input.subtractionsCents ?? 0;
+  assertMoney(subtractionsCents);
+  // Maryland AGI is federal AGI less the subtractions. The exemption chart reads
+  // federal AGI (2025 resident booklet, instruction 10A); the rest reads Maryland AGI.
+  const marylandAgiCents = Math.max(0, input.federalAgiCents - subtractionsCents);
   [input.dependents, boxes, olderDependents].forEach(assertCount);
   const policy = parameters(input.taxYear);
   const group = filingGroup(input.filingStatus);
@@ -185,7 +192,7 @@ export function calculateMarylandTaxableIncome(input: {
   const deductionCents = Math.round(
     Math.min(
       schedule.maximum * 100,
-      Math.max(schedule.minimum * 100, input.federalAgiCents * schedule.rate),
+      Math.max(schedule.minimum * 100, marylandAgiCents * schedule.rate),
     ),
   );
   const exemption = policy.personalExemptions[group].find(
@@ -201,7 +208,7 @@ export function calculateMarylandTaxableIncome(input: {
     exemptionCents,
     taxableIncomeCents: Math.max(
       0,
-      input.federalAgiCents - deductionCents - exemptionCents,
+      marylandAgiCents - deductionCents - exemptionCents,
     ),
   };
 }

@@ -119,6 +119,8 @@ const STATE_PATTERN = /^[A-Z]{2}$/;
 const MONEY_PATTERN = /^\d+(\.\d{1,2})?$/;
 const ROUTING_PATTERN = /^(0[1-9]|1[0-2]|2[1-9]|3[0-2])\d{7}$/;
 const ACCOUNT_PATTERN = /^[A-Za-z0-9]{1,17}$/;
+/** A saved number the server masked, for example ****6789. Saving it keeps the saved number. */
+const SAVED_MASKED_NUMBER = /^\*{4}[A-Za-z0-9]{1,4}$/;
 const ROUTING_WEIGHTS = [3, 7, 1, 3, 7, 1, 3, 7, 1] as const;
 const MAX_AGE = 120;
 const CENTS = 100;
@@ -384,10 +386,10 @@ export function validateForm(form: ReturnForm, filingStatus: string | null): For
     if (value !== '' && !MONEY_PATTERN.test(value)) errors[key] = 'Enter dollars, for example 38000 or 38000.50.';
   });
   if (form.directDeposit?.mode === 'single') {
-    if (!isValidAbaRoutingNumber(form.directDeposit.routingNumber)) {
+    if (!SAVED_MASKED_NUMBER.test(form.directDeposit.routingNumber) && !isValidAbaRoutingNumber(form.directDeposit.routingNumber)) {
       errors['directDeposit.routingNumber'] = 'Enter a valid 9-digit bank routing number.';
     }
-    if (!ACCOUNT_PATTERN.test(form.directDeposit.accountNumber.trim())) {
+    if (!SAVED_MASKED_NUMBER.test(form.directDeposit.accountNumber) && !ACCOUNT_PATTERN.test(form.directDeposit.accountNumber.trim())) {
       errors['directDeposit.accountNumber'] = 'Enter 1 to 17 letters or digits.';
     }
   } else if (form.directDeposit?.mode === 'split_8888') {
@@ -396,10 +398,10 @@ export function validateForm(form: ReturnForm, filingStatus: string | null): For
       errors['directDeposit.allocations'] = 'Use 2 or 3 bank accounts for Form 8888.';
     }
     allocs.forEach((alloc, idx) => {
-      if (!isValidAbaRoutingNumber(alloc.routingNumber)) {
+      if (!SAVED_MASKED_NUMBER.test(alloc.routingNumber) && !isValidAbaRoutingNumber(alloc.routingNumber)) {
         errors[`directDeposit.allocations.${idx}.routingNumber`] = 'Enter a valid 9-digit bank routing number.';
       }
-      if (!ACCOUNT_PATTERN.test(alloc.accountNumber.trim())) {
+      if (!SAVED_MASKED_NUMBER.test(alloc.accountNumber) && !ACCOUNT_PATTERN.test(alloc.accountNumber.trim())) {
         errors[`directDeposit.allocations.${idx}.accountNumber`] = 'Enter 1 to 17 letters or digits.';
       }
       const amt = alloc.amountDollars.trim();

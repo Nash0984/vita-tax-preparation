@@ -5,11 +5,13 @@ import type { Form1040Result2025 } from '../tax/authority/programs/federal/incom
 export const TAX_YEAR_2025 = 2025;
 const CENTS = 100;
 
-export function figuresToStoreFor2025({ lines, checks }: Form1040Result2025) {
+export function figuresToStoreFor2025({ lines, checks, socialSecurity, premiumTaxCredit }: Form1040Result2025) {
   const stored: StoredForm1040For2025 = {
     taxYear: TAX_YEAR_2025,
     lines: Object.fromEntries(FORM_1040_LINES_2025.map(({ key }) => [key, lines[key]])) as StoredForm1040For2025['lines'],
     checks,
+    taxableSocialSecurity: socialSecurity?.taxableBenefits ?? 0,
+    premiumTaxCredit: premiumTaxCredit?.netPtcDollars ?? 0,
   };
   return {
     stored,

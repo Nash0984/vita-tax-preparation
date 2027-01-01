@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateTaxableSocialSecurity } from '../../server/tax/authority/programs/federal/income-tax/social-security-worksheet';
 import { calculateForm8889Hsa } from '../../server/tax/authority/programs/federal/income-tax/form-8889-hsa';
-import { calculateSchedule1Adjustments } from '../../server/tax/authority/programs/federal/income-tax/schedule-1-adjustments';
+import { calculateSchedule1Adjustments, reducedIraLimit } from '../../server/tax/authority/programs/federal/income-tax/schedule-1-adjustments';
 import { calculateForm2441Credit } from '../../server/tax/authority/programs/federal/income-tax/form-2441-cdcc';
 import { calculateForm8962Ptc } from '../../server/tax/authority/programs/federal/income-tax/form-8962-ptc';
 
@@ -87,6 +87,7 @@ describe('Schedule 1 adjustments', () => {
       hsaContributionsDollars: 2_000,
       selfEmploymentTaxDeductionDollars: 700,
       traditionalIraContributionsDollars: 8_000,
+      taxpayerCoveredByWorkplacePlan: false,
       studentLoanInterestPaidDollars: 3_000,
     });
     expect(res.educatorExpenses).toBe(300);
@@ -95,6 +96,71 @@ describe('Schedule 1 adjustments', () => {
     expect(res.iraDeduction).toBe(7_000);
     expect(res.studentLoanInterestDeduction).toBe(2_500);
     expect(res.totalAdjustments).toBe(12_500);
+  });
+
+  it('reduces the IRA limit as Pub. 590-A Worksheet 1-2 says: next $10 up, $200 floor', () => {
+    // 2025, single, covered: range $79,000 to $89,000 (Notice 2024-80; Pub. 590-A).
+    expect(reducedIraLimit(7_000, 79_000, [79_000, 89_000])).toBe(7_000);
+    expect(reducedIraLimit(7_000, 84_000, [79_000, 89_000])).toBe(3_500);
+    expect(reducedIraLimit(7_000, 84_001, [79_000, 89_000])).toBe(3_500);
+    expect(reducedIraLimit(7_000, 88_990, [79_000, 89_000])).toBe(200);
+    expect(reducedIraLimit(7_000, 89_000, [79_000, 89_000])).toBe(0);
+  });
+
+  it('applies the IRA phaseout only when coverage is known, per spouse rules on a joint return', () => {
+    const base = {
+      taxYear: 2026 as const,
+      taxpayerAge: 40,
+      earnedIncomeDollars: 90_000,
+      selfEmploymentTaxDeductionDollars: 0,
+      traditionalIraContributionsDollars: 7_500,
+    };
+    const unknown = calculateSchedule1Adjustments({ ...base, filingStatus: 'single', modifiedAgiBeforeStudentLoanDollars: 86_000 });
+    expect(unknown.iraDeduction).toBe(7_500);
+    expect(unknown.checks.join(' ')).toContain('verify whether either filer was covered');
+    // 2026 single covered range $81,000 to $91,000 (Notice 2025-67): 7,500 x 5,000 / 10,000 = 3,750.
+    const covered = calculateSchedule1Adjustments({ ...base, filingStatus: 'single', modifiedAgiBeforeStudentLoanDollars: 86_000, taxpayerCoveredByWorkplacePlan: true });
+    expect(covered.iraDeduction).toBe(3_750);
+    const notCovered = calculateSchedule1Adjustments({ ...base, filingStatus: 'single', modifiedAgiBeforeStudentLoanDollars: 86_000, taxpayerCoveredByWorkplacePlan: false });
+    expect(notCovered.iraDeduction).toBe(7_500);
+    const joint = calculateSchedule1Adjustments({
+      ...base,
+      filingStatus: 'married_joint',
+      spouseAge: 40,
+      modifiedAgiBeforeStudentLoanDollars: 135_000,
+      taxpayerCoveredByWorkplacePlan: true,
+      spouseCoveredByWorkplacePlan: false,
+    });
+    expect(joint.iraDeduction).toBe(0);
+    expect(joint.checks.join(' ')).toContain('Worksheet 1-2');
+  });
+
+  it('keeps the joint educator limit for two educators and asks the preparer to confirm', () => {
+    const res = calculateSchedule1Adjustments({
+      taxYear: 2026,
+      filingStatus: 'married_joint',
+      taxpayerAge: 40,
+      spouseAge: 40,
+      earnedIncomeDollars: 80_000,
+      modifiedAgiBeforeStudentLoanDollars: 80_000,
+      educatorExpensesDollars: 900,
+      selfEmploymentTaxDeductionDollars: 0,
+    });
+    // Rev. Proc. 2025-32, section 4.12: $350 per educator for 2026.
+    expect(res.educatorExpenses).toBe(700);
+    expect(res.checks.join(' ')).toContain('both spouses are eligible educators');
+    const one = calculateSchedule1Adjustments({
+      taxYear: 2026,
+      filingStatus: 'married_joint',
+      taxpayerAge: 40,
+      spouseAge: 40,
+      earnedIncomeDollars: 80_000,
+      modifiedAgiBeforeStudentLoanDollars: 80_000,
+      educatorExpensesDollars: 900,
+      educatorCount: 1,
+      selfEmploymentTaxDeductionDollars: 0,
+    });
+    expect(one.educatorExpenses).toBe(350);
   });
 
   it('phases out student loan interest and bars MFS filers', () => {

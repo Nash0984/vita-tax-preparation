@@ -129,6 +129,9 @@ export class EFileQueueService {
 
       try {
         const form1040Data = federalReturn.form1040Data as any;
+        // The stored return read through the same mapping as the PDF route: the
+        // opened bank numbers, and Social Security from the SSA-1099 entry.
+        const documentData = buildReturnDocumentData(federalReturn);
 
         // Extract personal info for XML generator
         const personalInfo = {
@@ -148,9 +151,10 @@ export class EFileQueueService {
           taxpayerPresidentialFund: form1040Data?.taxpayerPresidentialFund,
           spousePresidentialFund: form1040Data?.spousePresidentialFund,
           // Form 1040 lines 35b-35d; the generator validates them together.
-          refundRoutingNumber: form1040Data?.refundRoutingNumber,
-          refundAccountType: form1040Data?.refundAccountType,
-          refundAccountNumber: form1040Data?.refundAccountNumber,
+          refundRoutingNumber: documentData.personalInfo.refundRoutingNumber,
+          refundAccountType: documentData.personalInfo.refundAccountType,
+          refundAccountNumber: documentData.personalInfo.refundAccountNumber,
+          form8888Allocations: documentData.personalInfo.form8888Allocations,
         };
 
         // Extract tax input
@@ -179,7 +183,7 @@ export class EFileQueueService {
           dividendIncome: form1040Data?.income?.dividends,
           iraDistributions: form1040Data?.income?.iraDistributions,
           pensionDistributions: form1040Data?.income?.pensionDistributions,
-          socialSecurityBenefits: form1040Data?.income?.socialSecurityBenefits,
+          socialSecurityBenefits: documentData.taxInput.socialSecurityBenefits,
           capitalGains: form1040Data?.income?.capitalGains,
           unemploymentCompensation:
             form1040Data?.income?.unemploymentCompensation,
@@ -191,7 +195,7 @@ export class EFileQueueService {
         // The tax result comes from the stored return through the same
         // mapping as the PDF route, so every field the generator reads
         // (credits, withholding, refund, rates) is a number.
-        const { taxResult, taxInput: normalizedInput } = buildReturnDocumentData(federalReturn);
+        const { taxResult, taxInput: normalizedInput } = documentData;
 
         // Generate XML
         // The IRS has no production schema for a year whose e-file is not open. The app's own
@@ -230,6 +234,7 @@ export class EFileQueueService {
         try {
           const form1040Data = federalReturn.form1040Data as any;
           const form502Data = marylandReturn.form502Data as any;
+          const documentData = buildReturnDocumentData(federalReturn);
 
           // Extract personal info for Maryland
           const personalInfo = {
@@ -283,8 +288,7 @@ export class EFileQueueService {
             adjustedGrossIncome: federalReturn.adjustedGrossIncome || 0,
             taxableIncome: federalReturn.taxableIncome || 0,
             totalTax: federalReturn.totalTax || 0,
-            taxableSocialSecurity:
-              form1040Data?.calculations?.taxableSocialSecurity || 0,
+            taxableSocialSecurity: documentData.taxResult.taxableSocialSecurity || 0,
             deductionBreakdown: {
               usedStandardDeduction:
                 form1040Data?.deductions?.usedStandardDeduction ?? true,
@@ -322,6 +326,8 @@ export class EFileQueueService {
             localTaxRate: form502Data?.localTaxRate || 0,
             childcareExpenses: form502Data?.childcareExpenses || 0,
             studentLoanInterest: form502Data?.studentLoanInterest || 0,
+            // Form 502 line 11, from the same stored figures as the federal return.
+            socialSecurityBenefits: documentData.taxResult.taxableSocialSecurity || undefined,
           };
 
           form502Xml = await this.form502Generator.generateForm502XML(
