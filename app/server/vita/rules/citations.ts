@@ -7,9 +7,9 @@
  * @workspace/policy-parameters.
  *
  * Every entry in CITATION_SOURCES was checked against its official primary text
- * on 2026-12-27 and carries approvalStatus: 'verified'. The union retains
- * 'unapproved_reference_candidate' so screens fail closed if any future entry
- * is not yet verified.
+ * on 2026-12-27. Entries listed in CITATION_APPROVAL_BY_ID carry
+ * approvalStatus: 'approved'. All other entries carry
+ * 'unapproved_reference_candidate', so screens fail closed.
  */
 
 export type CitationJurisdiction = 'US' | 'MD' | 'PA';
