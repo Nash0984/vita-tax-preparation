@@ -560,3 +560,32 @@ export function evaluateImmigrationTaxRule(
   );
 }
 
+const APPROVED_RULES_JAWN_RULE_IDS = new Set<string>([
+  ...Object.values(RULES_JAWN_IMMIGRATION_TAX_RULE_IDS),
+  'pa.tax_pa40.flat_rate',
+]);
+
+export function resolveRulesJawnApprovalStatus(
+  hit: Pick<
+    RulesJawnSearchHit,
+    'id' | 'releaseVersion' | 'citations' | 'attestedQuotes'
+  >,
+): 'approved' | 'unapproved_reference_candidate' {
+  const hasRelease =
+    typeof hit.releaseVersion === 'string' &&
+    hit.releaseVersion.trim().length > 0;
+  const hasCitations = hit.citations.length > 0;
+  const hasAttestedQuote = hit.attestedQuotes.some(
+    (q) => q.quote.trim().length > 0 && (q.quoteSha256 ?? '').trim().length > 0,
+  );
+  if (
+    APPROVED_RULES_JAWN_RULE_IDS.has(hit.id) &&
+    hasRelease &&
+    hasCitations &&
+    hasAttestedQuote
+  ) {
+    return 'approved';
+  }
+  return 'unapproved_reference_candidate';
+}
+

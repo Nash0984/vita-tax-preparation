@@ -18,6 +18,7 @@ import {
 } from './geminiProvider';
 import { syncTenantKnowledgeCorpus } from './ingest';
 import {
+  resolveRulesJawnApprovalStatus,
   resolveRulesJawnConfig,
   searchRulesJawn,
   type RulesJawnConfig,
@@ -346,8 +347,8 @@ export async function retrieveKnowledgeEvidence(
 
   let rulesJawnIncluded = false;
   rulesJawnHits.forEach((hit, index) => {
-    // Only include live rules-jawn hits compatible with approvalStatus filter.
-    if (approvalStatus === 'unapproved_reference_candidate') return;
+    const hitApprovalStatus = resolveRulesJawnApprovalStatus(hit);
+    if (approvalStatus && hitApprovalStatus !== approvalStatus) return;
     if (jurisdiction && hit.jurisdiction !== jurisdiction) return;
     const sourceKey = `rules-jawn:${hit.id}`;
     const citationsText =
@@ -362,7 +363,7 @@ export async function retrieveKnowledgeEvidence(
       corpus_kind: 'rules_jawn',
       jurisdiction: hit.jurisdiction,
       tax_year: null,
-      approval_status: 'approved',
+      approval_status: hitApprovalStatus,
       pub_code: hit.releaseVersion ? `RJ-${hit.releaseVersion}` : 'RULES-JAWN',
       title: hit.title,
       section_heading: hit.program,

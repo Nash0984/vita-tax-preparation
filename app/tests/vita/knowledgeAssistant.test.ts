@@ -23,6 +23,7 @@ import {
   RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
   evaluateImmigrationTaxRule,
   evaluateRuleJawn,
+  resolveRulesJawnApprovalStatus,
   resolveRulesJawnConfig,
   searchRulesJawn,
   verifyExplanationWithRulesJawn,
@@ -418,6 +419,49 @@ describe('rulesJawnClient', () => {
     });
     expect(result.value).toBe(50000);
     expect(result.z3Status).toBe('verified');
+  });
+
+  it('requires allowlist, releaseVersion, citations, and attestedQuotes for approved status', () => {
+    expect(
+      resolveRulesJawnApprovalStatus({
+        id: 'federal.ctc.credit-before-tax-limit-with-ssn',
+        releaseVersion: '2027.01',
+        citations: ['26 U.S.C. § 24(h)(4)'],
+        attestedQuotes: [
+          {
+            citation: '26 U.S.C. § 24(h)(4)',
+            quote: 'Partial credit allowed for certain other dependents.',
+            quoteSha256: 'abc123',
+            url: 'https://uscode.house.gov/us/usc/t26/s24/',
+          },
+        ],
+      }),
+    ).toBe('approved');
+
+    expect(
+      resolveRulesJawnApprovalStatus({
+        id: 'unapproved.custom.rule',
+        releaseVersion: '2027.01',
+        citations: ['26 U.S.C. § 24'],
+        attestedQuotes: [
+          {
+            citation: '26 U.S.C. § 24',
+            quote: 'Quote',
+            quoteSha256: 'abc123',
+            url: 'https://uscode.house.gov/us/usc/t26/s24/',
+          },
+        ],
+      }),
+    ).toBe('unapproved_reference_candidate');
+
+    expect(
+      resolveRulesJawnApprovalStatus({
+        id: 'federal.ctc.credit-before-tax-limit-with-ssn',
+        releaseVersion: null,
+        citations: ['26 U.S.C. § 24'],
+        attestedQuotes: [],
+      }),
+    ).toBe('unapproved_reference_candidate');
   });
 
   it('reports z3Checked: false for local neurosymbolic credit gateway', async () => {

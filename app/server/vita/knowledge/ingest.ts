@@ -21,6 +21,7 @@ import {
   type GeminiKnowledgeProvider,
 } from './geminiProvider';
 import {
+  resolveRulesJawnApprovalStatus,
   resolveRulesJawnConfig,
   searchRulesJawn,
   type RulesJawnConfig,
@@ -81,7 +82,7 @@ async function fetchRulesJawnChunks(
           corpusKind: 'rules_jawn',
           jurisdiction: target.jurisdiction,
           taxYear: null,
-          approvalStatus: 'approved',
+          approvalStatus: resolveRulesJawnApprovalStatus(hit),
           pubCode: hit.releaseVersion ? `RJ-${hit.releaseVersion}` : 'RULES-JAWN',
           title: hit.title,
           sectionHeading: hit.program,
