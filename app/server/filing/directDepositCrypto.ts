@@ -119,14 +119,35 @@ export function sealDirectDepositInForm1040Data(
   previousForm1040Data?: Record<string, unknown> | null,
 ): Record<string, unknown> | null | undefined {
   if (!form1040Data || typeof form1040Data !== 'object') return form1040Data;
-  const { directDepositEncrypted: _fromCaller, ...data } = form1040Data;
+  const {
+    directDepositEncrypted: _fromCaller,
+    refundRoutingNumber: legacyRouting,
+    refundAccountNumber: legacyAccount,
+    refundAccountType: legacyAccountType,
+    ...data
+  } = form1040Data;
+  // Older stored returns kept one account in top-level fields. They are sealed too.
+  if (!data.directDeposit && (legacyRouting || legacyAccount)) {
+    data.directDeposit = {
+      mode: 'single',
+      routingNumber: typeof legacyRouting === 'string' ? legacyRouting : undefined,
+      accountNumber: typeof legacyAccount === 'string' ? legacyAccount : undefined,
+      accountType: typeof legacyAccountType === 'string' ? legacyAccountType : undefined,
+    };
+  }
   const dd = data.directDeposit as PlainDirectDeposit | undefined;
   if (!dd || typeof dd !== 'object' || (dd.mode !== 'single' && dd.mode !== 'split_8888')) {
     return data;
   }
 
+  // The saved numbers are opened only when the form sent back masked ones, so
+  // newly typed numbers replace a saved copy even if it can no longer be opened.
+  const sentMasked =
+    isMasked(dd.routingNumber) ||
+    isMasked(dd.accountNumber) ||
+    (Array.isArray(dd.allocations) && dd.allocations.some((a) => isMasked(a.routingNumber) || isMasked(a.accountNumber)));
   const saved =
-    previousForm1040Data && typeof previousForm1040Data === 'object'
+    sentMasked && previousForm1040Data && typeof previousForm1040Data === 'object'
       ? unsealDirectDepositFromForm1040Data(previousForm1040Data)
       : undefined;
   const savedAllocations = Array.isArray(saved?.allocations) ? saved!.allocations! : [];
@@ -185,12 +206,25 @@ export function unsealDirectDepositFromForm1040Data(
     return decrypted;
   }
   const dd = form1040Data.directDeposit as PlainDirectDeposit | undefined;
-  return dd && typeof dd === 'object' ? dd : undefined;
+  if (dd && typeof dd === 'object') return dd;
+  const { refundRoutingNumber, refundAccountNumber, refundAccountType } = form1040Data;
+  if (typeof refundRoutingNumber === 'string' || typeof refundAccountNumber === 'string') {
+    return {
+      mode: 'single',
+      routingNumber: typeof refundRoutingNumber === 'string' ? refundRoutingNumber : undefined,
+      accountNumber: typeof refundAccountNumber === 'string' ? refundAccountNumber : undefined,
+      accountType: typeof refundAccountType === 'string' ? refundAccountType : undefined,
+    };
+  }
+  return undefined;
 }
 
-/** form1040Data for a response: the sealed copy never leaves the server. */
+/** form1040Data for a response: the sealed copy never leaves the server, and older top-level numbers go out masked. */
 export function withoutSealedDirectDeposit(form1040Data: unknown): unknown {
   if (!form1040Data || typeof form1040Data !== 'object' || Array.isArray(form1040Data)) return form1040Data;
   const { directDepositEncrypted: _sealed, ...rest } = form1040Data as Record<string, unknown>;
+  for (const key of ['refundRoutingNumber', 'refundAccountNumber'] as const) {
+    if (typeof rest[key] === 'string') rest[key] = maskLast4(rest[key] as string);
+  }
   return rest;
 }

@@ -210,4 +210,33 @@ describe('Direct Deposit, Form 8888 split refund, and PDF packet', () => {
     const legacy = { directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' } };
     expect(unsealDirectDepositFromForm1040Data(legacy)).toEqual(legacy.directDeposit);
   });
+
+  it('lets newly typed numbers replace a saved copy that can no longer be opened', () => {
+    const saved = sealDirectDepositInForm1040Data({
+      directDeposit: { mode: 'single', routingNumber: '011000015', accountType: 'checking', accountNumber: '1234567890' },
+    })!;
+    const broken = { ...saved, directDepositEncrypted: { ...(saved.directDepositEncrypted as object), ct: 'AAAA' } };
+    const replaced = sealDirectDepositInForm1040Data(
+      { directDeposit: { mode: 'single', routingNumber: '021000021', accountType: 'checking', accountNumber: '555000111' } },
+      broken,
+    )!;
+    expect(unsealDirectDepositFromForm1040Data(replaced)).toMatchObject({ routingNumber: '021000021', accountNumber: '555000111' });
+  });
+
+  it('seals and masks the older top-level refund numbers too', () => {
+    const legacy = { refundRoutingNumber: '011000015', refundAccountType: 'savings', refundAccountNumber: '1234567890' };
+    const sealed = sealDirectDepositInForm1040Data(legacy)!;
+    expect(sealed).not.toHaveProperty('refundRoutingNumber');
+    expect(sealed).not.toHaveProperty('refundAccountNumber');
+    expect(JSON.stringify(withoutSealedDirectDeposit(sealed))).not.toContain('1234567890');
+    expect(unsealDirectDepositFromForm1040Data(sealed)).toMatchObject({
+      mode: 'single',
+      routingNumber: '011000015',
+      accountType: 'savings',
+      accountNumber: '1234567890',
+    });
+    // A row stored before sealing still reads, and goes out masked.
+    expect(unsealDirectDepositFromForm1040Data(legacy)).toMatchObject({ routingNumber: '011000015' });
+    expect(JSON.stringify(withoutSealedDirectDeposit(legacy))).not.toContain('1234567890');
+  });
 });
