@@ -24,13 +24,23 @@ export interface CitationApprovalEntry {
   approvedAt?: string;
 }
 
+export const REGISTERED_FEDERAL_APPROVALS: Readonly<
+  Record<string, { approvedAt: string; verifiedAgainst: string }>
+> = {
+  'US-2027-01': {
+    approvedAt: '2027-01-01',
+    verifiedAgainst:
+      'OLRC 26 U.S.C. §§ 24, 25A, 32; eCFR 26 CFR § 1.24-1; IRS 2026 Schedule 8812 Instructions',
+  },
+};
+
 export const CITATION_APPROVAL_BY_ID: Readonly<Record<string, CitationApprovalEntry>> = {
-  'us-01': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
-  'us-02': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
-  'us-03': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
-  'us-05': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
-  'us-08': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
-  'us-14': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-01': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
+  'us-02': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
+  'us-03': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
+  'us-05': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
+  'us-08': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
+  'us-14': { status: 'approved', approvalRef: 'US-2027-01', approvedAt: '2027-01-01' },
   'md-17': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
   'md-18': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
   'md-19': { status: 'approved', approvalRef: 'C2', approvedAt: '2026-12-27' },

@@ -546,13 +546,15 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
             </Card>
           ) : null}
 
-          <ImmigrationTaxChecksCard
-            taxYear={intake.taxYear}
-            filingStatus={intake.filingStatus ?? 'single'}
-            dependentCount={form.dependents.length}
-            earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
-            agiCents={detail.adjustedGrossIncome ?? 0}
-          />
+          {calculated ? (
+            <ImmigrationTaxChecksCard
+              taxYear={intake.taxYear}
+              filingStatus={intake.filingStatus ?? 'single'}
+              dependents={form.dependents}
+              earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
+              agiCents={detail.adjustedGrossIncome ?? 0}
+            />
+          ) : null}
 
           <Card title="Attest and build the Form 1040">
             <p>{ATTESTATION_TEXT}</p>

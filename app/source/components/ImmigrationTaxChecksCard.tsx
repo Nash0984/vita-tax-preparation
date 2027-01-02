@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Checkbox, Input, Select } from './ui-lite';
 import { api, errorMessage } from '../lib/api';
 
@@ -55,26 +55,47 @@ function formatRuleValue(ruleKey: ImmigrationRuleKey, value: unknown): string {
   return value == null ? 'No result' : String(value);
 }
 
+function countDependentsByAge(dependents: ReadonlyArray<{ age: string }>): {
+  under17: number;
+  other: number;
+} {
+  let under17 = 0;
+  let other = 0;
+  for (const dep of dependents) {
+    const trimmed = dep.age.trim();
+    if (trimmed === '') continue;
+    const age = Number(trimmed);
+    if (!Number.isFinite(age) || age < 0) continue;
+    if (age < 17) under17 += 1;
+    else other += 1;
+  }
+  return { under17, other };
+}
+
 export default function ImmigrationTaxChecksCard({
   taxYear,
   filingStatus,
-  dependentCount,
+  dependents,
   earnedIncomeCents,
   agiCents,
 }: {
   taxYear: number;
   filingStatus: string;
-  dependentCount: number;
+  dependents: ReadonlyArray<{ age: string }>;
   earnedIncomeCents: number;
   agiCents: number;
 }) {
+  const counts = countDependentsByAge(dependents);
   const [ruleKey, setRuleKey] = useState<ImmigrationRuleKey>(
     'ctcCreditBeforeTaxLimitWithSsn',
   );
   const [taxpayerValidSsn, setTaxpayerValidSsn] = useState(true);
   const [spouseValidSsn, setSpouseValidSsn] = useState(true);
-  const [ssnChildren, setSsnChildren] = useState(String(dependentCount));
+  const [ssnChildren, setSsnChildren] = useState(String(counts.under17));
   const [itinChildren, setItinChildren] = useState('0');
+  const [otherNonChildDependents, setOtherNonChildDependents] = useState(
+    String(counts.other),
+  );
   const [unusedYears, setUnusedYears] = useState('0');
   const [issuedBefore2013, setIssuedBefore2013] = useState(false);
   const [daysCurrent, setDaysCurrent] = useState('183');
@@ -83,6 +104,12 @@ export default function ImmigrationTaxChecksCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ImmigrationCheckResult | null>(null);
+
+  useEffect(() => {
+    const next = countDependentsByAge(dependents);
+    setSsnChildren(String(next.under17));
+    setOtherNonChildDependents(String(next.other));
+  }, [dependents]);
 
   async function onRunCheck() {
     setBusy(true);
@@ -101,7 +128,10 @@ export default function ImmigrationTaxChecksCard({
           0,
           Number(itinChildren) || 0,
         ),
-        other_nonchild_dependents: 0,
+        other_nonchild_dependents: Math.max(
+          0,
+          Number(otherNonChildDependents) || 0,
+        ),
         modified_adjusted_gross_income: Math.max(0, agiCents),
       };
     } else if (ruleKey === 'eitcCreditAmountWithSsn') {
@@ -191,14 +221,24 @@ export default function ImmigrationTaxChecksCard({
               onChange={(e) => setSsnChildren(e.target.value)}
             />
             {ruleKey === 'ctcCreditBeforeTaxLimitWithSsn' ? (
-              <Input
-                label="Children with ITIN only ($500 ODC fallback)"
-                type="number"
-                min="0"
-                step="1"
-                value={itinChildren}
-                onChange={(e) => setItinChildren(e.target.value)}
-              />
+              <>
+                <Input
+                  label="Children with ITIN only ($500 ODC fallback)"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={itinChildren}
+                  onChange={(e) => setItinChildren(e.target.value)}
+                />
+                <Input
+                  label="Other non-child dependents"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={otherNonChildDependents}
+                  onChange={(e) => setOtherNonChildDependents(e.target.value)}
+                />
+              </>
             ) : null}
           </div>
         </div>
