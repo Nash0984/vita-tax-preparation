@@ -3,12 +3,14 @@ import {
   CITATION_APPROVAL_STATUS,
   CITATION_SOURCES,
   CitationError,
+  REGISTERED_FEDERAL_APPROVALS,
+  SUPPORTED_JURISDICTIONS,
   cited,
   citationsFor,
   formatCitation,
-  SUPPORTED_JURISDICTIONS,
   type RuleId,
 } from '../../server/vita/rules/citations';
+import { RESOLVED_SOURCE_CONFLICTS } from '../../server/vita/rules/sourceConflicts';
 
 const RULE_IDS: RuleId[] = [
   'income_tax',
@@ -109,6 +111,10 @@ describe('citationsFor', () => {
       'pa-24',
       'pa-25',
     ]);
+    const registeredRefs = new Set([
+      ...RESOLVED_SOURCE_CONFLICTS.map((c) => c.id),
+      ...Object.keys(REGISTERED_FEDERAL_APPROVALS),
+    ]);
     for (const rule of RULE_IDS) {
       const jurisdictions = rule === 'state_tax_forgiveness' ? (['PA'] as const) : (['US', 'MD', 'PA'] as const);
       for (const j of jurisdictions) {
@@ -117,7 +123,7 @@ describe('citationsFor', () => {
         for (const c of citationsFor(rule, j)) {
           if (approvedIds.has(c.id)) {
             expect(c.approvalStatus, `${c.id} should be approved`).toBe('approved');
-            expect(c.approvalRef).toMatch(/^C[1-5]$/);
+            expect(registeredRefs.has(c.approvalRef ?? ''), `${c.id} approvalRef ${c.approvalRef} must be registered`).toBe(true);
           } else {
             expect(c.approvalStatus, `${c.id} should remain unapproved_reference_candidate`).toBe('unapproved_reference_candidate');
           }

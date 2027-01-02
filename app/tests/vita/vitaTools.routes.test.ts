@@ -301,5 +301,24 @@ describe('POST /api/vita/immigration-check', () => {
       .send({ ruleKey: 'not_a_rule', facts: {} });
     expect(res.status).toBe(400);
   });
+
+  it('rejects arbitrary extra fact keys with 400 and real identifiers with 422', async () => {
+    const extraKey = await request(app)
+      .post('/api/vita/immigration-check')
+      .send({
+        ...validBody,
+        facts: { ...validBody.facts, arbitrary_note: '123-45-6789' },
+      });
+    expect(extraKey.status).toBe(400);
+
+    const realSsn = await request(app)
+      .post('/api/vita/immigration-check')
+      .send({
+        ...validBody,
+        facts: { ...validBody.facts, taxpayerSsn: '123-45-6789' },
+      });
+    expect(realSsn.status).toBe(422);
+    expect(realSsn.body.error.code).toBe('LIVE_DATA_NOT_APPROVED');
+  });
 });
 

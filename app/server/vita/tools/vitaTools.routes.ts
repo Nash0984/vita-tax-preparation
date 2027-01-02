@@ -17,6 +17,7 @@ import {
   describePolicyParameterSource,
   getIncomeTaxPolicyRecordAsOfDate,
 } from '@workspace/policy-parameters';
+import { findRealIdentifier } from '../../identity/identifierGuard';
 import { requireRole } from '../../identity/rbac';
 import {
   IntakeAuthorizationError,
@@ -30,7 +31,6 @@ import {
   RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
   evaluateImmigrationTaxRule,
   resolveRulesJawnConfig,
-  type ImmigrationTaxRuleKey,
 } from '../knowledge/rulesJawnClient';
 import { screenHouseholdBenefits } from './benefitsScreening';
 import { buildEitcAtlas, computeFederalEitc, usesEicTable } from './eitc';
@@ -61,21 +61,82 @@ const eitcBody = z
   })
   .strict();
 
-const IMMIGRATION_RULE_KEYS = Object.keys(
-  RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
-) as [ImmigrationTaxRuleKey, ...ImmigrationTaxRuleKey[]];
+const FILING_STATUS_FACT = z.enum([
+  'single',
+  'married_joint',
+  'married_separate',
+  'head_of_household',
+  'widow',
+]);
 
-const immigrationCheckBody = z
-  .object({
-    ruleKey: z.enum(IMMIGRATION_RULE_KEYS),
-    facts: z.record(
-      z.string().min(1).max(120),
-      z.union([z.boolean(), z.number().finite(), z.string().max(120)]),
-    ),
-    on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
-    verify: z.boolean().default(true),
-  })
-  .strict();
+const nonNegInt = z.number().int().min(0).max(100_000_000);
+
+const immigrationCheckBody = z.discriminatedUnion('ruleKey', [
+  z
+    .object({
+      ruleKey: z.literal('ctcCreditBeforeTaxLimitWithSsn'),
+      facts: z
+        .object({
+          filing_status: FILING_STATUS_FACT,
+          taxpayer_has_valid_ssn: z.boolean(),
+          spouse_has_valid_ssn: z.boolean(),
+          children_under_17_with_valid_ssn: z.number().int().min(0).max(50),
+          children_under_17_without_valid_ssn: z.number().int().min(0).max(50),
+          other_nonchild_dependents: z.number().int().min(0).max(50),
+          modified_adjusted_gross_income: nonNegInt,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('eitcCreditAmountWithSsn'),
+      facts: z
+        .object({
+          filing_status: FILING_STATUS_FACT,
+          earned_income: nonNegInt,
+          adjusted_gross_income: nonNegInt,
+          eitc_qualifying_children: z.number().int().min(0).max(50),
+          taxpayer_has_ssn_meeting_section_32_m_on_return: z.boolean(),
+          spouse_has_ssn_meeting_section_32_m_on_return: z.boolean(),
+          nonresident_alien_for_any_portion_of_taxable_year: z.boolean(),
+          treated_as_resident_by_section_6013_g_or_h_election: z.boolean(),
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('itinIsExpired'),
+      facts: z
+        .object({
+          consecutive_unused_tax_years: z.number().int().min(0).max(50),
+          issued_before_2013_and_unrenewed: z.boolean(),
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('residencySubstantialPresence'),
+      facts: z
+        .object({
+          days_present_current_year: z.number().int().min(0).max(366),
+          days_present_prior_year: z.number().int().min(0).max(366),
+          days_present_second_prior_year: z.number().int().min(0).max(366),
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+]);
 
 function badRequest(res: Response, error: z.ZodError): void {
   res.status(400).json({
@@ -198,6 +259,17 @@ export function createVitaToolsRouter(): Router {
     '/immigration-check',
     requireRole(...STAFF),
     async (req: Request, res: Response, next: NextFunction) => {
+      const identifierField = findRealIdentifier(req.body);
+      if (identifierField) {
+        res.status(422).json({
+          error: {
+            code: 'LIVE_DATA_NOT_APPROVED',
+            message: 'Real taxpayer identifiers are not accepted here.',
+            field: identifierField,
+          },
+        });
+        return;
+      }
       const parsed = immigrationCheckBody.safeParse(req.body);
       if (!parsed.success) return badRequest(res, parsed.error);
       const config = resolveRulesJawnConfig();
