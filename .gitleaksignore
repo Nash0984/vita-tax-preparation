@@ -18,3 +18,6 @@ d22e3aa9b3843772126bebc8d9b62d4133b3fa99:lib/policy-parameters/source/data/incom
 97ec19dfa02b3feec0e96b99b0928a0801ca3ed0:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:482
 # federal.income_tax.self_employment.2025
 97ec19dfa02b3feec0e96b99b0928a0801ca3ed0:lib/policy-parameters/source/data/income-tax-parameters.json:generic-api-key:586
+# 2027-01-01: made-up test values in the key check value test, replaced by generated ones since.
+2611067e194b87bf9f9c5eac4028a486fa3f36d1:app/tests/platform/keyCheckValues.test.ts:generic-api-key:17
+2611067e194b87bf9f9c5eac4028a486fa3f36d1:app/tests/platform/keyCheckValues.test.ts:generic-api-key:27
