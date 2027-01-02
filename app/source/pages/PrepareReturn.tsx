@@ -23,6 +23,7 @@ import {
 import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
 import ClientQuestionsCard from '../components/ClientQuestionsCard';
+import ImmigrationTaxChecksCard from '../components/ImmigrationTaxChecksCard';
 import TaxYearNotice from '../components/TaxYearNotice';
 import Form1040Lines2025 from '../components/Form1040Lines2025';
 import Form1040Lines2026 from '../components/Form1040Lines2026';
@@ -544,6 +545,14 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
               </div>
             </Card>
           ) : null}
+
+          <ImmigrationTaxChecksCard
+            taxYear={intake.taxYear}
+            filingStatus={intake.filingStatus ?? 'single'}
+            dependentCount={form.dependents.length}
+            earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
+            agiCents={detail.adjustedGrossIncome ?? 0}
+          />
 
           <Card title="Attest and build the Form 1040">
             <p>{ATTESTATION_TEXT}</p>

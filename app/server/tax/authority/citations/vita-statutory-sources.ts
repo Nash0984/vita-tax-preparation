@@ -39,8 +39,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Tax Imposed - Federal Income Tax Rates',
     fullText:
       'There is hereby imposed on the taxable income of every individual a tax determined in accordance with the following tables (10%, 12%, 22%, 24%, 32%, 35%, 37% brackets based on filing status and taxable income).',
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/html/USCODE-2023-title26-subtitleA-chap1-subchapA-partI-sec1.htm',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s1/',
     crossReferences: ['26 U.S.C. § 63', '26 CFR § 1.1-1'],
     metadata: { taxYear: 2024, rateStructure: 'progressive' },
   },
@@ -88,8 +87,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Taxable Income Defined - Standard Deduction',
     fullText:
       "For purposes of this subtitle, the term 'taxable income' means gross income minus the deductions allowed by this chapter. The standard deduction varies by filing status: single ($14,600), married filing jointly ($29,200), head of household ($21,900) for 2024.",
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapB-partI-sec63.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s63/',
     crossReferences: ['26 U.S.C. § 1', '26 CFR § 1.63-1'],
     metadata: { taxYear: 2024 },
   },
@@ -113,8 +111,7 @@ export const FEDERAL_TAX_SOURCES: VITAStatutorySource[] = [
     title: 'Self-Employment Tax',
     fullText:
       'In addition to other taxes, there shall be imposed for each taxable year, on the self-employment income of every individual, a tax equal to 15.3% (12.4% Social Security + 2.9% Medicare) of net self-employment earnings.',
-    sourceUrl:
-      'https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap2-sec1401.pdf',
+    sourceUrl: 'https://uscode.house.gov/us/usc/t26/s1401/',
     crossReferences: ['26 U.S.C. § 1402', 'IRS Schedule SE'],
     metadata: { socialSecurityRate: 0.124, medicareRate: 0.029 },
   },

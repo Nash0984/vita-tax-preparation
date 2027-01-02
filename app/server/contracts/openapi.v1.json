@@ -3782,6 +3782,27 @@
         }
       }
     },
+    "/api/vita/immigration-check": {
+      "post": {
+        "operationId": "postVitaImmigrationCheck",
+        "summary": "POST /api/vita/immigration-check",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/vita/knowledge/ask": {
       "post": {
         "operationId": "postVitaKnowledgeAsk",
