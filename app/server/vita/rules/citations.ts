@@ -25,6 +25,12 @@ export interface CitationApprovalEntry {
 }
 
 export const CITATION_APPROVAL_BY_ID: Readonly<Record<string, CitationApprovalEntry>> = {
+  'us-01': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-02': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-03': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-05': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-08': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
+  'us-14': { status: 'approved', approvalRef: 'C5', approvedAt: '2027-01-01' },
   'md-17': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
   'md-18': { status: 'approved', approvalRef: 'C1', approvedAt: '2026-12-27' },
   'md-19': { status: 'approved', approvalRef: 'C2', approvedAt: '2026-12-27' },
@@ -34,7 +40,7 @@ export const CITATION_APPROVAL_BY_ID: Readonly<Record<string, CitationApprovalEn
   'pa-23': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
   'pa-24': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
   'pa-25': { status: 'approved', approvalRef: 'C4', approvedAt: '2026-12-27' },
-  // pa-26 (2023_pa-40in.pdf) and pending federal citations (us-01, us-02, us-03, us-05, us-07, us-08, us-14)
+  // pa-26 (2025_pa-40in.pdf) and remaining unverified federal entries
   // remain 'unapproved_reference_candidate' until verified against final primary text.
 };
 
@@ -55,13 +61,13 @@ export interface Citation extends CitationSource {
 }
 
 export const CITATION_SOURCES: readonly CitationSource[] = [
-  { id: "us-00", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1", title: "Tax Imposed - Federal Income Tax Rates", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapA-partI-sec1.pdf", verifiedAt: "2026-12-27" },
+  { id: "us-00", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1", title: "Tax Imposed - Federal Income Tax Rates", sourceUrl: "https://uscode.house.gov/us/usc/t26/s1/", verifiedAt: "2026-12-27" },
   { id: "us-01", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 24", title: "Child Tax Credit", sourceUrl: "https://uscode.house.gov/us/usc/t26/s24/", verifiedAt: "2026-12-27" },
   { id: "us-02", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 24(d)", title: "Additional Child Tax Credit (ACTC)", sourceUrl: "https://uscode.house.gov/us/usc/t26/s24/", verifiedAt: "2026-12-27" },
   { id: "us-03", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 32", title: "Earned Income Tax Credit (EITC)", sourceUrl: "https://uscode.house.gov/us/usc/t26/s32/", verifiedAt: "2026-12-27" },
-  { id: "us-04", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 63", title: "Taxable Income Defined - Standard Deduction", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap1-subchapB-partI-sec63.pdf", verifiedAt: "2026-12-27" },
+  { id: "us-04", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 63", title: "Taxable Income Defined - Standard Deduction", sourceUrl: "https://uscode.house.gov/us/usc/t26/s63/", verifiedAt: "2026-12-27" },
   { id: "us-05", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 25A", title: "American Opportunity and Lifetime Learning Credits", sourceUrl: "https://uscode.house.gov/us/usc/t26/s25A/", verifiedAt: "2026-12-27" },
-  { id: "us-06", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1401", title: "Self-Employment Tax", sourceUrl: "https://www.govinfo.gov/content/pkg/USCODE-2023-title26/pdf/USCODE-2023-title26-subtitleA-chap2-sec1401.pdf", verifiedAt: "2026-12-27" },
+  { id: "us-06", jurisdictionCode: "US", sourceType: "statute", citation: "26 U.S.C. \u00a7 1401", title: "Self-Employment Tax", sourceUrl: "https://uscode.house.gov/us/usc/t26/s1401/", verifiedAt: "2026-12-27" },
   { id: "us-07", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.32-2", title: "Earned Income Credit \u2014 Regulations", sourceUrl: "https://www.govinfo.gov/content/pkg/CFR-2024-title26-vol1/pdf/CFR-2024-title26-vol1-sec1-32-2.pdf", verifiedAt: "2026-12-27" },
   { id: "us-08", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.24-1", title: "Partial Credit Allowed for Certain Other Dependents - Regulations", sourceUrl: "https://www.govinfo.gov/content/pkg/CFR-2024-title26-vol1/pdf/CFR-2024-title26-vol1-sec1-24-1.pdf", verifiedAt: "2026-12-27" },
   { id: "us-09", jurisdictionCode: "US", sourceType: "cfr", citation: "26 CFR \u00a7 1.63-1", title: "Standard Deduction - Regulations", sourceUrl: "https://www.govinfo.gov/content/pkg/CFR-2024-title26-vol2/pdf/CFR-2024-title26-vol2-sec1-63-1.pdf", verifiedAt: "2026-12-27" },

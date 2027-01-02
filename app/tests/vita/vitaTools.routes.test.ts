@@ -264,3 +264,42 @@ describe('POST /api/vita/pa-estimate', () => {
     expect((await request(app).post('/api/vita/pa-estimate').send(withoutCredit)).status).toBe(400);
   });
 });
+
+describe('POST /api/vita/immigration-check', () => {
+  const validBody = {
+    ruleKey: 'ctcCreditBeforeTaxLimitWithSsn',
+    facts: {
+      filing_status: 'single',
+      taxpayer_has_valid_ssn: true,
+      spouse_has_valid_ssn: false,
+      children_under_17_with_valid_ssn: 0,
+      children_under_17_without_valid_ssn: 1,
+      other_nonchild_dependents: 0,
+      modified_adjusted_gross_income: 5000000,
+    },
+    on: '2026-12-31',
+  };
+
+  it('returns fail-closed unavailable summary when RULES_JAWN_API_URL is unset', async () => {
+    const res = await request(app).post('/api/vita/immigration-check').send(validBody);
+    expect(res.status).toBe(200);
+    expect(res.body.available).toBe(false);
+    expect(res.body.z3Status).toBe('unavailable');
+    expect(res.body.ruleId).toBe('federal.ctc.credit-before-tax-limit-with-ssn');
+  });
+
+  it('refuses a taxpayer and an unauthenticated caller', async () => {
+    currentRole = 'taxpayer';
+    expect((await request(app).post('/api/vita/immigration-check').send(validBody)).status).toBe(403);
+    currentRole = null;
+    expect((await request(app).post('/api/vita/immigration-check').send(validBody)).status).toBe(401);
+  });
+
+  it('rejects unknown ruleKey with 400', async () => {
+    const res = await request(app)
+      .post('/api/vita/immigration-check')
+      .send({ ruleKey: 'not_a_rule', facts: {} });
+    expect(res.status).toBe(400);
+  });
+});
+

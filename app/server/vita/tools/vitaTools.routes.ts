@@ -26,6 +26,12 @@ import {
 import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
 import { createKnowledgeRouter } from '../knowledge/knowledge.routes';
+import {
+  RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
+  evaluateImmigrationTaxRule,
+  resolveRulesJawnConfig,
+  type ImmigrationTaxRuleKey,
+} from '../knowledge/rulesJawnClient';
 import { screenHouseholdBenefits } from './benefitsScreening';
 import { buildEitcAtlas, computeFederalEitc, usesEicTable } from './eitc';
 import { EstimateInputError, estimateFederalTax, estimateRequestSchema } from './estimate';
@@ -52,6 +58,22 @@ const eitcBody = z
     earnedIncome: z.number().min(0).max(10_000_000),
     adjustedGrossIncome: z.number().min(0).max(10_000_000),
     investmentIncome: z.number().min(0).max(10_000_000).default(0),
+  })
+  .strict();
+
+const IMMIGRATION_RULE_KEYS = Object.keys(
+  RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
+) as [ImmigrationTaxRuleKey, ...ImmigrationTaxRuleKey[]];
+
+const immigrationCheckBody = z
+  .object({
+    ruleKey: z.enum(IMMIGRATION_RULE_KEYS),
+    facts: z.record(
+      z.string().min(1).max(120),
+      z.union([z.boolean(), z.number().finite(), z.string().max(120)]),
+    ),
+    on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+    verify: z.boolean().default(true),
   })
   .strict();
 
@@ -171,6 +193,37 @@ export function createVitaToolsRouter(): Router {
       irsTransmissionConfigured: Boolean(process.env.jawn_vita_efile_diy_mef_endpoint),
     });
   });
+
+  router.post(
+    '/immigration-check',
+    requireRole(...STAFF),
+    async (req: Request, res: Response, next: NextFunction) => {
+      const parsed = immigrationCheckBody.safeParse(req.body);
+      if (!parsed.success) return badRequest(res, parsed.error);
+      const config = resolveRulesJawnConfig();
+      if (!config) {
+        res.json({
+          available: false,
+          ruleId: RULES_JAWN_IMMIGRATION_TAX_RULE_IDS[parsed.data.ruleKey],
+          value: null,
+          z3Status: 'unavailable',
+          reason: 'RULES_JAWN_API_URL is not configured.',
+        });
+        return;
+      }
+      try {
+        const result = await evaluateImmigrationTaxRule(
+          parsed.data.ruleKey,
+          parsed.data.facts,
+          { on: parsed.data.on, verify: parsed.data.verify },
+          config,
+        );
+        res.json({ available: true, ...result });
+      } catch (error) {
+        next(error);
+      }
+    },
+  );
 
   router.get(
     '/benefits-screening/:intakeSessionId',

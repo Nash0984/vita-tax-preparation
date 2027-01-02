@@ -52,9 +52,12 @@ describe('citation registry', () => {
     expect(byId.get('us-05')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s25A/');
     expect(byId.get('us-08')?.title).toBe('Partial Credit Allowed for Certain Other Dependents - Regulations');
     expect(byId.get('us-14')?.sourceUrl).toBe('https://www.irs.gov/pub/irs-pdf/i1040s8.pdf');
-    for (const id of ['us-01', 'us-02', 'us-03', 'us-05']) {
+    for (const id of ['us-00', 'us-01', 'us-02', 'us-03', 'us-04', 'us-05', 'us-06']) {
       expect(byId.get(id)?.sourceUrl).not.toContain('USCODE-2023-title26');
     }
+    expect(byId.get('us-00')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s1/');
+    expect(byId.get('us-04')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s63/');
+    expect(byId.get('us-06')?.sourceUrl).toBe('https://uscode.house.gov/us/usc/t26/s1401/');
   });
 });
 
@@ -87,9 +90,25 @@ describe('citationsFor', () => {
     expect(list.every((c) => c.jurisdictionCode === 'US')).toBe(true);
   });
 
-  it('marks verified MD and PA statutory citations approved and keeps pending citations unapproved', () => {
+  it('marks verified MD, PA, and federal citations approved and keeps pending citations unapproved', () => {
     expect(CITATION_APPROVAL_STATUS).toBe('unapproved_reference_candidate');
-    const approvedIds = new Set(['md-17', 'md-18', 'md-19', 'md-20', 'md-21', 'md-22', 'pa-23', 'pa-24', 'pa-25']);
+    const approvedIds = new Set([
+      'us-01',
+      'us-02',
+      'us-03',
+      'us-05',
+      'us-08',
+      'us-14',
+      'md-17',
+      'md-18',
+      'md-19',
+      'md-20',
+      'md-21',
+      'md-22',
+      'pa-23',
+      'pa-24',
+      'pa-25',
+    ]);
     for (const rule of RULE_IDS) {
       const jurisdictions = rule === 'state_tax_forgiveness' ? (['PA'] as const) : (['US', 'MD', 'PA'] as const);
       for (const j of jurisdictions) {
@@ -98,7 +117,7 @@ describe('citationsFor', () => {
         for (const c of citationsFor(rule, j)) {
           if (approvedIds.has(c.id)) {
             expect(c.approvalStatus, `${c.id} should be approved`).toBe('approved');
-            expect(c.approvalRef).toMatch(/^C[1-4]$/);
+            expect(c.approvalRef).toMatch(/^C[1-5]$/);
           } else {
             expect(c.approvalStatus, `${c.id} should remain unapproved_reference_candidate`).toBe('unapproved_reference_candidate');
           }
