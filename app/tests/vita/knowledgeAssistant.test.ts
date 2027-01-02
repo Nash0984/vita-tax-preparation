@@ -20,7 +20,9 @@ import {
   type GeminiClientLike,
 } from '../../server/vita/knowledge/geminiProvider';
 import {
+  RULES_JAWN_FEDERAL_FORM_RULE_IDS,
   RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
+  evaluateFederalFormRule,
   evaluateImmigrationTaxRule,
   evaluateRuleJawn,
   resolveRulesJawnApprovalStatus,
@@ -413,6 +415,70 @@ describe('rulesJawnClient', () => {
     expect(seen[0]!.path).toBe(
       '/v1/rules/federal.ctc.credit-before-tax-limit-with-ssn/evaluate',
     );
+    expect(seen[0]!.body).toMatchObject({
+      on: '2026-12-31',
+      verify: true,
+    });
+    expect(result.value).toBe(50000);
+    expect(result.z3Status).toBe('verified');
+  });
+
+  it('dispatches evaluateFederalFormRule to canonical rules-jawn IDs with verify: true', async () => {
+    const seen: Array<{ path: string; body: Record<string, unknown> }> = [];
+    const baseUrl = await startMockRulesJawn((req, res) => {
+      let raw = '';
+      req.on('data', (chunk) => (raw += chunk));
+      req.on('end', () => {
+        seen.push({
+          path: req.url ?? '',
+          body: raw ? (JSON.parse(raw) as Record<string, unknown>) : {},
+        });
+        res.setHeader('Content-Type', 'application/json');
+        res.end(
+          JSON.stringify({
+            status: 'resolved',
+            value: 50000,
+            trace: [],
+            verification: {
+              jsAgreement: true,
+              solver: { uniqueness: 'unsat', proofChecked: true },
+            },
+          }),
+        );
+      });
+    });
+
+    const config = { baseUrl, token: null };
+    const result = await evaluateFederalFormRule(
+      'cdccCreditAmount',
+      {
+        qualifying_persons_count: 1,
+        care_expenses_paid: 250000,
+        taxpayer_earned_income: 3500000,
+        spouse_earned_income: 0,
+        is_married_filing_jointly: false,
+        adjusted_gross_income: 3500000,
+      },
+      { on: '2026-12-31' },
+      config,
+    );
+    expect(RULES_JAWN_FEDERAL_FORM_RULE_IDS.cdccCreditAmount).toBe(
+      'federal.cdcc.credit-amount',
+    );
+    expect(RULES_JAWN_FEDERAL_FORM_RULE_IDS.hsaDeductionLimit).toBe(
+      'federal.hsa.deduction-limit',
+    );
+    expect(RULES_JAWN_FEDERAL_FORM_RULE_IDS.saversCreditAmount).toBe(
+      'federal.savers-credit.credit-amount',
+    );
+    expect(RULES_JAWN_FEDERAL_FORM_RULE_IDS.ptcNetCreditAmount).toBe(
+      'federal.ptc.net-credit-amount',
+    );
+    expect(RULES_JAWN_FEDERAL_FORM_RULE_IDS.scheduleAItemizedDeduction).toBe(
+      'federal.schedule-a.itemized-deduction',
+    );
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.path).toBe('/v1/rules/federal.cdcc.credit-amount/evaluate');
     expect(seen[0]!.body).toMatchObject({
       on: '2026-12-31',
       verify: true,

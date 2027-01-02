@@ -23,6 +23,7 @@ import {
 import { readinessLabel } from '../lib/readinessLabels';
 import type { QueueRow } from './PrepareQueue';
 import ClientQuestionsCard from '../components/ClientQuestionsCard';
+import FederalFormChecksCard from '../components/FederalFormChecksCard';
 import ImmigrationTaxChecksCard from '../components/ImmigrationTaxChecksCard';
 import TaxYearNotice from '../components/TaxYearNotice';
 import Form1040Lines2025 from '../components/Form1040Lines2025';
@@ -553,6 +554,15 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
               dependents={form.dependents}
               earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
               agiCents={detail.adjustedGrossIncome ?? 0}
+            />
+          ) : null}
+
+          {calculated ? (
+            <FederalFormChecksCard
+              taxYear={intake.taxYear}
+              filingStatus={intake.filingStatus ?? 'single'}
+              agiCents={detail.adjustedGrossIncome ?? 0}
+              earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
             />
           ) : null}
 

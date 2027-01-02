@@ -3782,6 +3782,27 @@
         }
       }
     },
+    "/api/vita/federal-form-check": {
+      "post": {
+        "operationId": "postVitaFederalFormCheck",
+        "summary": "POST /api/vita/federal-form-check",
+        "tags": [
+          "vita"
+        ],
+        "x-guard": "session",
+        "responses": {
+          "200": {
+            "description": "Success. The response body is not yet described in this contract."
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        }
+      }
+    },
     "/api/vita/immigration-check": {
       "post": {
         "operationId": "postVitaImmigrationCheck",

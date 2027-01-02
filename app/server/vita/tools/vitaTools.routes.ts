@@ -28,7 +28,9 @@ import { getMefStatus } from '../mef/resiliency.state';
 import { MARYLAND_COUNTY_CODES } from '../../tax/authority/programs/maryland/income-tax/current/tax-rules-engine';
 import { createKnowledgeRouter } from '../knowledge/knowledge.routes';
 import {
+  RULES_JAWN_FEDERAL_FORM_RULE_IDS,
   RULES_JAWN_IMMIGRATION_TAX_RULE_IDS,
+  evaluateFederalFormRule,
   evaluateImmigrationTaxRule,
   resolveRulesJawnConfig,
 } from '../knowledge/rulesJawnClient';
@@ -67,6 +69,94 @@ const FILING_STATUS_FACT = z.enum([
   'married_separate',
   'head_of_household',
   'widow',
+]);
+
+const FEDERAL_FILING_STATUS = FILING_STATUS_FACT;
+
+const nonNegCents = z.number().int().min(0).max(100_000_000);
+
+const federalFormCheckBody = z.discriminatedUnion('ruleKey', [
+  z
+    .object({
+      ruleKey: z.literal('cdccCreditAmount'),
+      facts: z
+        .object({
+          qualifying_individuals: z.number().int().min(0).max(50),
+          employment_related_expenses: nonNegCents,
+          dependent_care_benefits_excluded: nonNegCents,
+          earned_income_cap: nonNegCents,
+          adjusted_gross_income: nonNegCents,
+          filing_status: FEDERAL_FILING_STATUS,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('hsaDeductionLimit'),
+      facts: z
+        .object({
+          family_hdhp_coverage: z.boolean(),
+          eligible_months: z.number().int().min(0).max(12),
+          last_month_rule_eligible: z.boolean(),
+          age_at_year_end: z.number().int().min(0).max(120),
+          employer_hsa_contributions: nonNegCents,
+          taxpayer_hsa_contributions: nonNegCents,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('saversCreditAmount'),
+      facts: z
+        .object({
+          qualified_retirement_savings_contributions: nonNegCents,
+          adjusted_gross_income: nonNegCents,
+          filing_status: FEDERAL_FILING_STATUS,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('ptcNetCreditAmount'),
+      facts: z
+        .object({
+          enrollment_premiums: nonNegCents,
+          slcsp_premium: nonNegCents,
+          required_household_contribution: nonNegCents,
+          advance_ptc_paid: nonNegCents,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
+  z
+    .object({
+      ruleKey: z.literal('scheduleAItemizedDeduction'),
+      facts: z
+        .object({
+          filing_status: FEDERAL_FILING_STATUS,
+          adjusted_gross_income: nonNegCents,
+          modified_adjusted_gross_income: nonNegCents,
+          medical_expenses: nonNegCents,
+          salt_taxes_paid: nonNegCents,
+          mortgage_interest_paid: nonNegCents,
+          charitable_contributions: nonNegCents,
+        })
+        .strict(),
+      on: z.string().regex(ISO_DATE, 'Use YYYY-MM-DD.').optional(),
+      verify: z.boolean().default(true),
+    })
+    .strict(),
 ]);
 
 const nonNegInt = z.number().int().min(0).max(100_000_000);
@@ -325,6 +415,48 @@ export function createVitaToolsRouter(): Router {
           });
           return;
         }
+        next(error);
+      }
+    },
+  );
+
+  router.post(
+    '/federal-form-check',
+    requireRole(...STAFF),
+    async (req: Request, res: Response, next: NextFunction) => {
+      const identifierField = findRealIdentifier(req.body);
+      if (identifierField) {
+        res.status(422).json({
+          error: {
+            code: 'LIVE_DATA_NOT_APPROVED',
+            message: 'Real taxpayer identifiers are not accepted here.',
+            field: identifierField,
+          },
+        });
+        return;
+      }
+      const parsed = federalFormCheckBody.safeParse(req.body);
+      if (!parsed.success) return badRequest(res, parsed.error);
+      const config = resolveRulesJawnConfig();
+      if (!config) {
+        res.json({
+          available: false,
+          ruleId: RULES_JAWN_FEDERAL_FORM_RULE_IDS[parsed.data.ruleKey],
+          value: null,
+          z3Status: 'unavailable',
+          reason: 'RULES_JAWN_API_URL is not configured.',
+        });
+        return;
+      }
+      try {
+        const result = await evaluateFederalFormRule(
+          parsed.data.ruleKey,
+          parsed.data.facts,
+          { on: parsed.data.on, verify: parsed.data.verify },
+          config,
+        );
+        res.json({ available: true, ...result });
+      } catch (error) {
         next(error);
       }
     },
