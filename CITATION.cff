@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "VITA Tax Preparation"
+version: "1.0.0"
+license: MIT
+url: "https://vita.appliedpolicysystems.com"
+repository-code: "https://github.com/Nash0984/vita-tax-preparation"
+authors:
+  - family-names: "O'Neill"
+    given-names: "Graham F."
+    website: "https://grahamoneill.com"
