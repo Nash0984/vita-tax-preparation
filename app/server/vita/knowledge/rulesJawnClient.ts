@@ -571,3 +571,32 @@ export function resolveRulesJawnApprovalStatus(
   return 'unapproved_reference_candidate';
 }
 
+export const RULES_JAWN_FEDERAL_FORM_RULE_IDS = {
+  cdccCreditAmount: 'federal.cdcc.credit-amount',
+  hsaDeductionLimit: 'federal.hsa.deduction-limit',
+  saversCreditAmount: 'federal.savers-credit.credit-amount',
+  ptcNetCreditAmount: 'federal.ptc.net-credit-amount',
+  scheduleAItemizedDeduction: 'federal.schedule-a.itemized-deduction',
+} as const;
+
+export type FederalFormRuleKey =
+  keyof typeof RULES_JAWN_FEDERAL_FORM_RULE_IDS;
+
+export function evaluateFederalFormRule(
+  ruleKey: FederalFormRuleKey,
+  facts: Record<string, unknown>,
+  options: { on?: string; verify?: boolean } = {},
+  configOverride?: RulesJawnConfig | null,
+): Promise<SymbolicVerificationSummary> {
+  return evaluateRuleJawn(
+    {
+      id: RULES_JAWN_FEDERAL_FORM_RULE_IDS[ruleKey],
+      facts,
+      on: options.on,
+      verify: options.verify ?? true,
+    },
+    configOverride,
+  );
+}
+
+

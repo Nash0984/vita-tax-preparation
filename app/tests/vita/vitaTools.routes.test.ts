@@ -322,3 +322,54 @@ describe('POST /api/vita/immigration-check', () => {
   });
 });
 
+describe('POST /api/vita/federal-form-check', () => {
+  const validBody = {
+    ruleKey: 'cdccCreditAmount',
+    facts: {
+      qualifying_individuals: 1,
+      employment_related_expenses: 250000,
+      dependent_care_benefits_excluded: 0,
+      earned_income_cap: 3500000,
+      adjusted_gross_income: 3500000,
+      filing_status: 'single',
+    },
+    on: '2026-12-31',
+  };
+
+  it('returns fail-closed unavailable summary when RULES_JAWN_API_URL is unset', async () => {
+    const res = await request(app).post('/api/vita/federal-form-check').send(validBody);
+    expect(res.status).toBe(200);
+    expect(res.body.available).toBe(false);
+    expect(res.body.z3Status).toBe('unavailable');
+    expect(res.body.ruleId).toBe('federal.cdcc.credit-amount');
+  });
+
+  it('refuses a taxpayer and an unauthenticated caller', async () => {
+    currentRole = 'taxpayer';
+    expect((await request(app).post('/api/vita/federal-form-check').send(validBody)).status).toBe(403);
+    currentRole = null;
+    expect((await request(app).post('/api/vita/federal-form-check').send(validBody)).status).toBe(401);
+  });
+
+  it('rejects unknown ruleKey with 400', async () => {
+    const res = await request(app)
+      .post('/api/vita/federal-form-check')
+      .send({ ruleKey: 'not_a_rule', facts: {} });
+    expect(res.status).toBe(400);
+  });
+
+  it('blocks real-identifier patterns with 422', async () => {
+    const res = await request(app)
+      .post('/api/vita/federal-form-check')
+      .send({
+        ...validBody,
+        facts: {
+          ...validBody.facts,
+          ssn: '123-45-6789',
+        },
+      });
+    expect(res.status).toBe(422);
+  });
+});
+
+
