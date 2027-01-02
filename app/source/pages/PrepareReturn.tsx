@@ -557,12 +557,14 @@ export default function PrepareReturn({ intakeId }: { intakeId: string }) {
             />
           ) : null}
 
-          <FederalFormChecksCard
-            taxYear={intake.taxYear}
-            filingStatus={intake.filingStatus ?? 'single'}
-            agiCents={detail.adjustedGrossIncome ?? 0}
-            earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
-          />
+          {calculated ? (
+            <FederalFormChecksCard
+              taxYear={intake.taxYear}
+              filingStatus={intake.filingStatus ?? 'single'}
+              agiCents={detail.adjustedGrossIncome ?? 0}
+              earnedIncomeCents={dollarsToCents(form.wages) ?? 0}
+            />
+          ) : null}
 
           <Card title="Attest and build the Form 1040">
             <p>{ATTESTATION_TEXT}</p>

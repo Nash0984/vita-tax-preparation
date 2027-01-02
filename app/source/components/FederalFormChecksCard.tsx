@@ -74,10 +74,8 @@ export default function FederalFormChecksCard({
   const [qualifyingPeople, setQualifyingPeople] = useState('1');
   const [careExpenses, setCareExpenses] = useState('2500');
   const [excludedBenefits, setExcludedBenefits] = useState('0');
-  const [taxpayerEarned, setTaxpayerEarned] = useState(
-    String(Math.max(0, Math.round(earnedIncomeCents / 100))),
-  );
-  const [spouseEarned, setSpouseEarned] = useState('0');
+  const [taxpayerEarned, setTaxpayerEarned] = useState('');
+  const [spouseEarned, setSpouseEarned] = useState('');
 
   // Form 8889
   const [familyHsa, setFamilyHsa] = useState(false);
@@ -107,9 +105,17 @@ export default function FederalFormChecksCard({
   const [result, setResult] = useState<FederalFormCheckResult | null>(null);
 
   async function onRunCheck() {
-    setBusy(true);
     setError(null);
     setResult(null);
+    if (
+      ruleKey === 'cdccCreditAmount' &&
+      filingStatus === 'married_joint' &&
+      (taxpayerEarned.trim() === '' || spouseEarned.trim() === '')
+    ) {
+      setError('Enter both taxpayer and spouse earned income to determine the lesser-spouse Form 2441 limit.');
+      return;
+    }
+    setBusy(true);
     const onDate = `${taxYear}-12-31`;
     let facts: Record<string, boolean | number | string> = {};
 
