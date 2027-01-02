@@ -74,6 +74,10 @@ export default function FederalFormChecksCard({
   const [qualifyingPeople, setQualifyingPeople] = useState('1');
   const [careExpenses, setCareExpenses] = useState('2500');
   const [excludedBenefits, setExcludedBenefits] = useState('0');
+  const [taxpayerEarned, setTaxpayerEarned] = useState(
+    String(Math.max(0, Math.round(earnedIncomeCents / 100))),
+  );
+  const [spouseEarned, setSpouseEarned] = useState('0');
 
   // Form 8889
   const [familyHsa, setFamilyHsa] = useState(false);
@@ -110,11 +114,15 @@ export default function FederalFormChecksCard({
     let facts: Record<string, boolean | number | string> = {};
 
     if (ruleKey === 'cdccCreditAmount') {
+      const cdccEarnedIncomeCap =
+        filingStatus === 'married_joint'
+          ? Math.min(toCents(taxpayerEarned), toCents(spouseEarned))
+          : Math.max(0, Math.trunc(earnedIncomeCents));
       facts = {
         qualifying_individuals: Math.max(0, Math.min(50, Math.trunc(Number(qualifyingPeople) || 0))),
         employment_related_expenses: toCents(careExpenses),
         dependent_care_benefits_excluded: toCents(excludedBenefits),
-        earned_income_cap: Math.max(0, Math.trunc(earnedIncomeCents)),
+        earned_income_cap: cdccEarnedIncomeCap,
         adjusted_gross_income: Math.max(0, Math.trunc(agiCents)),
         filing_status: filingStatus,
       };
@@ -153,7 +161,7 @@ export default function FederalFormChecksCard({
     }
 
     try {
-      const data = await api.post<FederalFormCheckResult>('/vita/federal-form-check', {
+      const data = await api.post<FederalFormCheckResult>('/api/vita/federal-form-check', {
         ruleKey,
         facts,
         on: onDate,
@@ -186,32 +194,59 @@ export default function FederalFormChecksCard({
       </div>
 
       {ruleKey === 'cdccCreditAmount' && (
-        <div className="row" style={{ marginTop: '0.75rem' }}>
-          <Input
-            label="Qualifying children or dependents"
-            type="number"
-            min="0"
-            max="50"
-            step="1"
-            value={qualifyingPeople}
-            onChange={(e) => setQualifyingPeople(e.target.value)}
-          />
-          <Input
-            label="Care expenses paid ($)"
-            type="number"
-            min="0"
-            step="1"
-            value={careExpenses}
-            onChange={(e) => setCareExpenses(e.target.value)}
-          />
-          <Input
-            label="Employer dependent care benefits ($)"
-            type="number"
-            min="0"
-            step="1"
-            value={excludedBenefits}
-            onChange={(e) => setExcludedBenefits(e.target.value)}
-          />
+        <div style={{ marginTop: '0.75rem' }}>
+          <div className="row">
+            <Input
+              label="Qualifying children or dependents"
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              value={qualifyingPeople}
+              onChange={(e) => setQualifyingPeople(e.target.value)}
+            />
+            <Input
+              label="Care expenses paid ($)"
+              type="number"
+              min="0"
+              step="1"
+              value={careExpenses}
+              onChange={(e) => setCareExpenses(e.target.value)}
+            />
+            <Input
+              label="Employer dependent care benefits ($)"
+              type="number"
+              min="0"
+              step="1"
+              value={excludedBenefits}
+              onChange={(e) => setExcludedBenefits(e.target.value)}
+            />
+          </div>
+          {filingStatus === 'married_joint' ? (
+            <div style={{ marginTop: '0.5rem' }}>
+              <p className="ui-hint" style={{ marginTop: 0 }}>
+                Joint returns use the smaller of the two spouses&apos; earned incomes.
+              </p>
+              <div className="row">
+                <Input
+                  label="Taxpayer earned income ($)"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={taxpayerEarned}
+                  onChange={(e) => setTaxpayerEarned(e.target.value)}
+                />
+                <Input
+                  label="Spouse earned income ($)"
+                  type="number"
+                  min="0"
+                  step="1"
+                  value={spouseEarned}
+                  onChange={(e) => setSpouseEarned(e.target.value)}
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
